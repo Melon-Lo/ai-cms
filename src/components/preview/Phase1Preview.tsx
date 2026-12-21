@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 
-import { Monitor, Palette, RefreshCw, Smartphone } from 'lucide-react';
+import { ArrowRight, Monitor, Palette, RefreshCw, Smartphone } from 'lucide-react';
 
 import { BlockRenderer } from '@/components/blocks';
 import { SAMPLE_SITE, SAMPLE_THEME_PRESETS } from '@/lib/mock/sample-site';
@@ -187,6 +188,14 @@ export function Phase1Preview() {
                 手機
               </button>
             </div>
+
+            <Link
+              href="/editor/demo-roastery"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800"
+            >
+              進入 Phase 2 編輯器
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </div>
       </header>
