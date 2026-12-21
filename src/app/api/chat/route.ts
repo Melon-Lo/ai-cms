@@ -60,12 +60,12 @@ function resolveModel(): { model: LanguageModel; provider: 'google' | 'openai' }
 
   if (forcedProvider === 'google' && googleKey) {
     const google = createGoogleGenerativeAI({ apiKey: googleKey });
-    return { model: google(customModel || 'gemini-2.5-flash'), provider: 'google' };
+    return { model: google(customModel || 'gemini-3.5-flash-lite'), provider: 'google' };
   }
 
   if (googleKey) {
     const google = createGoogleGenerativeAI({ apiKey: googleKey });
-    return { model: google(customModel || 'gemini-2.5-flash'), provider: 'google' };
+    return { model: google(customModel || 'gemini-3.5-flash-lite'), provider: 'google' };
   }
 
   if (openaiKey) {
