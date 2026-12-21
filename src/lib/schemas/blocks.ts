@@ -1,0 +1,156 @@
+import { z } from 'zod';
+
+export const HeroBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('hero'),
+  variant: z.enum(['full-bg', 'split-right', 'centered-minimal']),
+  props: z.object({
+    badge: z.string().optional(),
+    title: z.string(),
+    subtitle: z.string(),
+    ctaText: z.string(),
+    ctaHref: z.string().default('#contact'),
+    imageUrl: z.string().url().optional(),
+    imageQuery: z.string().optional(),
+  }),
+});
+
+export const AboutBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('about'),
+  variant: z.enum(['story-timeline', 'image-text-alternating', 'statement-large']),
+  props: z.object({
+    heading: z.string(),
+    description: z.string(),
+    items: z
+      .array(
+        z.object({
+          label: z.string().optional(),
+          title: z.string(),
+          content: z.string(),
+          imageUrl: z.string().url().optional(),
+        }),
+      )
+      .default([]),
+  }),
+});
+
+export const ServicesBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('services'),
+  variant: z.enum(['card-grid-3', 'bento-grid', 'accordion-list']),
+  props: z.object({
+    heading: z.string(),
+    subheading: z.string().optional(),
+    items: z.array(
+      z.object({
+        title: z.string(),
+        description: z.string(),
+        icon: z.string().optional(),
+        imageUrl: z.string().url().optional(),
+      }),
+    ),
+  }),
+});
+
+export const StatsBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('stats'),
+  variant: z.enum(['horizontal-bar', 'with-description']),
+  props: z.object({
+    heading: z.string().optional(),
+    items: z.array(
+      z.object({
+        value: z.string(),
+        label: z.string(),
+        description: z.string().optional(),
+      }),
+    ),
+  }),
+});
+
+export const PortfolioBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('portfolio'),
+  variant: z.enum(['masonry-gallery', 'featured-slider']),
+  props: z.object({
+    heading: z.string(),
+    items: z.array(
+      z.object({
+        title: z.string(),
+        category: z.string().optional(),
+        summary: z.string().optional(),
+        imageUrl: z.string().url().optional(),
+        imageQuery: z.string().optional(),
+      }),
+    ),
+  }),
+});
+
+export const TestimonialsBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('testimonials'),
+  variant: z.enum(['quote-cards', 'logo-marquee']),
+  props: z.object({
+    heading: z.string(),
+    items: z.array(
+      z.object({
+        quote: z.string().optional(),
+        author: z.string(),
+        role: z.string().optional(),
+        logoUrl: z.string().url().optional(),
+      }),
+    ),
+  }),
+});
+
+export const FaqBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('faq'),
+  variant: z.enum(['single-column', 'two-column-split']),
+  props: z.object({
+    heading: z.string(),
+    items: z.array(
+      z.object({
+        question: z.string(),
+        answer: z.string(),
+      }),
+    ),
+  }),
+});
+
+export const ContactBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('contact'),
+  variant: z.enum(['form-with-info', 'centered-cta']),
+  props: z.object({
+    heading: z.string(),
+    description: z.string(),
+    email: z.string().optional(),
+    phone: z.string().optional(),
+    address: z.string().optional(),
+    ctaText: z.string().default('送出詢問'),
+  }),
+});
+
+export const BlockSchema = z.discriminatedUnion('type', [
+  HeroBlockSchema,
+  AboutBlockSchema,
+  ServicesBlockSchema,
+  StatsBlockSchema,
+  PortfolioBlockSchema,
+  TestimonialsBlockSchema,
+  FaqBlockSchema,
+  ContactBlockSchema,
+]);
+
+export type HeroBlock = z.infer<typeof HeroBlockSchema>;
+export type AboutBlock = z.infer<typeof AboutBlockSchema>;
+export type ServicesBlock = z.infer<typeof ServicesBlockSchema>;
+export type StatsBlock = z.infer<typeof StatsBlockSchema>;
+export type PortfolioBlock = z.infer<typeof PortfolioBlockSchema>;
+export type TestimonialsBlock = z.infer<typeof TestimonialsBlockSchema>;
+export type FaqBlock = z.infer<typeof FaqBlockSchema>;
+export type ContactBlock = z.infer<typeof ContactBlockSchema>;
+export type Block = z.infer<typeof BlockSchema>;
+export type BlockType = Block['type'];

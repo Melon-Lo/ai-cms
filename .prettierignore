@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+build
+public
+.git
+.vscode
+.idea
+next-env.d.ts
+*.log
+
