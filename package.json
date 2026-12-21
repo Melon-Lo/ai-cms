@@ -11,6 +11,9 @@
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,css,scss,md}\" && eslint . --fix"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.147",
+    "@ai-sdk/openai": "^4.0.142",
+    "ai": "^7.1.16",
     "immer": "^11.2.15",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
