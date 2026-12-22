@@ -115,7 +115,11 @@ export function EditableImage({
     );
   }
 
-  const content = src ? <img src={src} alt={alt} className={imgClassName} /> : (children ?? null);
+  const content = src ? (
+    <img src={src} alt={alt} draggable={false} className={imgClassName} />
+  ) : (
+    (children ?? null)
+  );
 
   if (!enabled) {
     return containerClassName ? (
@@ -131,11 +135,6 @@ export function EditableImage({
       tabIndex={0}
       aria-label={hint ?? (src ? '點擊更換圖片' : '點擊上傳圖片')}
       title={hint ?? (src ? '點擊更換圖片' : '點擊上傳圖片')}
-      draggable={false}
-      onDragStart={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
       onClick={openFilePicker}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
