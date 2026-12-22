@@ -7,7 +7,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { PortfolioBlock as PortfolioBlockType } from '@/lib/schemas/blocks';
 
 import { EditableImage } from './EditableImage';
-import { EditableText, ItemAddButton, ItemRemoveButton, useInlineEdit } from './EditableText';
+import {
+  EditableText,
+  ItemAddButton,
+  ItemRemoveButton,
+  useInlineEdit,
+  useItemDrag,
+} from './EditableText';
 
 const NEW_PORTFOLIO_ITEM = {
   title: '新作品標題',
@@ -22,6 +28,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
   const subheadingText = subheading ?? `精選 ${items.length} 件代表作品`;
   const [activeIndex, setActiveIndex] = useState(0);
   const { enabled: isEditing } = useInlineEdit();
+  const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
 
   if (variant === 'masonry-gallery') {
     return (
@@ -54,7 +61,8 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
               return (
                 <article
                   key={`${item.title}-${idx}`}
-                  className="group/item group relative break-inside-avoid hover:z-20"
+                  {...getDragProps(idx)}
+                  className={`group/item group relative break-inside-avoid transition-all hover:z-20 ${getDragClassName(idx)}`}
                   style={{ borderRadius: 'var(--cms-radius-card)' }}
                 >
                   <ItemRemoveButton

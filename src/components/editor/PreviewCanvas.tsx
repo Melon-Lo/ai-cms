@@ -20,6 +20,7 @@ import {
   EditableText,
   InlineEditProvider,
   removeItemByPath,
+  reorderItemByPath,
   setValueByPath,
 } from '@/components/blocks/EditableText';
 import { BLOCK_LABELS, getVariantLabel } from '@/lib/editor/block-meta';
@@ -230,7 +231,7 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
             ...themeToCssVars(resolved.theme),
             ...(activePreset.width !== null ? { maxWidth: `${activePreset.width}px` } : {}),
           }}
-          className={`@container w-full overflow-x-clip bg-white transition-all duration-300 ${
+          className={`@container w-full overflow-clip bg-white transition-all duration-300 ${
             isMobileFrame
               ? 'rounded-[28px] border-8 border-zinc-800 shadow-2xl'
               : isTabletFrame
@@ -511,6 +512,11 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
                     onItemRemove={(targetBlockId, arrayPath, itemIdx) => {
                       applyBlockUpdate(targetBlockId, (current) =>
                         removeItemByPath(current, arrayPath, itemIdx),
+                      );
+                    }}
+                    onItemReorder={(targetBlockId, arrayPath, fromIdx, toIdx) => {
+                      applyBlockUpdate(targetBlockId, (current) =>
+                        reorderItemByPath(current, arrayPath, fromIdx, toIdx),
                       );
                     }}
                   >

@@ -25,6 +25,49 @@ import {
 } from '@/lib/editor/block-templates';
 import { useEditorStore } from '@/store/useEditorStore';
 
+const CATEGORY_TAB_STYLES: Record<TemplateCategory, { active: string; inactive: string }> = {
+  all: {
+    active: 'bg-zinc-900 text-white',
+    inactive: 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80',
+  },
+  navbar: {
+    active: 'bg-sky-600 text-white',
+    inactive: 'bg-sky-50 text-sky-700 hover:bg-sky-100',
+  },
+  hero: {
+    active: 'bg-indigo-600 text-white',
+    inactive: 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100',
+  },
+  about: {
+    active: 'bg-amber-500 text-white',
+    inactive: 'bg-amber-50 text-amber-700 hover:bg-amber-100',
+  },
+  services: {
+    active: 'bg-emerald-600 text-white',
+    inactive: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
+  },
+  stats: {
+    active: 'bg-cyan-600 text-white',
+    inactive: 'bg-cyan-50 text-cyan-700 hover:bg-cyan-100',
+  },
+  portfolio: {
+    active: 'bg-rose-500 text-white',
+    inactive: 'bg-rose-50 text-rose-700 hover:bg-rose-100',
+  },
+  testimonials: {
+    active: 'bg-purple-600 text-white',
+    inactive: 'bg-purple-50 text-purple-700 hover:bg-purple-100',
+  },
+  faq: {
+    active: 'bg-blue-600 text-white',
+    inactive: 'bg-blue-50 text-blue-700 hover:bg-blue-100',
+  },
+  contact: {
+    active: 'bg-teal-600 text-white',
+    inactive: 'bg-teal-50 text-teal-700 hover:bg-teal-100',
+  },
+};
+
 export interface BlockLibraryDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -592,15 +635,14 @@ export function BlockLibraryDrawer({
           <div className="flex gap-1.5 overflow-x-auto border-b border-zinc-100 px-3 py-2">
             {TEMPLATE_CATEGORIES.map((cat) => {
               const active = category === cat.id;
+              const style = CATEGORY_TAB_STYLES[cat.id];
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setCategory(cat.id)}
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    active
-                      ? 'bg-zinc-900 text-white'
-                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80'
+                  className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    active ? style.active : style.inactive
                   }`}
                 >
                   {cat.label}

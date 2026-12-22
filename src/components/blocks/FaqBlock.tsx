@@ -6,7 +6,7 @@ import { Minus, Plus } from 'lucide-react';
 
 import type { FaqBlock as FaqBlockType } from '@/lib/schemas/blocks';
 
-import { EditableText, ItemAddButton, ItemRemoveButton } from './EditableText';
+import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 
 const NEW_FAQ_ITEM = {
   question: '點擊此處編輯新問題',
@@ -22,6 +22,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
     items,
   } = props;
   const [openIndex, setOpenIndex] = useState<number>(0);
+  const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
 
   const renderList = () => (
     <div className="space-y-3">
@@ -30,7 +31,8 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
         return (
           <div
             key={`${item.question}-${idx}`}
-            className="group/item relative border transition-colors"
+            {...getDragProps(idx)}
+            className={`group/item relative border transition-all ${getDragClassName(idx)}`}
             style={{
               backgroundColor: isOpen ? 'var(--cms-surface)' : 'var(--cms-bg)',
               borderColor: isOpen

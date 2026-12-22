@@ -1,7 +1,9 @@
+'use client';
+
 import type { AboutBlock as AboutBlockType } from '@/lib/schemas/blocks';
 
 import { EditableImage } from './EditableImage';
-import { EditableText, ItemAddButton, ItemRemoveButton } from './EditableText';
+import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 
 const NEW_ABOUT_ITEM = {
   label: 'NEW',
@@ -13,6 +15,7 @@ type AboutBlockProps = Pick<AboutBlockType, 'id' | 'variant' | 'props'>;
 
 export function AboutBlock({ id, variant, props }: AboutBlockProps) {
   const { heading, description, items } = props;
+  const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
 
   if (variant === 'story-timeline') {
     return (
@@ -48,7 +51,11 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
             }}
           >
             {items.map((item, idx) => (
-              <div key={`${item.title}-${idx}`} className="group/item relative pr-10">
+              <div
+                key={`${item.title}-${idx}`}
+                {...getDragProps(idx)}
+                className={`group/item relative pr-10 rounded-lg transition-all ${getDragClassName(idx)}`}
+              >
                 <ItemRemoveButton
                   blockId={id}
                   arrayPath="props.items"
@@ -141,7 +148,8 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
               return (
                 <div
                   key={`${item.title}-${idx}`}
-                  className="group/item relative grid grid-cols-1 items-center gap-6 @5xl:grid-cols-2 @5xl:gap-14"
+                  {...getDragProps(idx)}
+                  className={`group/item relative grid grid-cols-1 items-center gap-6 rounded-xl transition-all @5xl:grid-cols-2 @5xl:gap-14 ${getDragClassName(idx)}`}
                 >
                   <ItemRemoveButton
                     blockId={id}
@@ -267,7 +275,11 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
             }}
           >
             {items.map((item, idx) => (
-              <div key={`${item.title}-${idx}`} className="group/item relative space-y-2 pr-8">
+              <div
+                key={`${item.title}-${idx}`}
+                {...getDragProps(idx)}
+                className={`group/item relative space-y-2 rounded-lg pr-8 transition-all ${getDragClassName(idx)}`}
+              >
                 <ItemRemoveButton
                   blockId={id}
                   arrayPath="props.items"

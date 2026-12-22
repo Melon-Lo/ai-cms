@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 
-import { ChevronDown, Coffee, Compass, Layers, Package, Sparkles, Users } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 import type { ServicesBlock as ServicesBlockType } from '@/lib/schemas/blocks';
 
-import { EditableText, ItemAddButton, ItemRemoveButton } from './EditableText';
+import { EditableIcon } from './EditableIcon';
+import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 
 const NEW_SERVICE_ITEM = {
   title: '新服務項目',
@@ -16,27 +17,10 @@ const NEW_SERVICE_ITEM = {
 
 type ServicesBlockProps = Pick<ServicesBlockType, 'id' | 'variant' | 'props'>;
 
-function renderServiceIcon(icon?: string) {
-  const className = 'h-5 w-5';
-  switch (icon) {
-    case 'coffee':
-      return <Coffee className={className} />;
-    case 'compass':
-      return <Compass className={className} />;
-    case 'layers':
-      return <Layers className={className} />;
-    case 'package':
-      return <Package className={className} />;
-    case 'users':
-      return <Users className={className} />;
-    default:
-      return <Sparkles className={className} />;
-  }
-}
-
 export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
   const { heading, subheading, items } = props;
   const [openIndex, setOpenIndex] = useState<number>(0);
+  const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
 
   if (variant === 'card-grid-3') {
     return (
@@ -71,7 +55,8 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             {items.map((item, idx) => (
               <article
                 key={`${item.title}-${idx}`}
-                className="group/item relative flex flex-col border p-5 transition-transform duration-200 hover:-translate-y-1 @2xl:p-7"
+                {...getDragProps(idx)}
+                className={`group/item relative flex flex-col border p-5 transition-all duration-200 hover:-translate-y-1 @2xl:p-7 ${getDragClassName(idx)}`}
                 style={{
                   backgroundColor: 'var(--cms-surface)',
                   borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
@@ -85,15 +70,18 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                   label="刪除此服務卡片"
                   className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
-                <div
-                  className="mb-5 flex h-11 w-11 items-center justify-center"
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
-                    color: 'var(--cms-accent)',
-                    borderRadius: 'var(--cms-radius-btn)',
-                  }}
-                >
-                  {renderServiceIcon(item.icon)}
+                <div className="mb-5">
+                  <EditableIcon
+                    blockId={id}
+                    path={`props.items.${idx}.icon`}
+                    value={item.icon}
+                    className="flex h-11 w-11 items-center justify-center"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
+                      color: 'var(--cms-accent)',
+                      borderRadius: 'var(--cms-radius-btn)',
+                    }}
+                  />
                 </div>
                 <h3
                   className="text-lg font-semibold"
@@ -159,13 +147,14 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
               return (
                 <article
                   key={`${item.title}-${idx}`}
-                  className={`group/item relative flex flex-col justify-between border p-5 @2xl:p-7 ${
+                  {...getDragProps(idx)}
+                  className={`group/item relative flex flex-col justify-between border p-5 transition-all @2xl:p-7 ${
                     isFeatured
                       ? '@3xl:col-span-4 @3xl:min-h-[260px]'
                       : idx === 1
                         ? '@3xl:col-span-2 @3xl:min-h-[260px]'
                         : '@3xl:col-span-3'
-                  }`}
+                  } ${getDragClassName(idx)}`}
                   style={{
                     backgroundColor: isFeatured ? 'var(--cms-primary)' : 'var(--cms-bg)',
                     color: isFeatured ? '#ffffff' : 'var(--cms-text)',
@@ -181,7 +170,10 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                     className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                   />
                   <div className="flex items-center justify-between gap-4">
-                    <span
+                    <EditableIcon
+                      blockId={id}
+                      path={`props.items.${idx}.icon`}
+                      value={item.icon}
                       className="flex h-10 w-10 items-center justify-center"
                       style={{
                         backgroundColor: isFeatured
@@ -190,9 +182,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                         color: isFeatured ? '#ffffff' : 'var(--cms-accent)',
                         borderRadius: 'var(--cms-radius-btn)',
                       }}
-                    >
-                      {renderServiceIcon(item.icon)}
-                    </span>
+                    />
                     <span className="text-xs font-medium tracking-widest opacity-60">
                       0{idx + 1}
                     </span>
@@ -280,7 +270,8 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             return (
               <div
                 key={`${item.title}-${idx}`}
-                className="group/item relative"
+                {...getDragProps(idx)}
+                className={`group/item relative rounded-lg transition-all ${getDragClassName(idx)}`}
                 style={{
                   borderColor: 'color-mix(in srgb, var(--cms-text) 12%, transparent)',
                 }}

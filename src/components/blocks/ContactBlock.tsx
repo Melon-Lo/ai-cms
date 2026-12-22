@@ -2,11 +2,12 @@
 
 import { type FormEvent, useState } from 'react';
 
-import { ArrowRight, CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 import type { ContactBlock as ContactBlockType } from '@/lib/schemas/blocks';
 import { getSafeHref } from '@/lib/utils/theme-vars';
 
+import { EditableIcon } from './EditableIcon';
 import { EditableLink, EditableText, useInlineEdit } from './EditableText';
 
 type ContactBlockProps = Pick<ContactBlockType, 'id' | 'variant' | 'props'>;
@@ -16,8 +17,11 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
     heading,
     description,
     email,
+    emailIcon,
     phone,
+    phoneIcon,
     address,
+    addressIcon,
     ctaText,
     nameLabel = '您的姓名',
     emailLabel = '聯絡信箱',
@@ -122,16 +126,19 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
           <div className="space-y-3.5 pt-2 text-sm @2xl:space-y-4 @2xl:text-base">
             {email ? (
               <div className="flex items-center gap-3">
-                <span
+                <EditableIcon
+                  blockId={id}
+                  path="props.emailIcon"
+                  value={emailIcon}
+                  defaultIcon="mail"
+                  iconClassName="h-4 w-4"
                   className="flex h-9 w-9 shrink-0 items-center justify-center"
                   style={{
                     backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
                     color: 'var(--cms-accent)',
                     borderRadius: 'var(--cms-radius-btn)',
                   }}
-                >
-                  <Mail className="h-4 w-4" />
-                </span>
+                />
                 <EditableLink
                   blockId={id}
                   href={getSafeHref(`mailto:${email}`)}
@@ -146,16 +153,19 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
 
             {phone ? (
               <div className="flex items-center gap-3">
-                <span
+                <EditableIcon
+                  blockId={id}
+                  path="props.phoneIcon"
+                  value={phoneIcon}
+                  defaultIcon="phone"
+                  iconClassName="h-4 w-4"
                   className="flex h-9 w-9 shrink-0 items-center justify-center"
                   style={{
                     backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
                     color: 'var(--cms-accent)',
                     borderRadius: 'var(--cms-radius-btn)',
                   }}
-                >
-                  <Phone className="h-4 w-4" />
-                </span>
+                />
                 <EditableLink
                   blockId={id}
                   href={getSafeHref(`tel:${phone}`)}
@@ -170,16 +180,19 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
 
             {address ? (
               <div className="flex items-start gap-3">
-                <span
+                <EditableIcon
+                  blockId={id}
+                  path="props.addressIcon"
+                  value={addressIcon}
+                  defaultIcon="map-pin"
+                  iconClassName="h-4 w-4"
                   className="flex h-9 w-9 shrink-0 items-center justify-center"
                   style={{
                     backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
                     color: 'var(--cms-accent)',
                     borderRadius: 'var(--cms-radius-btn)',
                   }}
-                >
-                  <MapPin className="h-4 w-4" />
-                </span>
+                />
                 <span className="pt-1">
                   <EditableText blockId={id} path="props.address" value={address} />
                 </span>

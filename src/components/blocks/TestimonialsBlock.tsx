@@ -1,11 +1,16 @@
 'use client';
 
-import { Quote } from 'lucide-react';
-
 import type { TestimonialsBlock as TestimonialsBlockType } from '@/lib/schemas/blocks';
 
+import { EditableIcon } from './EditableIcon';
 import { EditableImage } from './EditableImage';
-import { EditableText, ItemAddButton, ItemRemoveButton, useInlineEdit } from './EditableText';
+import {
+  EditableText,
+  ItemAddButton,
+  ItemRemoveButton,
+  useInlineEdit,
+  useItemDrag,
+} from './EditableText';
 
 const NEW_TESTIMONIAL_ITEM = {
   quote: '點擊此處編輯客戶推薦內容。',
@@ -18,6 +23,7 @@ type TestimonialsBlockProps = Pick<TestimonialsBlockType, 'id' | 'variant' | 'pr
 export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps) {
   const { heading, items } = props;
   const { enabled: isEditing } = useInlineEdit();
+  const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
 
   if (variant === 'quote-cards') {
     return (
@@ -42,7 +48,8 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
             {items.map((item, idx) => (
               <figure
                 key={`${item.author}-${idx}`}
-                className="group/item relative flex flex-col justify-between border p-5 @2xl:p-7"
+                {...getDragProps(idx)}
+                className={`group/item relative flex flex-col justify-between border p-5 transition-all @2xl:p-7 ${getDragClassName(idx)}`}
                 style={{
                   backgroundColor: 'var(--cms-bg)',
                   borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
@@ -57,10 +64,17 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                   className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
                 <div>
-                  <Quote
-                    className="mb-4 h-7 w-7 opacity-80"
-                    style={{ color: 'var(--cms-accent)' }}
-                  />
+                  <div className="mb-4">
+                    <EditableIcon
+                      blockId={id}
+                      path={`props.items.${idx}.icon`}
+                      value={item.icon}
+                      defaultIcon="quote"
+                      iconClassName="h-7 w-7 opacity-80"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md"
+                      style={{ color: 'var(--cms-accent)' }}
+                    />
+                  </div>
                   <blockquote className="text-sm leading-relaxed @2xl:text-base">
                     <EditableText
                       blockId={id}
@@ -189,7 +203,8 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
           {items.map((item, idx) => (
             <span
               key={`edit-chip-${item.author}-${idx}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700 shadow-xs"
+              {...getDragProps(idx)}
+              className={`inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700 shadow-xs transition-all ${getDragClassName(idx)}`}
             >
               <span>{item.author}</span>
               <ItemRemoveButton

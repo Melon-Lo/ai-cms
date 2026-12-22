@@ -19,6 +19,7 @@ export interface InlineEditContextValue {
   onTextCommit?: (blockId: string, fieldPath: string, value: string) => void;
   onItemAdd?: (blockId: string, arrayPath: string, newItem: unknown) => void;
   onItemRemove?: (blockId: string, arrayPath: string, index: number) => void;
+  onItemReorder?: (blockId: string, arrayPath: string, fromIndex: number, toIndex: number) => void;
 }
 
 const InlineEditContext = createContext<InlineEditContextValue>({
@@ -30,16 +31,20 @@ export function InlineEditProvider({
   onTextCommit,
   onItemAdd,
   onItemRemove,
+  onItemReorder,
   children,
 }: {
   enabled: boolean;
   onTextCommit?: (blockId: string, fieldPath: string, value: string) => void;
   onItemAdd?: (blockId: string, arrayPath: string, newItem: unknown) => void;
   onItemRemove?: (blockId: string, arrayPath: string, index: number) => void;
+  onItemReorder?: (blockId: string, arrayPath: string, fromIndex: number, toIndex: number) => void;
   children: React.ReactNode;
 }) {
   return (
-    <InlineEditContext.Provider value={{ enabled, onTextCommit, onItemAdd, onItemRemove }}>
+    <InlineEditContext.Provider
+      value={{ enabled, onTextCommit, onItemAdd, onItemRemove, onItemReorder }}
+    >
       {children}
     </InlineEditContext.Provider>
   );
@@ -123,6 +128,146 @@ export function removeItemByPath<T>(target: T, arrayPath: string, index: number)
     return node;
   };
   return apply(target, 0) as T;
+}
+
+/**
+ * 依據點號路徑（例如 `props.items`）不可變地將陣列項目從 fromIndex 移動至 toIndex。
+ */
+export function reorderItemByPath<T>(
+  target: T,
+  arrayPath: string,
+  fromIndex: number,
+  toIndex: number,
+): T {
+  if (fromIndex === toIndex) return target;
+  const keys = arrayPath.split('.');
+  const apply = (node: unknown, depth: number): unknown => {
+    if (depth === keys.length) {
+      if (!Array.isArray(node)) return node;
+      if (fromIndex < 0 || fromIndex >= node.length || toIndex < 0 || toIndex >= node.length) {
+        return node;
+      }
+      const copy = [...node];
+      const [moved] = copy.splice(fromIndex, 1);
+      copy.splice(toIndex, 0, moved);
+      return copy;
+    }
+    const key = keys[depth];
+    if (node && typeof node === 'object' && !Array.isArray(node)) {
+      const record = node as Record<string, unknown>;
+      return {
+        ...record,
+        [key]: apply(record[key], depth + 1),
+      };
+    }
+    return node;
+  };
+  return apply(target, 0) as T;
+}
+
+const ITEM_REORDER_MIME = 'application/x-ai-cms-reorder-item';
+
+export interface ItemDragProps {
+  draggable: boolean;
+  onDragStart: (e: React.DragEvent<HTMLElement>) => void;
+  onDragOver: (e: React.DragEvent<HTMLElement>) => void;
+  onDragLeave: (e: React.DragEvent<HTMLElement>) => void;
+  onDrop: (e: React.DragEvent<HTMLElement>) => void;
+  onDragEnd: () => void;
+}
+
+/**
+ * 提供區塊內多項目互相拖曳排序的 props 與拖曳狀態樣式。
+ * 會在 dragstart/dragover/drop 攔截事件冒泡，避免誤觸外層區塊排序。
+ */
+export function useItemDrag(blockId: string, arrayPath: string) {
+  const { enabled, onItemReorder } = useContext(InlineEditContext);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const getDragProps = (index: number): ItemDragProps | Record<string, never> => {
+    if (!enabled) return {};
+    return {
+      draggable: true,
+      onDragStart: (e) => {
+        // 若事件來自文字編輯區則不攔截
+        if ((e.target as HTMLElement | null)?.isContentEditable) return;
+        e.stopPropagation();
+        e.dataTransfer.setData(ITEM_REORDER_MIME, JSON.stringify({ blockId, arrayPath, index }));
+        e.dataTransfer.effectAllowed = 'move';
+        setDraggingIndex(index);
+      },
+      onDragOver: (e) => {
+        if (
+          draggingIndex === null &&
+          !Array.from(e.dataTransfer.types).includes(ITEM_REORDER_MIME)
+        ) {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = 'move';
+        if (dragOverIndex !== index) {
+          setDragOverIndex(index);
+        }
+      },
+      onDragLeave: (e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setDragOverIndex((prev) => (prev === index ? null : prev));
+        }
+      },
+      onDrop: (e) => {
+        const raw = e.dataTransfer.getData(ITEM_REORDER_MIME);
+        let fromIdx = draggingIndex;
+        let payloadBlockId = blockId;
+        let payloadArrayPath = arrayPath;
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw) as {
+              blockId: string;
+              arrayPath: string;
+              index: number;
+            };
+            fromIdx = parsed.index;
+            payloadBlockId = parsed.blockId;
+            payloadArrayPath = parsed.arrayPath;
+          } catch {
+            // 忽略解析錯誤，改用本地 draggingIndex
+          }
+        }
+        if (
+          payloadBlockId !== blockId ||
+          payloadArrayPath !== arrayPath ||
+          fromIdx === null ||
+          fromIdx === index
+        ) {
+          setDraggingIndex(null);
+          setDragOverIndex(null);
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        onItemReorder?.(blockId, arrayPath, fromIdx, index);
+        setDraggingIndex(null);
+        setDragOverIndex(null);
+      },
+      onDragEnd: () => {
+        setDraggingIndex(null);
+        setDragOverIndex(null);
+      },
+    };
+  };
+
+  const getDragClassName = (index: number): string => {
+    if (!enabled) return '';
+    if (draggingIndex === index) return 'opacity-50 ring-2 ring-blue-400 cursor-grabbing';
+    if (dragOverIndex === index && draggingIndex !== null && draggingIndex !== index) {
+      return 'ring-2 ring-blue-500 ring-offset-2';
+    }
+    return 'cursor-grab hover:outline-2 hover:outline-dashed hover:outline-blue-400/80 hover:outline-offset-2';
+  };
+
+  return { getDragProps, getDragClassName };
 }
 
 export interface ItemRemoveButtonProps {

@@ -1,6 +1,8 @@
+'use client';
+
 import type { StatsBlock as StatsBlockType } from '@/lib/schemas/blocks';
 
-import { EditableText, ItemAddButton, ItemRemoveButton } from './EditableText';
+import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 
 const NEW_STAT_ITEM = {
   value: '100+',
@@ -12,6 +14,7 @@ type StatsBlockProps = Pick<StatsBlockType, 'id' | 'variant' | 'props'>;
 
 export function StatsBlock({ id, variant, props }: StatsBlockProps) {
   const { heading, items } = props;
+  const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
 
   if (variant === 'horizontal-bar') {
     return (
@@ -28,7 +31,11 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
           ) : null}
           <div className="grid grid-cols-2 gap-6 text-center @3xl:grid-cols-4 @2xl:gap-8">
             {items.map((item, idx) => (
-              <div key={`${item.label}-${idx}`} className="group/item relative space-y-1.5">
+              <div
+                key={`${item.label}-${idx}`}
+                {...getDragProps(idx)}
+                className={`group/item relative space-y-1.5 rounded-lg p-1 transition-all ${getDragClassName(idx)}`}
+              >
                 <ItemRemoveButton
                   blockId={id}
                   arrayPath="props.items"
@@ -90,7 +97,8 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
           {items.map((item, idx) => (
             <div
               key={`${item.label}-${idx}`}
-              className="group/item relative border p-5 @2xl:p-6"
+              {...getDragProps(idx)}
+              className={`group/item relative border p-5 transition-all @2xl:p-6 ${getDragClassName(idx)}`}
               style={{
                 backgroundColor: 'var(--cms-bg)',
                 borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
