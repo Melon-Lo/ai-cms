@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import {
   ArrowLeft,
   Check,
   ExternalLink,
   Loader2,
+  LogOut,
   Monitor,
   Redo2,
   Rocket,
@@ -16,14 +18,17 @@ import {
   Undo2,
 } from 'lucide-react';
 
+import type { AuthUser } from '@/lib/auth/session';
 import { useEditorStore } from '@/store/useEditorStore';
 
 export interface TopBarProps {
+  user?: AuthUser;
   initialSlug?: string;
   initialPublished?: boolean;
 }
 
-export function TopBar({ initialSlug, initialPublished = false }: TopBarProps) {
+export function TopBar({ user, initialSlug, initialPublished = false }: TopBarProps) {
+  const router = useRouter();
   const siteId = useEditorStore((s) => s.siteId);
   const site = useEditorStore((s) => s.site);
   const viewport = useEditorStore((s) => s.viewport);
@@ -36,6 +41,7 @@ export function TopBar({ initialSlug, initialPublished = false }: TopBarProps) {
 
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [savedSlug, setSavedSlug] = useState<string | null>(initialSlug ?? null);
   const [hasPublished, setHasPublished] = useState(initialPublished);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -110,15 +116,26 @@ export function TopBar({ initialSlug, initialPublished = false }: TopBarProps) {
     }
   };
 
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      router.push('/login');
+      router.refresh();
+    }
+  };
+
   return (
     <header className="z-40 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white px-4">
-      {/* Left: Back & Site Identity */}
+      {/* Left: Back to Dashboard & Site Identity */}
       <div className="flex min-w-0 items-center gap-3">
         <Link
           href="/"
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-          title="返回 Phase 1 靜態預覽"
-          aria-label="返回首頁"
+          title="返回我的網站"
+          aria-label="返回我的網站"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
@@ -260,6 +277,31 @@ export function TopBar({ initialSlug, initialPublished = false }: TopBarProps) {
           )}
           <span>{isPublishing ? '發布中...' : '發布網站'}</span>
         </button>
+
+        {user && (
+          <div className="ml-1 hidden items-center gap-1.5 border-l border-zinc-200 pl-2 sm:flex">
+            <span
+              className="max-w-[110px] truncate text-xs font-medium text-zinc-600"
+              title={user.email}
+            >
+              {user.name}
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              disabled={isLoggingOut}
+              title="登出"
+              aria-label="登出"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
+            >
+              {isLoggingOut ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <LogOut className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

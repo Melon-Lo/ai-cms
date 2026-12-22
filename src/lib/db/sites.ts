@@ -1,3 +1,6 @@
+import { randomBytes } from 'node:crypto';
+
+import { SAMPLE_SITE } from '@/lib/mock/sample-site';
 import { type Site, SiteSchema } from '@/lib/schemas';
 
 import { getPgPool } from './pool';
@@ -8,6 +11,14 @@ export interface SiteRecord {
   ownerId: string;
   draft: Site;
   published: Site | null;
+  updatedAt: string;
+}
+
+export interface SiteSummary {
+  id: string;
+  slug: string;
+  brandName: string;
+  hasPublished: boolean;
   updatedAt: string;
 }
 
@@ -69,7 +80,99 @@ export async function ensureSitesTable(): Promise<void> {
     );
   `);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_sites_slug ON sites (slug);`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_sites_owner_id ON sites (owner_id);`);
   tableInitialized = true;
+}
+
+/**
+ * 列出指定會員擁有的所有網站（依最近更新時間排序）。
+ */
+export async function listSitesByOwner(ownerId: string): Promise<SiteSummary[]> {
+  await ensureSitesTable();
+  const pool = getPgPool();
+  const res = await pool.query<{
+    id: string;
+    slug: string;
+    brand_name: string | null;
+    has_published: boolean;
+    updated_at: Date | string;
+  }>(
+    `SELECT id,
+            slug,
+            draft_json->'theme'->>'brandName' AS brand_name,
+            (published_json IS NOT NULL) AS has_published,
+            updated_at
+     FROM sites
+     WHERE owner_id = $1
+     ORDER BY updated_at DESC`,
+    [ownerId],
+  );
+
+  return res.rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    brandName: row.brand_name?.trim() || row.slug,
+    hasPublished: Boolean(row.has_published),
+    updatedAt:
+      row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at),
+  }));
+}
+
+/**
+ * 為會員建立新網站（以範例模板初始化草稿，並自動避免 id/slug 衝突）。
+ */
+export async function createSiteForOwner(params: {
+  ownerId: string;
+  title: string;
+  slug?: string;
+}): Promise<SiteRecord> {
+  await ensureSitesTable();
+  const pool = getPgPool();
+
+  const baseSlug = normalizeSlug(params.slug?.trim() || params.title);
+  const suffix = randomBytes(3).toString('hex');
+  const id = `${baseSlug}-${suffix}`;
+
+  // 先嘗試使用者想要的 slug，若已被占用則加上隨機後綴
+  const slugCheck = await pool.query<{ exists: number }>(
+    `SELECT 1 AS exists FROM sites WHERE slug = $1 LIMIT 1`,
+    [baseSlug],
+  );
+  const finalSlug = slugCheck.rows.length > 0 ? `${baseSlug}-${suffix}` : baseSlug;
+
+  const initialDraft: Site = {
+    ...structuredClone(SAMPLE_SITE),
+    theme: {
+      ...structuredClone(SAMPLE_SITE.theme),
+      brandName: params.title.trim() || '我的新網站',
+    },
+  };
+  const validatedDraft = SiteSchema.parse(initialDraft);
+
+  const res = await pool.query<SiteRow>(
+    `INSERT INTO sites (id, slug, owner_id, draft_json, updated_at)
+     VALUES ($1, $2, $3, $4::jsonb, NOW())
+     RETURNING id, slug, owner_id, draft_json, published_json, updated_at`,
+    [id, finalSlug, params.ownerId, JSON.stringify(validatedDraft)],
+  );
+
+  return mapRow(res.rows[0]);
+}
+
+/**
+ * 刪除指定會員擁有的網站。若不存在或不屬於該會員則回傳 false。
+ */
+export async function deleteSiteForOwner(params: {
+  id: string;
+  ownerId: string;
+}): Promise<boolean> {
+  await ensureSitesTable();
+  const pool = getPgPool();
+  const res = await pool.query(`DELETE FROM sites WHERE id = $1 AND owner_id = $2`, [
+    params.id,
+    params.ownerId,
+  ]);
+  return (res.rowCount ?? 0) > 0;
 }
 
 export async function getSiteById(id: string): Promise<SiteRecord | null> {

@@ -156,7 +156,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
               <CheckCircle2 className="h-10 w-10" style={{ color: 'var(--cms-accent)' }} />
               <h3 className="text-lg font-semibold">已收到您的詢問</h3>
               <p className="text-sm" style={{ color: 'var(--cms-muted)' }}>
-                （Phase 1 靜態預覽模式：表單未實際寄出）
+                （預覽模式：表單未實際寄出）
               </p>
               <button
                 type="button"

@@ -37,8 +37,8 @@ const notoSerifTc = Noto_Serif_TC({
 });
 
 export const metadata: Metadata = {
-  title: 'AI CMS — Phase 1 Block Renderer 預覽',
-  description: 'AI 輔助形象網站 CMS 系統 Phase 1 靜態區塊與主題切換預覽',
+  title: 'AI CMS — 對話式網站編輯器',
+  description: 'AI 輔助形象網站 CMS 系統，提供雙欄對話與即時預覽編輯體驗。',
 };
 
 export default function RootLayout({

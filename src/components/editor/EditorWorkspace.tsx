@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
+import type { AuthUser } from '@/lib/auth/session';
 import { SAMPLE_SITE } from '@/lib/mock/sample-site';
 import type { Site } from '@/lib/schemas';
 import { useEditorStore } from '@/store/useEditorStore';
@@ -12,9 +13,19 @@ import { TopBar } from './TopBar';
 
 export interface EditorWorkspaceProps {
   siteId: string;
+  user?: AuthUser;
+  initialSite?: Site;
+  initialSlug?: string;
+  initialPublished?: boolean;
 }
 
-export function EditorWorkspace({ siteId }: EditorWorkspaceProps) {
+export function EditorWorkspace({
+  siteId,
+  user,
+  initialSite,
+  initialSlug,
+  initialPublished = false,
+}: EditorWorkspaceProps) {
   const initSite = useEditorStore((s) => s.initSite);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
@@ -22,36 +33,9 @@ export function EditorWorkspace({ siteId }: EditorWorkspaceProps) {
   const setSelectedBlockId = useEditorStore((s) => s.setSelectedBlockId);
   const hasPreview = useEditorStore((s) => s.previewPatch !== null);
 
-  const [initialSlug, setInitialSlug] = useState(siteId);
-  const [initialPublished, setInitialPublished] = useState(false);
-
   useEffect(() => {
-    let active = true;
-    initSite(siteId, SAMPLE_SITE);
-
-    // 嘗試從 PostgreSQL 讀取先前儲存的草稿；若尚未存檔（404）則維持範例資料。
-    fetch(`/api/sites/${encodeURIComponent(siteId)}`)
-      .then(async (res) => {
-        if (!res.ok || !active) return;
-        const data = (await res.json()) as {
-          slug?: string;
-          draft?: Site;
-          published?: Site | null;
-        };
-        if (active && data.draft) {
-          initSite(siteId, data.draft);
-          if (data.slug) setInitialSlug(data.slug);
-          setInitialPublished(Boolean(data.published));
-        }
-      })
-      .catch(() => {
-        // 離線或未建表時維持本機範例資料
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [siteId, initSite]);
+    initSite(siteId, initialSite ?? SAMPLE_SITE);
+  }, [siteId, initialSite, initSite]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -90,7 +74,7 @@ export function EditorWorkspace({ siteId }: EditorWorkspaceProps) {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-zinc-100">
-      <TopBar initialSlug={initialSlug} initialPublished={initialPublished} />
+      <TopBar user={user} initialSlug={initialSlug ?? siteId} initialPublished={initialPublished} />
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <ChatPanel />
         <PreviewCanvas />
