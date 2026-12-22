@@ -60,6 +60,10 @@ export function EditorWorkspace({
   const [resizeAxis, setResizeAxis] = useState<'col' | 'row' | null>(null);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(true);
+  const [chatAttachRequest, setChatAttachRequest] = useState<{
+    blockId: string;
+    nonce: number;
+  } | null>(null);
   const [dockSnapPreview, setDockSnapPreview] = useState<{
     side: 'left' | 'right';
     slot: 'full' | 'top' | 'bottom';
@@ -312,12 +316,19 @@ export function EditorWorkspace({
     return items.slice(0, 2).map((item) => item.id);
   };
 
+  const handleAddBlockToChat = (blockId: string) => {
+    setSelectedBlockId(blockId);
+    setIsChatOpen(true);
+    setChatAttachRequest({ blockId, nonce: Date.now() });
+  };
+
   const renderPanelElement = (panel: ResizablePanel, isStacked: boolean) => {
     if (panel === 'chat') {
       return (
         <ChatPanel
           key="panel-chat"
           isStacked={isStacked}
+          attachBlockRequest={chatAttachRequest}
           onClose={() => setIsChatOpen(false)}
           onDockDragMove={(x, y) => handleDockDragMove('chat', x, y)}
           onDockDragEnd={(x, y) => handleDockDragEnd('chat', x, y)}
@@ -453,7 +464,7 @@ export function EditorWorkspace({
         {renderDockedColumn('left')}
 
         {/* Center Preview Canvas */}
-        <PreviewCanvas />
+        <PreviewCanvas onAddBlockToChat={handleAddBlockToChat} />
 
         {/* Right Docked Column (max 2 stacked panels) */}
         {renderDockedColumn('right')}

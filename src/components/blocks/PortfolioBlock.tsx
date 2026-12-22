@@ -54,76 +54,81 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
               return (
                 <article
                   key={`${item.title}-${idx}`}
-                  className="group/item group relative break-inside-avoid overflow-hidden border"
-                  style={{
-                    backgroundColor: 'var(--cms-surface)',
-                    borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
-                    borderRadius: 'var(--cms-radius-card)',
-                  }}
+                  className="group/item group relative break-inside-avoid hover:z-20"
+                  style={{ borderRadius: 'var(--cms-radius-card)' }}
                 >
                   <ItemRemoveButton
                     blockId={id}
                     arrayPath="props.items"
                     index={idx}
                     label="刪除此作品卡片"
-                    className="absolute right-2.5 top-2.5 z-20 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                    className="absolute right-0 top-0 z-30 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                   />
-                  <div className={`relative w-full overflow-hidden ${aspectClass}`}>
-                    <EditableImage
-                      blockId={id}
-                      path={`props.items.${idx}.imageUrl`}
-                      src={item.imageUrl}
-                      alt={item.title}
-                      imgClassName="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                    >
-                      <div
-                        className="flex h-full w-full items-center justify-center p-6 text-sm"
-                        style={{
-                          background:
-                            'linear-gradient(135deg, var(--cms-surface), color-mix(in srgb, var(--cms-primary) 16%, var(--cms-surface)))',
-                          color: 'var(--cms-muted)',
-                        }}
-                      >
-                        {item.category ?? item.title}
-                      </div>
-                    </EditableImage>
-                  </div>
-                  <div className="p-5">
-                    {item.category ? (
-                      <p
-                        className="text-xs font-semibold tracking-wider uppercase"
-                        style={{ color: 'var(--cms-accent)' }}
-                      >
-                        <EditableText
-                          blockId={id}
-                          path={`props.items.${idx}.category`}
-                          value={item.category}
-                        />
-                      </p>
-                    ) : null}
-                    <h3
-                      className="mt-1 text-lg font-semibold"
-                      style={{ fontFamily: 'var(--cms-font-heading)' }}
-                    >
-                      <EditableText
+                  <div
+                    className="overflow-hidden border"
+                    style={{
+                      backgroundColor: 'var(--cms-surface)',
+                      borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
+                      borderRadius: 'inherit',
+                    }}
+                  >
+                    <div className={`relative w-full overflow-hidden ${aspectClass}`}>
+                      <EditableImage
                         blockId={id}
-                        path={`props.items.${idx}.title`}
-                        value={item.title}
-                      />
-                    </h3>
-                    {item.summary ? (
-                      <p
-                        className="mt-1.5 text-sm leading-relaxed"
-                        style={{ color: 'var(--cms-muted)' }}
+                        path={`props.items.${idx}.imageUrl`}
+                        src={item.imageUrl}
+                        alt={item.title}
+                        imgClassName="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                      >
+                        <div
+                          className="flex h-full w-full items-center justify-center p-6 text-sm"
+                          style={{
+                            background:
+                              'linear-gradient(135deg, var(--cms-surface), color-mix(in srgb, var(--cms-primary) 16%, var(--cms-surface)))',
+                            color: 'var(--cms-muted)',
+                          }}
+                        >
+                          {item.category ?? item.title}
+                        </div>
+                      </EditableImage>
+                    </div>
+                    <div className="p-5">
+                      {item.category ? (
+                        <p
+                          className="text-xs font-semibold tracking-wider uppercase"
+                          style={{ color: 'var(--cms-accent)' }}
+                        >
+                          <EditableText
+                            blockId={id}
+                            path={`props.items.${idx}.category`}
+                            value={item.category}
+                          />
+                        </p>
+                      ) : null}
+                      <h3
+                        className="mt-1 text-lg font-semibold"
+                        style={{ fontFamily: 'var(--cms-font-heading)' }}
                       >
                         <EditableText
                           blockId={id}
-                          path={`props.items.${idx}.summary`}
-                          value={item.summary}
-                          multiline
+                          path={`props.items.${idx}.title`}
+                          value={item.title}
                         />
-                      </p>
-                    ) : null}
+                      </h3>
+                      {item.summary ? (
+                        <p
+                          className="mt-1.5 text-sm leading-relaxed"
+                          style={{ color: 'var(--cms-muted)' }}
+                        >
+                          <EditableText
+                            blockId={id}
+                            path={`props.items.${idx}.summary`}
+                            value={item.summary}
+                            multiline
+                          />
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
                 </article>
               );

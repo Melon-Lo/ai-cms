@@ -12,6 +12,7 @@ export const PageOutlineItemSchema = z.object({
 export const SiteContextSchema = z.object({
   activePageSlug: z.string().default('home'),
   selectedBlockId: z.string().nullable().optional(),
+  lockedBlockId: z.string().nullable().optional(),
   currentTheme: ThemeSchema,
   pageOutline: z.array(PageOutlineItemSchema),
   selectedBlock: BlockSchema.nullable().optional(),
@@ -49,7 +50,12 @@ export function buildSystemPrompt(context: SiteContext): string {
     ? `\n### 目前選取區塊完整資料（selectedBlockId="${context.selectedBlock.id}"）\n\`\`\`json\n${JSON.stringify(context.selectedBlock, null, 2)}\n\`\`\``
     : '\n### 目前選取區塊\n無（使用者尚未點擊鎖定特定區塊）';
 
-  return `${BASE_SYSTEM_PROMPT}
+  const lockInstruction =
+    context.lockedBlockId && context.selectedBlock
+      ? `\n\n### ⚠️ 單一區塊鎖定模式（強制）\n使用者已將區塊 \`${context.lockedBlockId}\` 明確加入對話，本次指令**只能**針對這個區塊進行調整，絕對不要動到其他地方：\n- 嚴禁新增、刪除或重新排序其他區塊。\n- 嚴禁呼叫 \`update_theme_style\`、\`delete_block\`、\`reorder_blocks\` 或 \`generate_site_blueprint\`。\n- 若呼叫 \`propose_block_preview\`，\`action\` 必須為 \`"replace"\`，且 \`targetBlockId\` 必須為 \`"${context.lockedBlockId}"\`。\n- 若呼叫 \`apply_block_update\`，\`blockId\` 必須為 \`"${context.lockedBlockId}"\`（前端會自動轉成預覽確認模式，讓使用者打勾保留或打叉放棄）。`
+      : '';
+
+  return `${BASE_SYSTEM_PROMPT}${lockInstruction}
 
 ---
 ## 當前編輯器狀態（動態注入）

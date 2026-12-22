@@ -13,8 +13,8 @@ export interface MiniPreviewCardProps {
   index: number;
   isActive: boolean;
   isCommitted: boolean;
-  onHoverStart: () => void;
-  onHoverEnd: () => void;
+  onHoverStart?: () => void;
+  onHoverEnd?: () => void;
   onApply: () => void;
 }
 
@@ -25,7 +25,7 @@ const PREVIEW_CONTAINER_HEIGHT = 128;
 /**
  * 對話框內嵌的真實區塊縮圖卡片：
  * 透過 CSS transform 縮小渲染純 UI 的 BlockRenderer，
- * 支援 Hover 即時在右側主畫布預覽與點擊直接套用。
+ * 點擊後直接套用該方案。
  */
 export function MiniPreviewCard({
   block,

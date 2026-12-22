@@ -41,17 +41,19 @@ export function PreviewToolbar({
       <button
         type="button"
         onClick={onApply}
-        className="inline-flex items-center gap-1 rounded-full bg-indigo-500 px-2.5 py-1 font-semibold text-white transition-colors hover:bg-indigo-400"
+        title="保留此調整"
+        aria-label="打勾保留此調整"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1 font-semibold text-white transition-colors hover:bg-emerald-400"
       >
-        <Check className="h-3 w-3" />
-        套用此版本
+        <Check className="h-3.5 w-3.5" />
+        保留
       </button>
 
       {canCycle && (
         <button
           type="button"
           onClick={onCycle}
-          className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 font-medium text-white transition-colors hover:bg-white/22"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 font-medium text-white transition-colors hover:bg-white/22"
         >
           <RefreshCw className="h-3 w-3" />
           換一種風格
@@ -61,10 +63,12 @@ export function PreviewToolbar({
       <button
         type="button"
         onClick={onCancel}
-        className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
+        title="放棄此調整並還原"
+        aria-label="打叉放棄此調整"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-rose-500/80 px-2.5 py-1 font-semibold text-white transition-colors hover:bg-rose-500"
       >
-        <X className="h-3 w-3" />
-        取消
+        <X className="h-3.5 w-3.5" />
+        放棄
       </button>
     </div>
   );

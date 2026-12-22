@@ -2,7 +2,15 @@
 
 import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react';
 
-import { ArrowDown, ArrowUp, GripVertical, MousePointerClick, Pencil, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  GripVertical,
+  MessageSquarePlus,
+  MousePointerClick,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 
 const DND_REORDER_MIME = 'application/x-ai-cms-reorder-block';
 
@@ -27,7 +35,11 @@ import { resolvePreviewState, useEditorStore, VIEWPORT_PRESETS } from '@/store/u
 import { NavbarEditorPopover } from './NavbarEditorPopover';
 import { PreviewToolbar } from './PreviewToolbar';
 
-export function PreviewCanvas() {
+export interface PreviewCanvasProps {
+  onAddBlockToChat?: (blockId: string) => void;
+}
+
+export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
   const site = useEditorStore((s) => s.site);
   const activePageSlug = useEditorStore((s) => s.activePageSlug);
   const previewPatch = useEditorStore((s) => s.previewPatch);
@@ -402,7 +414,7 @@ export function PreviewCanvas() {
                   )}
                   {/* Floating Preview Toolbar on Proposed Block */}
                   {isPreviewTarget && previewPatch?.kind === 'block' && (
-                    <div className="absolute left-1/2 top-3 z-30 -translate-x-1/2 px-2">
+                    <div className="absolute left-1/2 top-3 z-40 -translate-x-1/2 px-2">
                       <PreviewToolbar
                         label={resolved.previewActionLabel ?? '預覽中'}
                         activeIndex={resolved.activeCandidateIndex}
@@ -431,12 +443,26 @@ export function PreviewCanvas() {
                     </div>
                   )}
 
-                  {/* Quick Reorder / Delete controls when selected */}
+                  {/* Quick Reorder / Add to Chat / Delete controls when selected */}
                   {isSelected && !previewPatch && (
                     <div
                       onClick={(e) => e.stopPropagation()}
                       className="absolute right-3 top-3 z-20 flex items-center gap-0.5 rounded-full bg-zinc-900/90 p-1 text-white shadow-md backdrop-blur-sm"
                     >
+                      {onAddBlockToChat && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onAddBlockToChat(block.id)}
+                            title="將此區塊加入聊天室"
+                            aria-label="將此區塊加入聊天室"
+                            className="rounded-full p-1 text-indigo-300 transition-colors hover:bg-indigo-500/25 hover:text-indigo-200"
+                          >
+                            <MessageSquarePlus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="mx-0.5 h-3.5 w-px bg-white/20" />
+                        </>
+                      )}
                       <button
                         type="button"
                         disabled={!canMoveUp}

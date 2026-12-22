@@ -83,7 +83,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                   arrayPath="props.items"
                   index={idx}
                   label="刪除此服務卡片"
-                  className="absolute right-2.5 top-2.5 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                  className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
                 <div
                   className="mb-5 flex h-11 w-11 items-center justify-center"
@@ -159,7 +159,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
               return (
                 <article
                   key={`${item.title}-${idx}`}
-                  className={`group/item relative flex flex-col justify-between overflow-hidden border p-5 @2xl:p-7 ${
+                  className={`group/item relative flex flex-col justify-between border p-5 @2xl:p-7 ${
                     isFeatured
                       ? '@3xl:col-span-4 @3xl:min-h-[260px]'
                       : idx === 1
@@ -178,7 +178,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                     arrayPath="props.items"
                     index={idx}
                     label="刪除此項目"
-                    className="absolute right-2.5 top-2.5 z-20 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                    className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                   />
                   <div className="flex items-center justify-between gap-4">
                     <span
@@ -290,7 +290,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                   arrayPath="props.items"
                   index={idx}
                   label="刪除此服務項目"
-                  className="absolute right-10 top-3.5 z-10 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                  className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
                 <button
                   type="button"

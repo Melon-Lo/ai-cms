@@ -54,7 +54,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                   arrayPath="props.items"
                   index={idx}
                   label="刪除此推薦卡片"
-                  className="absolute right-2.5 top-2.5 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                  className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
                 <div>
                   <Quote

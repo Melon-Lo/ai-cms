@@ -54,7 +54,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                   arrayPath="props.items"
                   index={idx}
                   label="刪除此里程碑"
-                  className="absolute right-0 top-0 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                  className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
                 <span
                   className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 @2xl:-left-[49px]"
@@ -148,7 +148,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                     arrayPath="props.items"
                     index={idx}
                     label="刪除此項目"
-                    className="absolute right-2 top-2 z-20 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                    className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                   />
                   <div
                     className={`aspect-[4/3] w-full overflow-hidden border ${
@@ -273,7 +273,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                   arrayPath="props.items"
                   index={idx}
                   label="刪除此項目"
-                  className="absolute right-0 top-0 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                  className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
                 {item.label ? (
                   <p

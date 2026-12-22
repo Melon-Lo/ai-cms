@@ -10,10 +10,12 @@ import {
 
 import {
   Bot,
+  ChevronDown,
   GripHorizontal,
   Image as ImageIcon,
   Layers,
   Loader2,
+  MessageSquareQuote,
   Mic,
   MicOff,
   Minus,
@@ -31,7 +33,7 @@ import {
 
 import type { AiToolAction } from '@/lib/ai/tools';
 import type { AiQuotaSummary } from '@/lib/db/ai-usage';
-import { BLOCK_LABELS, getBlockTitleSummary } from '@/lib/editor/block-meta';
+import { BLOCK_LABELS, getBlockTitleSummary, getVariantLabel } from '@/lib/editor/block-meta';
 import type { BrandImageResult } from '@/lib/images/search';
 import type { Block } from '@/lib/schemas';
 import { useEditorStore } from '@/store/useEditorStore';
@@ -107,7 +109,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: 'msg_welcome',
     role: 'assistant',
-    text: '嗨！我已接上 `/api/chat` Tool Calling、圖片搜尋 API 與語音輸入。你可以直接輸入需求、點右側畫布鎖定區塊，或點擊下方快捷指令開始體驗。',
+    text: '嗨！有什麼需要調整的，都可以告訴我哦！',
   },
 ];
 
@@ -135,6 +137,7 @@ function applyImageUrlToBlock(block: Block, url: string): Block {
 
 export interface ChatPanelProps {
   isStacked?: boolean;
+  attachBlockRequest?: { blockId: string; nonce: number } | null;
   onClose?: () => void;
   onDockDragMove?: (clientX: number, clientY: number) => void;
   onDockDragEnd?: (clientX: number, clientY: number) => boolean;
@@ -142,6 +145,7 @@ export interface ChatPanelProps {
 
 export function ChatPanel({
   isStacked = false,
+  attachBlockRequest = null,
   onClose,
   onDockDragMove,
   onDockDragEnd,
@@ -155,39 +159,66 @@ export function ChatPanel({
   const [isDraggingFloat, setIsDraggingFloat] = useState(false);
   const [floatRect, setFloatRect] = useState({ x: 24, y: 76, width: 390, height: 560 });
   const [quota, setQuota] = useState<AiQuotaSummary | null>(null);
+  const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false);
+  const [attachedBlockNonce, setAttachedBlockNonce] = useState<{
+    blockId: string;
+    nonce: number;
+  } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const quickMenuRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseInputRef = useRef('');
 
   const fillPrompt = (text: string) => {
     setInput(text);
+    setIsQuickMenuOpen(false);
     textareaRef.current?.focus();
   };
+
+  useEffect(() => {
+    if (!isQuickMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (!quickMenuRef.current?.contains(e.target as Node)) {
+        setIsQuickMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handlePointerDown);
+    return () => window.removeEventListener('mousedown', handlePointerDown);
+  }, [isQuickMenuOpen]);
 
   const siteId = useEditorStore((s) => s.siteId);
   const site = useEditorStore((s) => s.site);
   const activePageSlug = useEditorStore((s) => s.activePageSlug);
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
   const previewPatch = useEditorStore((s) => s.previewPatch);
-  const hoveredCandidateIndex = useEditorStore((s) => s.hoveredCandidateIndex);
   const chatDockMode = useEditorStore((s) => s.chatDockMode);
   const chatWidth = useEditorStore((s) => s.chatWidth);
   const setChatDockMode = useEditorStore((s) => s.setChatDockMode);
 
   const initSite = useEditorStore((s) => s.initSite);
   const setPreviewPatch = useEditorStore((s) => s.setPreviewPatch);
-  const setHoveredCandidateIndex = useEditorStore((s) => s.setHoveredCandidateIndex);
   const commitPreviewPatch = useEditorStore((s) => s.commitPreviewPatch);
   const cancelPreviewPatch = useEditorStore((s) => s.cancelPreviewPatch);
   const applyBlockUpdate = useEditorStore((s) => s.applyBlockUpdate);
-  const updateTheme = useEditorStore((s) => s.updateTheme);
   const reorderBlocks = useEditorStore((s) => s.reorderBlocks);
   const deleteBlock = useEditorStore((s) => s.deleteBlock);
 
   const activePage = site.pages.find((p) => p.slug === activePageSlug) ?? site.pages[0];
   const selectedBlock = activePage?.blocks.find((b) => b.id === selectedBlockId) ?? null;
+  const activeAttach =
+    attachBlockRequest && attachBlockRequest.nonce !== attachedBlockNonce?.nonce
+      ? attachBlockRequest
+      : attachedBlockNonce;
+  const attachedBlock = activeAttach
+    ? (activePage?.blocks.find((b) => b.id === activeAttach.blockId) ?? null)
+    : null;
+
+  useEffect(() => {
+    if (!attachBlockRequest) return;
+    textareaRef.current?.focus();
+  }, [attachBlockRequest]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -263,14 +294,94 @@ export function ChatPanel({
 
   const dispatchToolActions = (
     actions: AiToolAction[],
+    lockedBlock: Block | null,
   ): {
     proposal?: ChatMessage['proposal'];
     imageResults?: ChatMessage['imageResults'];
+    notice?: string;
   } => {
     let proposal: ChatMessage['proposal'];
     let imageResults: ChatMessage['imageResults'];
+    let blockedNotice: string | undefined;
 
     for (const action of actions) {
+      // 單一區塊鎖定模式：嚴禁更動其他區塊或全域主題，所有調整改進預覽暫存態由使用者打勾保留或打叉放棄
+      if (lockedBlock) {
+        if (
+          action.type === 'delete_block' ||
+          action.type === 'reorder_blocks' ||
+          action.type === 'generate_site_blueprint' ||
+          action.type === 'update_theme_style'
+        ) {
+          blockedNotice = `※ 目前已將「${BLOCK_LABELS[lockedBlock.type]}」加入對話（鎖定模式），已略過全域或其它區塊的變更。若要調整全站主題或其它區塊，請先移除輸入框上方的附加區塊。`;
+          continue;
+        }
+
+        if (action.type === 'propose_block_preview') {
+          const matchingCandidates = action.payload.candidates.filter(
+            (c) => c.type === lockedBlock.type,
+          );
+          if (matchingCandidates.length === 0) {
+            blockedNotice = `※ 目前已鎖定「${BLOCK_LABELS[lockedBlock.type]}」，無法在此套用其它類型的區塊。若要新增或更換其它區塊，請先移除輸入框上方的附加區塊。`;
+            continue;
+          }
+          proposal = {
+            id: nextMsgId(),
+            action: 'replace',
+            targetBlockId: lockedBlock.id,
+            label: '調整預覽中',
+            candidates: matchingCandidates,
+          };
+          setPreviewPatch({
+            kind: 'block',
+            action: 'replace',
+            label: '調整預覽中',
+            targetBlockId: lockedBlock.id,
+            candidates: matchingCandidates,
+            activeCandidateIndex: 0,
+          });
+          continue;
+        }
+
+        if (action.type === 'apply_block_update') {
+          const nextVariant = action.payload.newVariant ?? lockedBlock.variant;
+          const nextProps = action.payload.partialProps
+            ? { ...lockedBlock.props, ...action.payload.partialProps }
+            : lockedBlock.props;
+          const updatedBlock = {
+            ...lockedBlock,
+            variant: nextVariant,
+            props: nextProps,
+          } as Block;
+          proposal = {
+            id: nextMsgId(),
+            action: 'replace',
+            targetBlockId: lockedBlock.id,
+            label: '調整預覽中',
+            candidates: [updatedBlock],
+          };
+          setPreviewPatch({
+            kind: 'block',
+            action: 'replace',
+            label: '調整預覽中',
+            targetBlockId: lockedBlock.id,
+            candidates: [updatedBlock],
+            activeCandidateIndex: 0,
+          });
+          continue;
+        }
+
+        if (action.type === 'fetch_brand_images') {
+          imageResults = {
+            blockId: lockedBlock.id,
+            source: action.payload.source,
+            keywords: action.payload.searchKeywords,
+            images: action.payload.images,
+          };
+          continue;
+        }
+      }
+
       switch (action.type) {
         case 'propose_block_preview': {
           proposal = {
@@ -293,16 +404,34 @@ export function ChatPanel({
           break;
         }
         case 'apply_block_update': {
-          applyBlockUpdate(action.payload.blockId, (block) => {
-            const nextVariant = action.payload.newVariant ?? block.variant;
-            const nextProps = action.payload.partialProps
-              ? { ...block.props, ...action.payload.partialProps }
-              : block.props;
-            return {
-              ...block,
-              variant: nextVariant,
-              props: nextProps,
-            } as Block;
+          const targetBlock = activePage?.blocks.find((b) => b.id === action.payload.blockId);
+          if (!targetBlock) {
+            blockedNotice = `※ 找不到目標區塊（${action.payload.blockId}），因此未套用變更。`;
+            break;
+          }
+          const nextVariant = action.payload.newVariant ?? targetBlock.variant;
+          const nextProps = action.payload.partialProps
+            ? { ...targetBlock.props, ...action.payload.partialProps }
+            : targetBlock.props;
+          const updatedBlock = {
+            ...targetBlock,
+            variant: nextVariant,
+            props: nextProps,
+          } as Block;
+          proposal = {
+            id: nextMsgId(),
+            action: 'replace',
+            targetBlockId: targetBlock.id,
+            label: '調整預覽中',
+            candidates: [updatedBlock],
+          };
+          setPreviewPatch({
+            kind: 'block',
+            action: 'replace',
+            label: '調整預覽中',
+            targetBlockId: targetBlock.id,
+            candidates: [updatedBlock],
+            activeCandidateIndex: 0,
           });
           break;
         }
@@ -316,15 +445,12 @@ export function ChatPanel({
               : {}),
           };
 
-          if (action.payload.previewOnly === false) {
-            updateTheme(themePatch);
-          } else {
-            setPreviewPatch({
-              kind: 'theme',
-              label: '主題風格預覽',
-              themePatch,
-            });
-          }
+          // 一律先進入主題預覽模式，由使用者打勾「保留」或打叉「放棄」
+          setPreviewPatch({
+            kind: 'theme',
+            label: '主題風格預覽',
+            themePatch,
+          });
           break;
         }
         case 'reorder_blocks': {
@@ -351,7 +477,7 @@ export function ChatPanel({
       }
     }
 
-    return { proposal, imageResults };
+    return { proposal, imageResults, notice: blockedNotice };
   };
 
   const sendMessage = async (text: string) => {
@@ -393,10 +519,11 @@ export function ChatPanel({
           })),
           context: {
             activePageSlug,
-            selectedBlockId,
+            selectedBlockId: attachedBlock ? attachedBlock.id : selectedBlockId,
+            lockedBlockId: attachedBlock ? attachedBlock.id : null,
             currentTheme: site.theme,
             pageOutline,
-            selectedBlock,
+            selectedBlock: attachedBlock ?? selectedBlock,
           },
         }),
       });
@@ -426,14 +553,20 @@ export function ChatPanel({
         return;
       }
 
-      const { proposal, imageResults } = dispatchToolActions(data.toolActions ?? []);
+      const { proposal, imageResults, notice } = dispatchToolActions(
+        data.toolActions ?? [],
+        attachedBlock,
+      );
+
+      const baseText = data.text ?? '已完成操作。';
+      const displayText = notice ? `${baseText}\n\n${notice}` : baseText;
 
       setMessages((prev) => [
         ...prev,
         {
           id: nextMsgId(),
           role: 'assistant',
-          text: data.text ?? '已完成操作。',
+          text: displayText,
           mode: data.mode,
           provider: data.provider,
           proposal,
@@ -725,13 +858,158 @@ export function ChatPanel({
 
       {!isMinimized && (
         <>
-          {/* Quick Prompt Bar */}
-          <div className="border-b border-zinc-200 bg-zinc-50/90 px-4 py-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
-                快捷指令（呼叫 /api/chat）
-              </span>
+          {/* Quick Prompt Dropdown Bar */}
+          <div className="border-b border-zinc-200 bg-zinc-50/90 px-4 py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div ref={quickMenuRef} className="relative">
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => setIsQuickMenuOpen((prev) => !prev)}
+                  aria-expanded={isQuickMenuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-700 disabled:opacity-50"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
+                  <span>快捷指令</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-150 ${
+                      isQuickMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {isQuickMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="快捷指令靈感選單"
+                    className="absolute left-0 top-full z-50 mt-1.5 max-h-[380px] w-72 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl sm:w-80"
+                  >
+                    <p className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                      版型與區塊
+                    </p>
+                    {[
+                      {
+                        icon: <Layers className="h-3.5 w-3.5 text-indigo-500" />,
+                        label: '新增核心服務區塊',
+                        prompt: '幫我新增一個核心服務區塊，想先看看不同版型',
+                      },
+                      {
+                        icon: <Layers className="h-3.5 w-3.5 text-blue-500" />,
+                        label: '新增常見問題 FAQ',
+                        prompt: '幫我新增一個常見問題 FAQ 區塊，包含 4 個實用的問答',
+                      },
+                      {
+                        icon: <Layers className="h-3.5 w-3.5 text-rose-500" />,
+                        label: '新增精選作品集',
+                        prompt: '幫我新增一個精選作品集區塊，先預覽不同排列方式',
+                      },
+                      {
+                        icon: <MessageSquareQuote className="h-3.5 w-3.5 text-purple-500" />,
+                        label: '新增客戶見證／評價',
+                        prompt: '幫我新增一個客戶見證區塊，寫 3 則真實感強的推薦語',
+                      },
+                      {
+                        icon: <Layers className="h-3.5 w-3.5 text-cyan-600" />,
+                        label: '新增數據實績列',
+                        prompt: '幫我新增一個數據實績區塊，呈現 4 項亮眼指標',
+                      },
+                      {
+                        icon: <Layers className="h-3.5 w-3.5 text-amber-500" />,
+                        label: '新增品牌故事時間軸',
+                        prompt: '幫我新增一個品牌故事區塊，使用時間軸版型呈現',
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => fillPrompt(item.prompt)}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                      >
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+
+                    <div className="my-1 border-t border-zinc-100" />
+                    <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                      風格與配色
+                    </p>
+                    {[
+                      {
+                        icon: <Wand2 className="h-3.5 w-3.5 text-blue-500" />,
+                        label: selectedBlock
+                          ? `換「${BLOCK_LABELS[selectedBlock.type]}」版型風格`
+                          : '換首屏版型風格',
+                        prompt: selectedBlock
+                          ? `幫我換一下「${BLOCK_LABELS[selectedBlock.type]}」的版型風格`
+                          : '幫我換一下首屏的版型風格',
+                      },
+                      {
+                        icon: <Palette className="h-3.5 w-3.5 text-emerald-500" />,
+                        label: '預覽主題換色',
+                        prompt: '幫我預覽換一組全域主題配色',
+                      },
+                      {
+                        icon: <Palette className="h-3.5 w-3.5 text-amber-600" />,
+                        label: '溫暖精品咖啡館風格',
+                        prompt: '把網站主題風格調整成溫暖質感的精品咖啡館配色與襯線字體',
+                      },
+                      {
+                        icon: <Palette className="h-3.5 w-3.5 text-indigo-600" />,
+                        label: '極簡現代科技感風格',
+                        prompt: '把網站主題風格調整成極簡現代的科技感深淺對比配色',
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => fillPrompt(item.prompt)}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                      >
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+
+                    <div className="my-1 border-t border-zinc-100" />
+                    <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                      文案與素材
+                    </p>
+                    {[
+                      {
+                        icon: <ImageIcon className="h-3.5 w-3.5 text-amber-500" />,
+                        label: '搜尋圖片素材',
+                        prompt: '幫我找適合的品牌空間圖片素材',
+                      },
+                      {
+                        icon: <Sparkles className="h-3.5 w-3.5 text-violet-500" />,
+                        label: '優化首屏主標與副標',
+                        prompt: '幫我優化首屏的標題與副標文案，讓品牌賣點更鮮明吸睛',
+                      },
+                      {
+                        icon: <Sparkles className="h-3.5 w-3.5 text-teal-600" />,
+                        label: '加強聯絡區行動呼籲',
+                        prompt: '幫我潤飾聯絡區塊的標題與按鈕文字，提升訪客填寫意願',
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => fillPrompt(item.prompt)}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                      >
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {previewPatch && (
                 <button
                   type="button"
@@ -741,50 +1019,6 @@ export function ChatPanel({
                   取消目前預覽
                 </button>
               )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() => fillPrompt('幫我新增一個核心服務區塊，想先看看不同版型')}
-                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 shadow-2xs transition-colors hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-700 disabled:opacity-50"
-              >
-                <Layers className="h-3.5 w-3.5 text-indigo-500" />
-                新增服務候選
-              </button>
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() =>
-                  fillPrompt(
-                    selectedBlock
-                      ? `幫我換一下「${BLOCK_LABELS[selectedBlock.type]}」的版型風格`
-                      : '幫我換一下首屏的版型風格',
-                  )
-                }
-                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 shadow-2xs transition-colors hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-700 disabled:opacity-50"
-              >
-                <Wand2 className="h-3.5 w-3.5 text-blue-500" />
-                {selectedBlock ? `換「${BLOCK_LABELS[selectedBlock.type]}」風格` : '換首屏風格'}
-              </button>
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() => fillPrompt('幫我預覽換一組全域主題配色')}
-                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 shadow-2xs transition-colors hover:border-emerald-400 hover:bg-emerald-50/50 hover:text-emerald-700 disabled:opacity-50"
-              >
-                <Palette className="h-3.5 w-3.5 text-emerald-500" />
-                預覽主題換色
-              </button>
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() => fillPrompt('幫我找適合的咖啡廳空間圖片素材')}
-                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 shadow-2xs transition-colors hover:border-amber-400 hover:bg-amber-50/50 hover:text-amber-700 disabled:opacity-50"
-              >
-                <ImageIcon className="h-3.5 w-3.5 text-amber-500" />
-                搜尋圖片素材
-              </button>
             </div>
           </div>
 
@@ -815,7 +1049,7 @@ export function ChatPanel({
                     </span>
                     <div className="space-y-1">
                       <div
-                        className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                        className={`whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                           isUser
                             ? 'rounded-tr-xs bg-zinc-900 text-white'
                             : 'rounded-tl-xs border border-zinc-200/80 bg-zinc-50 text-zinc-800'
@@ -839,10 +1073,8 @@ export function ChatPanel({
                       {msg.proposal.candidates.map((candidate, idx) => {
                         const isCardActive = Boolean(
                           isProposalActive &&
-                          ((hoveredCandidateIndex !== null && hoveredCandidateIndex === idx) ||
-                            (hoveredCandidateIndex === null &&
-                              previewPatch?.kind === 'block' &&
-                              previewPatch.activeCandidateIndex === idx)),
+                          previewPatch?.kind === 'block' &&
+                          previewPatch.activeCandidateIndex === idx,
                         );
 
                         return (
@@ -853,23 +1085,6 @@ export function ChatPanel({
                             index={idx}
                             isActive={isCardActive}
                             isCommitted={msg.proposal!.committedIndex === idx}
-                            onHoverStart={() => {
-                              if (!isProposalActive) {
-                                setPreviewPatch({
-                                  kind: 'block',
-                                  action: msg.proposal!.action,
-                                  label: msg.proposal!.label,
-                                  targetBlockId: msg.proposal!.targetBlockId,
-                                  insertAfterBlockId: msg.proposal!.insertAfterBlockId,
-                                  candidates: msg.proposal!.candidates,
-                                  activeCandidateIndex: idx,
-                                });
-                              }
-                              setHoveredCandidateIndex(idx);
-                            }}
-                            onHoverEnd={() => {
-                              setHoveredCandidateIndex(null);
-                            }}
                             onApply={() => handleApplyCandidateFromCard(msg.id, msg.proposal!, idx)}
                           />
                         );
@@ -891,6 +1106,7 @@ export function ChatPanel({
                               type="button"
                               onClick={() => {
                                 const targetId =
+                                  attachedBlock?.id ??
                                   selectedBlockId ??
                                   msg.imageResults?.blockId ??
                                   activePage?.blocks[0]?.id;
@@ -946,6 +1162,28 @@ export function ChatPanel({
             )}
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+              {attachedBlock && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-[11px] text-indigo-800">
+                  <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                    <Layers className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                    <span className="truncate">
+                      {BLOCK_LABELS[attachedBlock.type]} · {getVariantLabel(attachedBlock.variant)}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAttachedBlockNonce({ blockId: '', nonce: attachBlockRequest?.nonce ?? 0 })
+                    }
+                    title="移除附加區塊"
+                    aria-label="移除附加區塊"
+                    className="shrink-0 rounded p-0.5 text-indigo-500 transition-colors hover:bg-indigo-100 hover:text-indigo-800"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
+
               <textarea
                 ref={textareaRef}
                 rows={3}
@@ -957,7 +1195,11 @@ export function ChatPanel({
                     void sendMessage(input);
                   }
                 }}
-                placeholder="輸入指令（例：新增服務區塊、找咖啡廳圖片、換主題配色）..."
+                placeholder={
+                  attachedBlock
+                    ? `輸入對「${BLOCK_LABELS[attachedBlock.type]}」的調整指令（僅會修改此區塊）...`
+                    : '輸入指令（例：新增服務區塊、找咖啡廳圖片、換主題配色）...'
+                }
                 className="w-full resize-none rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
               />
 

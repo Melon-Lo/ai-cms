@@ -30,7 +30,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
         return (
           <div
             key={`${item.question}-${idx}`}
-            className="group/item relative overflow-hidden border transition-colors"
+            className="group/item relative border transition-colors"
             style={{
               backgroundColor: isOpen ? 'var(--cms-surface)' : 'var(--cms-bg)',
               borderColor: isOpen
@@ -44,7 +44,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
               arrayPath="props.items"
               index={idx}
               label="刪除此問題"
-              className="absolute right-12 top-3 z-10 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+              className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
               onRemoved={() => {
                 if (openIndex >= idx && openIndex > 0) setOpenIndex(openIndex - 1);
               }}
