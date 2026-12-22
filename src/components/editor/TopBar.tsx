@@ -26,6 +26,7 @@ import type { AuthUser } from '@/lib/auth/session';
 import { useEditorStore, VIEWPORT_PRESETS, type ViewportPreset } from '@/store/useEditorStore';
 
 import { ThemeColorPopover } from './ThemeColorPopover';
+import { ThemeFontPopover } from './ThemeFontPopover';
 
 export interface TopBarProps {
   user?: AuthUser;
@@ -293,6 +294,7 @@ export function TopBar({
         </div>
 
         <ThemeColorPopover />
+        <ThemeFontPopover />
 
         <div ref={viewportMenuRef} className="relative">
           <button

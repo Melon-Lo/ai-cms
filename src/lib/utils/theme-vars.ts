@@ -1,6 +1,23 @@
 import type { CSSProperties } from 'react';
 
-import type { RadiusPreset, Theme, TypographyPreset } from '@/lib/schemas/theme';
+import type {
+  CustomTypography,
+  FontFamilyKey,
+  RadiusPreset,
+  Theme,
+  TypographyPreset,
+} from '@/lib/schemas/theme';
+
+export const FONT_FAMILY_STACK_MAP: Record<FontFamilyKey, string> = {
+  'inter-sans-tc':
+    'var(--font-sans-display), var(--font-noto-sans-tc), "PingFang TC", "Microsoft JhengHei", sans-serif',
+  'playfair-serif-tc':
+    'var(--font-serif-display), var(--font-noto-serif-tc), "Songti TC", Georgia, serif',
+  'space-sans-tc':
+    'var(--font-editorial-display), var(--font-noto-sans-tc), "PingFang TC", sans-serif',
+  'noto-sans-tc': 'var(--font-noto-sans-tc), "PingFang TC", "Microsoft JhengHei", sans-serif',
+  'noto-serif-tc': 'var(--font-noto-serif-tc), "Songti TC", Georgia, serif',
+};
 
 const RADIUS_MAP: Record<
   RadiusPreset,
@@ -67,12 +84,38 @@ const TYPOGRAPHY_MAP: Record<
   },
 };
 
+export function resolveTypographyVars(theme: Pick<Theme, 'typography' | 'customTypography'>): {
+  heading: string;
+  body: string;
+  headingWeight: string;
+  tracking: string;
+  bodyWeight: string;
+  bodyTracking: string;
+} {
+  const custom: CustomTypography | undefined = theme.customTypography;
+  if (custom) {
+    return {
+      heading: FONT_FAMILY_STACK_MAP[custom.headingFont],
+      body: FONT_FAMILY_STACK_MAP[custom.bodyFont],
+      headingWeight: custom.headingWeight,
+      tracking: custom.headingTracking,
+      bodyWeight: custom.bodyWeight ?? '400',
+      bodyTracking: custom.bodyTracking ?? '0em',
+    };
+  }
+  return {
+    ...TYPOGRAPHY_MAP[theme.typography],
+    bodyWeight: '400',
+    bodyTracking: '0em',
+  };
+}
+
 /**
  * 將 Theme 設定轉換為可注入預覽容器或公開頁面根節點的 CSS Variables。
  */
 export function themeToCssVars(theme: Theme): CSSProperties {
   const radius = RADIUS_MAP[theme.radius];
-  const typography = TYPOGRAPHY_MAP[theme.typography];
+  const typography = resolveTypographyVars(theme);
 
   return {
     '--cms-primary': theme.palette.primary,
@@ -89,9 +132,13 @@ export function themeToCssVars(theme: Theme): CSSProperties {
     '--cms-font-body': typography.body,
     '--cms-heading-weight': typography.headingWeight,
     '--cms-heading-tracking': typography.tracking,
+    '--cms-body-weight': typography.bodyWeight,
+    '--cms-body-tracking': typography.bodyTracking,
     backgroundColor: 'var(--cms-bg)',
     color: 'var(--cms-text)',
     fontFamily: 'var(--cms-font-body)',
+    fontWeight: 'var(--cms-body-weight)',
+    letterSpacing: 'var(--cms-body-tracking)',
   } as CSSProperties;
 }
 
