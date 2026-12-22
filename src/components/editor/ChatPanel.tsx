@@ -10,7 +10,6 @@ import {
 
 import {
   Bot,
-  Crosshair,
   GripHorizontal,
   Image as ImageIcon,
   Layers,
@@ -31,6 +30,7 @@ import {
 } from 'lucide-react';
 
 import type { AiToolAction } from '@/lib/ai/tools';
+import type { AiQuotaSummary } from '@/lib/db/ai-usage';
 import { BLOCK_LABELS, getBlockTitleSummary } from '@/lib/editor/block-meta';
 import type { BrandImageResult } from '@/lib/images/search';
 import type { Block } from '@/lib/schemas';
@@ -154,10 +154,17 @@ export function ChatPanel({
   const [isMinimized, setIsMinimized] = useState(false);
   const [isDraggingFloat, setIsDraggingFloat] = useState(false);
   const [floatRect, setFloatRect] = useState({ x: 24, y: 76, width: 390, height: 560 });
+  const [quota, setQuota] = useState<AiQuotaSummary | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseInputRef = useRef('');
+
+  const fillPrompt = (text: string) => {
+    setInput(text);
+    textareaRef.current?.focus();
+  };
 
   const siteId = useEditorStore((s) => s.siteId);
   const site = useEditorStore((s) => s.site);
@@ -170,7 +177,6 @@ export function ChatPanel({
   const setChatDockMode = useEditorStore((s) => s.setChatDockMode);
 
   const initSite = useEditorStore((s) => s.initSite);
-  const setSelectedBlockId = useEditorStore((s) => s.setSelectedBlockId);
   const setPreviewPatch = useEditorStore((s) => s.setPreviewPatch);
   const setHoveredCandidateIndex = useEditorStore((s) => s.setHoveredCandidateIndex);
   const commitPreviewPatch = useEditorStore((s) => s.commitPreviewPatch);
@@ -186,6 +192,24 @@ export function ChatPanel({
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, isLoading]);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/ai/usage')
+      .then(async (res) => {
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as { quota?: AiQuotaSummary };
+        if (active && data.quota) {
+          setQuota(data.quota);
+        }
+      })
+      .catch(() => {
+        // 未登入或暫時無法讀取時隱藏額度指示器
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -382,8 +406,13 @@ export function ChatPanel({
         provider?: 'google' | 'openai' | null;
         text?: string;
         toolActions?: AiToolAction[];
+        quota?: AiQuotaSummary | null;
         error?: string;
       };
+
+      if (data.quota) {
+        setQuota(data.quota);
+      }
 
       if (!res.ok) {
         setMessages((prev) => [
@@ -717,7 +746,7 @@ export function ChatPanel({
               <button
                 type="button"
                 disabled={isLoading}
-                onClick={() => void sendMessage('幫我新增一個核心服務區塊，想先看看不同版型')}
+                onClick={() => fillPrompt('幫我新增一個核心服務區塊，想先看看不同版型')}
                 className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 shadow-2xs transition-colors hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-700 disabled:opacity-50"
               >
                 <Layers className="h-3.5 w-3.5 text-indigo-500" />
@@ -727,7 +756,7 @@ export function ChatPanel({
                 type="button"
                 disabled={isLoading}
                 onClick={() =>
-                  void sendMessage(
+                  fillPrompt(
                     selectedBlock
                       ? `幫我換一下「${BLOCK_LABELS[selectedBlock.type]}」的版型風格`
                       : '幫我換一下首屏的版型風格',
@@ -741,7 +770,7 @@ export function ChatPanel({
               <button
                 type="button"
                 disabled={isLoading}
-                onClick={() => void sendMessage('幫我預覽換一組全域主題配色')}
+                onClick={() => fillPrompt('幫我預覽換一組全域主題配色')}
                 className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 shadow-2xs transition-colors hover:border-emerald-400 hover:bg-emerald-50/50 hover:text-emerald-700 disabled:opacity-50"
               >
                 <Palette className="h-3.5 w-3.5 text-emerald-500" />
@@ -750,7 +779,7 @@ export function ChatPanel({
               <button
                 type="button"
                 disabled={isLoading}
-                onClick={() => void sendMessage('幫我找適合的咖啡廳空間圖片素材')}
+                onClick={() => fillPrompt('幫我找適合的咖啡廳空間圖片素材')}
                 className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 shadow-2xs transition-colors hover:border-amber-400 hover:bg-amber-50/50 hover:text-amber-700 disabled:opacity-50"
               >
                 <ImageIcon className="h-3.5 w-3.5 text-amber-500" />
@@ -903,38 +932,8 @@ export function ChatPanel({
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Bottom Composer with Click-to-Target Chip & Web Speech API */}
+          {/* Bottom Composer with Web Speech API */}
           <div className="border-t border-zinc-200 bg-white px-4 py-3">
-            {selectedBlock ? (
-              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs text-blue-800">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <Crosshair className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-                  <span className="truncate font-medium">
-                    已選取：{BLOCK_LABELS[selectedBlock.type]}
-                    <span className="ml-1 font-mono text-[10px] text-blue-600/90">
-                      ({selectedBlock.id})
-                    </span>
-                  </span>
-                  <span className="hidden truncate text-[11px] text-blue-600/75 xl:inline">
-                    · {getBlockTitleSummary(selectedBlock)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedBlockId(null)}
-                  aria-label="取消選取區塊"
-                  className="rounded p-0.5 text-blue-500 transition-colors hover:bg-blue-100 hover:text-blue-800"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : (
-              <p className="mb-2 flex items-center gap-1.5 text-[11px] text-zinc-400">
-                <Crosshair className="h-3 w-3" />
-                點擊右側畫布任一區塊，可鎖定修改目標
-              </p>
-            )}
-
             {voiceError && (
               <p className="mb-2 text-[11px] font-medium text-rose-600">{voiceError}</p>
             )}
@@ -946,50 +945,101 @@ export function ChatPanel({
               </p>
             )}
 
-            <form onSubmit={handleSubmit} className="flex items-end gap-2">
-              <div className="relative flex-1">
-                <textarea
-                  rows={2}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      void sendMessage(input);
-                    }
-                  }}
-                  placeholder="輸入指令（例：新增服務區塊、找咖啡廳圖片、換主題配色）..."
-                  className="w-full resize-none rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
-                />
-              </div>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+              <textarea
+                ref={textareaRef}
+                rows={3}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void sendMessage(input);
+                  }
+                }}
+                placeholder="輸入指令（例：新增服務區塊、找咖啡廳圖片、換主題配色）..."
+                className="w-full resize-none rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
+              />
 
-              <button
-                type="button"
-                onClick={handleToggleVoice}
-                title={isListening ? '停止語音辨識' : '開始語音輸入（Web Speech API）'}
-                aria-label={isListening ? '停止語音輸入' : '開始語音輸入'}
-                aria-pressed={isListening}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                  isListening
-                    ? 'border-rose-500 bg-rose-500 text-white hover:bg-rose-600'
-                    : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900'
-                }`}
-              >
-                {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              </button>
-
-              <button
-                type="submit"
-                disabled={!input.trim() || isLoading}
-                aria-label="送出訊息"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+              <div className="flex items-center justify-between gap-2">
+                {quota ? (
+                  <div
+                    className="flex min-w-0 items-center gap-2 text-[11px]"
+                    title={`今日已用 ${quota.tokensUsed.toLocaleString()} / ${quota.tokensLimit.toLocaleString()} tokens（剩餘 ${quota.tokensRemaining.toLocaleString()} tokens）`}
+                  >
+                    <div className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-zinc-200">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          quota.requestsRemaining === 0
+                            ? 'bg-rose-500'
+                            : quota.requestsRemaining / quota.requestsLimit <= 0.2
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-500'
+                        }`}
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round((quota.requestsRemaining / quota.requestsLimit) * 100),
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <span
+                      className={`truncate font-medium ${
+                        quota.requestsRemaining === 0
+                          ? 'text-rose-600'
+                          : quota.requestsRemaining / quota.requestsLimit <= 0.2
+                            ? 'text-amber-600'
+                            : 'text-zinc-500'
+                      }`}
+                    >
+                      剩餘 {quota.requestsRemaining}/{quota.requestsLimit} 次
+                    </span>
+                  </div>
                 ) : (
-                  <Send className="h-4 w-4" />
+                  <div />
                 )}
-              </button>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleToggleVoice}
+                    title={isListening ? '停止語音辨識' : '開始語音輸入（Web Speech API）'}
+                    aria-label={isListening ? '停止語音輸入' : '開始語音輸入'}
+                    aria-pressed={isListening}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                      isListening
+                        ? 'border-rose-500 bg-rose-500 text-white hover:bg-rose-600'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900'
+                    }`}
+                  >
+                    {isListening ? (
+                      <MicOff className="h-3.5 w-3.5" />
+                    ) : (
+                      <Mic className="h-3.5 w-3.5" />
+                    )}
+                    <span>{isListening ? '停止' : '語音'}</span>
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={
+                      !input.trim() ||
+                      isLoading ||
+                      Boolean(quota && (quota.requestsRemaining <= 0 || quota.tokensRemaining <= 0))
+                    }
+                    aria-label="送出訊息"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zinc-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {isLoading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5" />
+                    )}
+                    <span>傳送</span>
+                  </button>
+                </div>
+              </div>
             </form>
           </div>
         </>

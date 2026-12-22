@@ -2,9 +2,21 @@
 
 import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react';
 
-import { ArrowDown, ArrowUp, MousePointerClick, Pencil, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Crosshair,
+  GripVertical,
+  MousePointerClick,
+  Pencil,
+  Trash2,
+  X,
+} from 'lucide-react';
+
+const DND_REORDER_MIME = 'application/x-ai-cms-reorder-block';
 
 import { BlockRenderer, SiteNavbar } from '@/components/blocks';
+import { EditableText, InlineEditProvider, setValueByPath } from '@/components/blocks/EditableText';
 import { BLOCK_LABELS, getVariantLabel } from '@/lib/editor/block-meta';
 import {
   createBlockFromTemplate,
@@ -34,9 +46,13 @@ export function PreviewCanvas() {
   const reorderBlocks = useEditorStore((s) => s.reorderBlocks);
   const deleteBlock = useEditorStore((s) => s.deleteBlock);
   const updateNavbar = useEditorStore((s) => s.updateNavbar);
+  const updateFooterText = useEditorStore((s) => s.updateFooterText);
+  const applyBlockUpdate = useEditorStore((s) => s.applyBlockUpdate);
 
   const [isEditingNavbar, setIsEditingNavbar] = useState(false);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
+  const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
+  const [dragKind, setDragKind] = useState<'template' | 'reorder' | null>(null);
   const [isDraggingOverNav, setIsDraggingOverNav] = useState(false);
 
   const previewNodeRef = useRef<HTMLDivElement | null>(null);
@@ -62,6 +78,11 @@ export function PreviewCanvas() {
   }, [resolved.previewTargetBlockId, previewPatch]);
 
   const isThemePreview = previewPatch?.kind === 'theme';
+  const selectedBlock = useMemo(
+    () =>
+      selectedBlockId ? (resolved.blocks.find((b) => b.id === selectedBlockId) ?? null) : null,
+    [selectedBlockId, resolved.blocks],
+  );
   const activePreset = VIEWPORT_PRESETS.find((p) => p.id === viewport) ?? VIEWPORT_PRESETS[0];
   const isFixedWidth = activePreset.width !== null;
   const isMobileFrame = activePreset.category === 'mobile' && activePreset.framed;
@@ -92,9 +113,39 @@ export function PreviewCanvas() {
   const isTemplateDrag = (e: DragEvent<HTMLElement>): boolean =>
     Array.from(e.dataTransfer.types).includes(DND_TEMPLATE_MIME);
 
+  const isReorderDrag = (e: DragEvent<HTMLElement>): boolean =>
+    Array.from(e.dataTransfer.types).includes(DND_REORDER_MIME);
+
+  const handleReorderDropAt = (e: DragEvent<HTMLElement>, targetIndex: number) => {
+    const sourceId = e.dataTransfer.getData(DND_REORDER_MIME) || draggedBlockId;
+    setDropTargetIndex(null);
+    setDraggedBlockId(null);
+    setDragKind(null);
+    if (!sourceId) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const page = site.pages.find((p) => p.slug === activePageSlug) ?? site.pages[0];
+    if (!page) return;
+    const ids = page.blocks.map((b) => b.id);
+    const fromIdx = ids.indexOf(sourceId);
+    if (fromIdx < 0) return;
+
+    const [moved] = ids.splice(fromIdx, 1);
+    const adjustedIndex = fromIdx < targetIndex ? targetIndex - 1 : targetIndex;
+    const clampedIndex = Math.min(Math.max(0, adjustedIndex), ids.length);
+    if (clampedIndex === fromIdx) return;
+
+    ids.splice(clampedIndex, 0, moved);
+    reorderBlocks(page.slug, ids);
+    setSelectedBlockId(moved);
+  };
+
   const handleTemplateDropAt = (e: DragEvent<HTMLElement>, index: number) => {
     const item = parseDroppedTemplate(e);
     setDropTargetIndex(null);
+    setDragKind(null);
     setIsDraggingOverNav(false);
     if (!item) return;
     e.preventDefault();
@@ -117,6 +168,32 @@ export function PreviewCanvas() {
       }}
       className="relative flex-1 overflow-y-auto bg-zinc-200/80"
     >
+      {/* Floating Selected Block Indicator (top-center below navbar) */}
+      {selectedBlock && !isThemePreview && !previewPatch && (
+        <div className="pointer-events-none sticky top-3 z-40 flex justify-center px-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full border border-blue-200 bg-white/95 px-3.5 py-1.5 text-xs text-blue-800 shadow-md backdrop-blur-sm"
+          >
+            <Crosshair className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+            <span className="truncate font-medium">
+              已選取：{BLOCK_LABELS[selectedBlock.type]}
+              <span className="ml-1 text-[11px] font-normal text-blue-600/80">
+                · {getVariantLabel(selectedBlock.variant)}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedBlockId(null)}
+              aria-label="取消選取區塊"
+              className="rounded-full p-0.5 text-blue-500 transition-colors hover:bg-blue-100 hover:text-blue-800"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Floating Theme Preview Toolbar */}
       {isThemePreview && (
         <div className="sticky top-4 z-40 flex justify-center px-4">
@@ -248,15 +325,34 @@ export function PreviewCanvas() {
               const isDropBefore = dropTargetIndex === index;
               const isDropAfter =
                 dropTargetIndex === index + 1 && index === resolved.blocks.length - 1;
+              const isBeingDragged = draggedBlockId === block.id;
+              const dropLabel = dragKind === 'reorder' ? '移至此處' : '放置於此處';
 
               return (
                 <div
                   key={block.id}
                   ref={isPreviewTarget ? previewNodeRef : undefined}
+                  draggable={!previewPatch && !isPreviewTarget}
+                  onDragStart={(e) => {
+                    if (previewPatch || isPreviewTarget) return;
+                    e.dataTransfer.setData(DND_REORDER_MIME, block.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    setDraggedBlockId(block.id);
+                    setDragKind('reorder');
+                  }}
+                  onDragEnd={() => {
+                    setDraggedBlockId(null);
+                    setDropTargetIndex(null);
+                    setDragKind(null);
+                  }}
                   onDragOver={(e) => {
-                    if (!isTemplateDrag(e)) return;
+                    const templateDrag = isTemplateDrag(e);
+                    const reorderDrag = isReorderDrag(e);
+                    if (!templateDrag && !reorderDrag) return;
                     e.preventDefault();
-                    e.dataTransfer.dropEffect = 'copy';
+                    e.dataTransfer.dropEffect = reorderDrag ? 'move' : 'copy';
+                    if (reorderDrag && dragKind !== 'reorder') setDragKind('reorder');
+                    if (templateDrag && dragKind !== 'template') setDragKind('template');
                     const rect = e.currentTarget.getBoundingClientRect();
                     const isTopHalf = e.clientY - rect.top < rect.height / 2;
                     setDropTargetIndex(isTopHalf ? index : index + 1);
@@ -269,7 +365,12 @@ export function PreviewCanvas() {
                   onDrop={(e) => {
                     const rect = e.currentTarget.getBoundingClientRect();
                     const isTopHalf = e.clientY - rect.top < rect.height / 2;
-                    handleTemplateDropAt(e, isTopHalf ? index : index + 1);
+                    const targetIdx = isTopHalf ? index : index + 1;
+                    if (isReorderDrag(e)) {
+                      handleReorderDropAt(e, targetIdx);
+                    } else {
+                      handleTemplateDropAt(e, targetIdx);
+                    }
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -278,25 +379,35 @@ export function PreviewCanvas() {
                       setSelectedBlockId(block.id);
                     }
                   }}
-                  className={`group relative cursor-pointer transition-shadow ${
+                  className={`group relative cursor-pointer transition-all ${
+                    isBeingDragged ? 'opacity-45' : ''
+                  } ${
                     isPreviewTarget
                       ? 'z-20 outline-[3px] -outline-offset-[3px] outline-dashed outline-indigo-500'
                       : isSelected
-                        ? 'z-10 outline-2 -outline-offset-2 outline-blue-500'
-                        : 'hover:outline hover:-outline-offset-1 hover:outline-blue-400/70'
+                        ? 'z-10'
+                        : 'hover:outline-2 hover:-outline-offset-2 hover:outline-blue-400/80'
                   }`}
                 >
+                  {/* High-contrast double-ring selection overlay (border only, no tint) */}
+                  {isSelected && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-20 ring-4 ring-inset ring-blue-500 shadow-[inset_0_0_0_6px_rgba(255,255,255,0.88)]"
+                    />
+                  )}
+
                   {isDropBefore && (
-                    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 h-1 bg-indigo-500 shadow-sm">
-                      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow">
-                        放置於此處
+                    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 h-1.5 bg-blue-500 shadow-md">
+                      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600 px-3 py-0.5 text-[10px] font-semibold text-white shadow ring-2 ring-white">
+                        {dropLabel}
                       </span>
                     </div>
                   )}
                   {isDropAfter && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-1 bg-indigo-500 shadow-sm">
-                      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow">
-                        放置於此處
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-1.5 bg-blue-500 shadow-md">
+                      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600 px-3 py-0.5 text-[10px] font-semibold text-white shadow ring-2 ring-white">
+                        {dropLabel}
                       </span>
                     </div>
                   )}
@@ -315,17 +426,19 @@ export function PreviewCanvas() {
                     </div>
                   )}
 
-                  {/* External Label & Actions Badge (Non-preview blocks) */}
+                  {/* External Label & Drag Handle Badge (Non-preview blocks) */}
                   {!isPreviewTarget && (
                     <div
-                      className={`absolute left-3 top-3 z-20 flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium shadow-md backdrop-blur-sm transition-opacity ${
+                      title="按住此區塊可上下拖曳排序"
+                      className={`absolute left-3 top-3 z-30 flex cursor-grab items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium shadow-lg backdrop-blur-sm transition-opacity active:cursor-grabbing ${
                         isSelected
-                          ? 'bg-blue-600 text-white opacity-100'
-                          : 'bg-zinc-900/80 text-white opacity-0 group-hover:opacity-100'
+                          ? 'bg-blue-600 text-white opacity-100 ring-2 ring-white/90'
+                          : 'bg-zinc-900/85 text-white opacity-0 group-hover:opacity-100'
                       }`}
                     >
+                      <GripVertical className="h-3 w-3 opacity-85" />
                       <span>{BLOCK_LABELS[block.type]}</span>
-                      <span className="opacity-70">· {getVariantLabel(block.variant)}</span>
+                      <span className="opacity-75">· {getVariantLabel(block.variant)}</span>
                     </div>
                   )}
 
@@ -368,13 +481,22 @@ export function PreviewCanvas() {
                     </div>
                   )}
 
-                  <BlockRenderer block={block} />
+                  <InlineEditProvider
+                    enabled={!isPreviewTarget && !previewPatch}
+                    onTextCommit={(targetBlockId, fieldPath, nextValue) => {
+                      applyBlockUpdate(targetBlockId, (current) =>
+                        setValueByPath(current, fieldPath, nextValue),
+                      );
+                    }}
+                  >
+                    <BlockRenderer block={block} />
+                  </InlineEditProvider>
                 </div>
               );
             })
           )}
 
-          {/* Minimal Site Footer */}
+          {/* Editable Site Footer */}
           <footer
             className="border-t px-5 py-6 text-center text-xs @2xl:px-10 @2xl:py-8"
             style={{
@@ -383,7 +505,16 @@ export function PreviewCanvas() {
               color: 'var(--cms-muted)',
             }}
           >
-            © 2026 {resolved.theme.brandName} · Phase 2 Live Preview Canvas
+            <InlineEditProvider
+              enabled={!previewPatch}
+              onTextCommit={(_id, _path, nextValue) => updateFooterText(nextValue)}
+            >
+              <EditableText
+                blockId="site-footer"
+                path="footerText"
+                value={site.footerText?.trim() || `© 2026 ${resolved.theme.brandName}`}
+              />
+            </InlineEditProvider>
           </footer>
         </div>
       </div>

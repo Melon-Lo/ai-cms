@@ -7,6 +7,8 @@ import { z } from 'zod';
 
 import { buildSystemPrompt, type SiteContext, SiteContextSchema } from '@/lib/ai/system-prompt';
 import { type AiToolAction, createCmsTools } from '@/lib/ai/tools';
+import { getCurrentUser } from '@/lib/auth/session';
+import { type AiQuotaSummary, getUserDailyQuota, recordUserAiUsage } from '@/lib/db/ai-usage';
 import { searchBrandImages } from '@/lib/images/search';
 import {
   createAddFaqCandidates,
@@ -211,6 +213,17 @@ export async function POST(request: NextRequest) {
   }
 
   const { messages, context } = parsed.data;
+  const user = await getCurrentUser().catch(() => null);
+  let currentQuota: AiQuotaSummary | null = null;
+
+  if (user) {
+    try {
+      currentQuota = await getUserDailyQuota(user.id);
+    } catch (err) {
+      console.error('[/api/chat] load quota error:', err);
+    }
+  }
+
   const resolved = resolveModel();
 
   if (!resolved) {
@@ -221,7 +234,18 @@ export async function POST(request: NextRequest) {
       provider: null,
       text: fallback.text,
       toolActions: fallback.toolActions,
+      quota: currentQuota,
     });
+  }
+
+  if (currentQuota && (currentQuota.requestsRemaining <= 0 || currentQuota.tokensRemaining <= 0)) {
+    return NextResponse.json(
+      {
+        error: '今日 AI 使用額度已用完，將於明日（台灣時間 00:00）重置。',
+        quota: currentQuota,
+      },
+      { status: 429 },
+    );
   }
 
   try {
@@ -242,11 +266,27 @@ export async function POST(request: NextRequest) {
       maxOutputTokens: 4096,
     });
 
+    let updatedQuota = currentQuota;
+    if (user) {
+      try {
+        const usage = result.totalUsage ?? result.usage;
+        updatedQuota = await recordUserAiUsage({
+          userId: user.id,
+          inputTokens: usage?.inputTokens,
+          outputTokens: usage?.outputTokens,
+          totalTokens: usage?.totalTokens,
+        });
+      } catch (err) {
+        console.error('[/api/chat] record usage error:', err);
+      }
+    }
+
     return NextResponse.json({
       mode: 'live',
       provider: resolved.provider,
       text: result.text || '已完成操作，請確認右側畫布變化。',
       toolActions,
+      quota: updatedQuota,
     });
   } catch (err) {
     console.error('[/api/chat] AI execution error:', err);

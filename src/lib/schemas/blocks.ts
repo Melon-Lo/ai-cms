@@ -92,6 +92,7 @@ export const PortfolioBlockSchema = z.object({
   variant: z.enum(['masonry-gallery', 'featured-slider']),
   props: z.object({
     heading: z.string(),
+    subheading: z.string().optional(),
     items: z.array(
       z.object({
         title: z.string(),
@@ -127,6 +128,7 @@ export const FaqBlockSchema = z.object({
   variant: z.enum(['single-column', 'two-column-split']),
   props: z.object({
     heading: z.string(),
+    description: z.string().optional(),
     items: z.array(
       z.object({
         question: z.string(),
@@ -147,6 +149,10 @@ export const ContactBlockSchema = z.object({
     phone: z.string().optional(),
     address: z.string().optional(),
     ctaText: z.string().default('送出詢問'),
+    ctaHref: SafeHrefSchema.optional(),
+    nameLabel: z.string().optional(),
+    emailLabel: z.string().optional(),
+    messageLabel: z.string().optional(),
   }),
 });
 

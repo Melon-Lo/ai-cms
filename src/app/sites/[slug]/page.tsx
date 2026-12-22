@@ -57,7 +57,7 @@ async function PublishedSiteContent({ params }: PublicSitePageProps) {
           color: 'var(--cms-muted)',
         }}
       >
-        © 2026 {site.theme.brandName}
+        {site.footerText?.trim() || `© 2026 ${site.theme.brandName}`}
       </footer>
     </div>
   );

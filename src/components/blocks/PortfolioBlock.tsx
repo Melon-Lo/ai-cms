@@ -6,10 +6,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import type { PortfolioBlock as PortfolioBlockType } from '@/lib/schemas/blocks';
 
+import { EditableText } from './EditableText';
+
 type PortfolioBlockProps = Pick<PortfolioBlockType, 'id' | 'variant' | 'props'>;
 
 export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
-  const { heading, items } = props;
+  const { heading, subheading, items } = props;
+  const subheadingText = subheading ?? `精選 ${items.length} 件代表作品`;
   const [activeIndex, setActiveIndex] = useState(0);
 
   if (variant === 'masonry-gallery') {
@@ -29,10 +32,10 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                 letterSpacing: 'var(--cms-heading-tracking)',
               }}
             >
-              {heading}
+              <EditableText blockId={id} path="props.heading" value={heading} />
             </h2>
             <p className="text-sm" style={{ color: 'var(--cms-muted)' }}>
-              精選 {items.length} 件代表作品
+              <EditableText blockId={id} path="props.subheading" value={subheadingText} />
             </p>
           </div>
 
@@ -76,21 +79,34 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                         className="text-xs font-semibold tracking-wider uppercase"
                         style={{ color: 'var(--cms-accent)' }}
                       >
-                        {item.category}
+                        <EditableText
+                          blockId={id}
+                          path={`props.items.${idx}.category`}
+                          value={item.category}
+                        />
                       </p>
                     ) : null}
                     <h3
                       className="mt-1 text-lg font-semibold"
                       style={{ fontFamily: 'var(--cms-font-heading)' }}
                     >
-                      {item.title}
+                      <EditableText
+                        blockId={id}
+                        path={`props.items.${idx}.title`}
+                        value={item.title}
+                      />
                     </h3>
                     {item.summary ? (
                       <p
                         className="mt-1.5 text-sm leading-relaxed"
                         style={{ color: 'var(--cms-muted)' }}
                       >
-                        {item.summary}
+                        <EditableText
+                          blockId={id}
+                          path={`props.items.${idx}.summary`}
+                          value={item.summary}
+                          multiline
+                        />
                       </p>
                     ) : null}
                   </div>
@@ -134,7 +150,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
               letterSpacing: 'var(--cms-heading-tracking)',
             }}
           >
-            {heading}
+            <EditableText blockId={id} path="props.heading" value={heading} />
           </h2>
           {total > 1 ? (
             <div className="flex items-center gap-2">
@@ -202,8 +218,12 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                   className="text-xs font-bold tracking-[0.2em] uppercase"
                   style={{ color: 'var(--cms-accent)' }}
                 >
-                  {current.category ?? '精選案例'} · {String(safeIndex + 1).padStart(2, '0')} /{' '}
-                  {String(total).padStart(2, '0')}
+                  <EditableText
+                    blockId={id}
+                    path={`props.items.${safeIndex}.category`}
+                    value={current.category ?? '精選案例'}
+                  />{' '}
+                  · {String(safeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
                 </p>
                 <h3
                   className="text-xl leading-snug @2xl:text-3xl"
@@ -212,14 +232,23 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                     fontWeight: 'var(--cms-heading-weight)',
                   }}
                 >
-                  {current.title}
+                  <EditableText
+                    blockId={id}
+                    path={`props.items.${safeIndex}.title`}
+                    value={current.title}
+                  />
                 </h3>
                 {current.summary ? (
                   <p
                     className="text-sm leading-relaxed @2xl:text-base"
                     style={{ color: 'var(--cms-muted)' }}
                   >
-                    {current.summary}
+                    <EditableText
+                      blockId={id}
+                      path={`props.items.${safeIndex}.summary`}
+                      value={current.summary}
+                      multiline
+                    />
                   </p>
                 ) : null}
               </div>

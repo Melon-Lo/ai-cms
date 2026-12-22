@@ -3,6 +3,8 @@ import { ArrowRight } from 'lucide-react';
 import type { HeroBlock as HeroBlockType } from '@/lib/schemas/blocks';
 import { getSafeHref } from '@/lib/utils/theme-vars';
 
+import { EditableLink, EditableText } from './EditableText';
+
 type HeroBlockProps = Pick<HeroBlockType, 'id' | 'variant' | 'props'>;
 
 export function HeroBlock({ id, variant, props }: HeroBlockProps) {
@@ -37,7 +39,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                 className="inline-flex items-center border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-medium tracking-widest uppercase backdrop-blur-sm"
                 style={{ borderRadius: 'var(--cms-radius-badge)' }}
               >
-                {badge}
+                <EditableText blockId={id} path="props.badge" value={badge} />
               </span>
             ) : null}
             <h1
@@ -48,14 +50,16 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                 letterSpacing: 'var(--cms-heading-tracking)',
               }}
             >
-              {title}
+              <EditableText blockId={id} path="props.title" value={title} />
             </h1>
             <p className="max-w-xl text-sm leading-relaxed text-white/85 @2xl:text-lg">
-              {subtitle}
+              <EditableText blockId={id} path="props.subtitle" value={subtitle} multiline />
             </p>
             <div className="pt-2">
-              <a
+              <EditableLink
+                blockId={id}
                 href={safeHref}
+                hrefPath="props.ctaHref"
                 className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold transition-transform hover:-translate-y-0.5 @2xl:px-7 @2xl:py-3.5 @2xl:text-base"
                 style={{
                   backgroundColor: 'var(--cms-accent)',
@@ -63,9 +67,9 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                   borderRadius: 'var(--cms-radius-btn)',
                 }}
               >
-                {ctaText}
+                <EditableText blockId={id} path="props.ctaText" value={ctaText} />
                 <ArrowRight className="h-4 w-4" />
-              </a>
+              </EditableLink>
             </div>
           </div>
         </div>
@@ -91,7 +95,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                   borderRadius: 'var(--cms-radius-badge)',
                 }}
               >
-                {badge}
+                <EditableText blockId={id} path="props.badge" value={badge} />
               </span>
             ) : null}
             <h1
@@ -103,26 +107,28 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                 color: 'var(--cms-text)',
               }}
             >
-              {title}
+              <EditableText blockId={id} path="props.title" value={title} />
             </h1>
             <p
               className="max-w-xl text-sm leading-relaxed @2xl:text-lg"
               style={{ color: 'var(--cms-muted)' }}
             >
-              {subtitle}
+              <EditableText blockId={id} path="props.subtitle" value={subtitle} multiline />
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-2">
-              <a
+              <EditableLink
+                blockId={id}
                 href={safeHref}
+                hrefPath="props.ctaHref"
                 className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
                 style={{
                   backgroundColor: 'var(--cms-primary)',
                   borderRadius: 'var(--cms-radius-btn)',
                 }}
               >
-                {ctaText}
+                <EditableText blockId={id} path="props.ctaText" value={ctaText} />
                 <ArrowRight className="h-4 w-4" />
-              </a>
+              </EditableLink>
             </div>
           </div>
 
@@ -175,7 +181,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               borderRadius: 'var(--cms-radius-badge)',
             }}
           >
-            {badge}
+            <EditableText blockId={id} path="props.badge" value={badge} />
           </span>
         ) : null}
         <h1
@@ -187,26 +193,28 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
             color: 'var(--cms-text)',
           }}
         >
-          {title}
+          <EditableText blockId={id} path="props.title" value={title} />
         </h1>
         <p
           className="mt-5 max-w-2xl text-sm leading-relaxed @2xl:mt-6 @2xl:text-lg"
           style={{ color: 'var(--cms-muted)' }}
         >
-          {subtitle}
+          <EditableText blockId={id} path="props.subtitle" value={subtitle} multiline />
         </p>
         <div className="mt-7 @2xl:mt-9">
-          <a
+          <EditableLink
+            blockId={id}
             href={safeHref}
+            hrefPath="props.ctaHref"
             className="inline-flex items-center gap-2 px-7 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 @2xl:px-8 @2xl:py-3.5 @2xl:text-base"
             style={{
               backgroundColor: 'var(--cms-primary)',
               borderRadius: 'var(--cms-radius-btn)',
             }}
           >
-            {ctaText}
+            <EditableText blockId={id} path="props.ctaText" value={ctaText} />
             <ArrowRight className="h-4 w-4" />
-          </a>
+          </EditableLink>
         </div>
         {imageUrl ? (
           <div

@@ -1,0 +1,453 @@
+'use client';
+
+import {
+  createContext,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+import { ExternalLink, Link2, Mail, Phone, X } from 'lucide-react';
+
+export interface InlineEditContextValue {
+  enabled: boolean;
+  onTextCommit?: (blockId: string, fieldPath: string, value: string) => void;
+}
+
+const InlineEditContext = createContext<InlineEditContextValue>({
+  enabled: false,
+});
+
+export function InlineEditProvider({
+  enabled,
+  onTextCommit,
+  children,
+}: {
+  enabled: boolean;
+  onTextCommit?: (blockId: string, fieldPath: string, value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <InlineEditContext.Provider value={{ enabled, onTextCommit }}>
+      {children}
+    </InlineEditContext.Provider>
+  );
+}
+
+export function useInlineEdit(): InlineEditContextValue {
+  return useContext(InlineEditContext);
+}
+
+/**
+ * 依據點號路徑（例如 `props.title` 或 `props.items.0.description`）不可變地更新物件欄位。
+ */
+export function setValueByPath<T>(target: T, path: string, value: string): T {
+  const keys = path.split('.');
+  const apply = (node: unknown, depth: number): unknown => {
+    if (depth === keys.length) return value;
+    const key = keys[depth];
+
+    if (Array.isArray(node)) {
+      const idx = Number(key);
+      if (Number.isNaN(idx)) return node;
+      const copy = [...node];
+      copy[idx] = apply(copy[idx], depth + 1);
+      return copy;
+    }
+
+    if (node && typeof node === 'object') {
+      const record = node as Record<string, unknown>;
+      return {
+        ...record,
+        [key]: apply(record[key], depth + 1),
+      };
+    }
+
+    return node;
+  };
+
+  return apply(target, 0) as T;
+}
+
+export interface EditableTextProps {
+  blockId: string;
+  path: string;
+  value: string;
+  multiline?: boolean;
+  placeholder?: string;
+  className?: string;
+}
+
+export function EditableText({
+  blockId,
+  path,
+  value,
+  multiline = false,
+  placeholder = '點擊輸入文字',
+  className = '',
+}: EditableTextProps) {
+  const { enabled, onTextCommit } = useContext(InlineEditContext);
+  const elRef = useRef<HTMLSpanElement | null>(null);
+  const initialRef = useRef(value);
+
+  useEffect(() => {
+    if (elRef.current && document.activeElement !== elRef.current) {
+      elRef.current.textContent = value;
+    }
+    initialRef.current = value;
+  }, [value]);
+
+  if (!enabled) {
+    return className ? <span className={className}>{value}</span> : <>{value}</>;
+  }
+
+  const handleFocus = (e: FocusEvent<HTMLSpanElement>) => {
+    initialRef.current = e.currentTarget.textContent ?? value;
+  };
+
+  const handleBlur = (e: FocusEvent<HTMLSpanElement>) => {
+    const raw = (e.currentTarget.textContent ?? '').replace(/\u00a0/g, ' ');
+    // 若使用者刪空只留換行符，清成真正空字串以觸發 :empty placeholder
+    const next = raw.trim() === '' ? '' : raw;
+    if (next === '' && e.currentTarget.innerHTML !== '') {
+      e.currentTarget.textContent = '';
+    }
+    if (next !== initialRef.current) {
+      initialRef.current = next;
+      onTextCommit?.(blockId, path, next);
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLSpanElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.currentTarget.textContent = initialRef.current;
+      e.currentTarget.blur();
+      return;
+    }
+    if (!multiline && e.key === 'Enter') {
+      e.preventDefault();
+      e.currentTarget.blur();
+    }
+  };
+
+  const handleClick = (e: MouseEvent<HTMLSpanElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (elRef.current && document.activeElement !== elRef.current) {
+      elRef.current.focus();
+    }
+  };
+
+  return (
+    <span
+      ref={elRef}
+      contentEditable
+      suppressContentEditableWarning
+      draggable={false}
+      role="textbox"
+      aria-label="點擊直接編輯文字"
+      title="點擊直接編輯文字"
+      data-placeholder={placeholder}
+      onClick={handleClick}
+      onDragStart={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+      className={`cursor-text rounded-[4px] outline-1 outline-offset-2 outline-dashed outline-transparent transition-all duration-150 hover:bg-blue-500/10 hover:outline-blue-400/90 focus:bg-blue-500/10 focus:outline-2 focus:outline-solid focus:outline-blue-500 empty:inline-block empty:min-w-[5.5rem] empty:bg-blue-500/[0.06] empty:px-1.5 empty:outline-blue-400/70 empty:before:pointer-events-none empty:before:text-inherit empty:before:opacity-55 empty:before:italic empty:before:content-[attr(data-placeholder)] ${className}`}
+    >
+      {value}
+    </span>
+  );
+}
+
+type LinkKind = 'url' | 'anchor' | 'tel' | 'mailto';
+
+const LINK_KIND_META: Array<{ id: LinkKind; label: string; prefix: string; placeholder: string }> =
+  [
+    { id: 'url', label: '連結', prefix: 'https://', placeholder: 'example.com' },
+    { id: 'anchor', label: '前往區塊', prefix: '#', placeholder: 'contact' },
+    { id: 'tel', label: '致電', prefix: 'tel:', placeholder: '02-1234-5678' },
+    { id: 'mailto', label: '寄信', prefix: 'mailto:', placeholder: 'hello@example.com' },
+  ];
+
+const QUICK_ANCHORS = [
+  { label: '首屏', val: 'hero' },
+  { label: '品牌故事', val: 'about' },
+  { label: '服務', val: 'services' },
+  { label: '作品', val: 'portfolio' },
+  { label: 'FAQ', val: 'faq' },
+  { label: '聯絡我們', val: 'contact' },
+];
+
+function detectHrefKind(href: string): LinkKind {
+  const trimmed = href.trim().toLowerCase();
+  if (trimmed.startsWith('tel:')) return 'tel';
+  if (trimmed.startsWith('mailto:')) return 'mailto';
+  if (trimmed.startsWith('#')) return 'anchor';
+  return 'url';
+}
+
+function stripKnownPrefix(href: string): string {
+  return href.trim().replace(/^(tel:|mailto:|https?:\/\/|#)/i, '');
+}
+
+function buildFullHref(kind: LinkKind, body: string): string {
+  const cleaned = stripKnownPrefix(body);
+  if (!cleaned) return '#';
+  const prefix = LINK_KIND_META.find((m) => m.id === kind)?.prefix ?? '';
+  return `${prefix}${cleaned}`;
+}
+
+function describeHref(href: string): { label: string; kind: LinkKind } {
+  const trimmed = href.trim();
+  if (trimmed.startsWith('mailto:')) {
+    return { label: `寄信：${trimmed.slice(7)}`, kind: 'mailto' };
+  }
+  if (trimmed.startsWith('tel:')) {
+    return { label: `致電：${trimmed.slice(4)}`, kind: 'tel' };
+  }
+  if (trimmed.startsWith('#')) {
+    const target = trimmed.slice(1) || '頁首';
+    const anchorNames: Record<string, string> = {
+      hero: '首屏主視覺',
+      about: '品牌故事',
+      services: '核心服務',
+      stats: '實績數據',
+      portfolio: '精選作品',
+      testimonials: '客戶見證',
+      faq: '常見問題',
+      contact: '聯絡我們',
+    };
+    const friendly = anchorNames[target.toLowerCase()];
+    return {
+      label: friendly ? `前往：${friendly} (${trimmed})` : `前往區塊：${trimmed}`,
+      kind: 'anchor',
+    };
+  }
+  return { label: `連結：${trimmed || '未設定'}`, kind: 'url' };
+}
+
+export interface EditableLinkProps {
+  blockId: string;
+  href: string;
+  hrefPath?: string;
+  /** 若欄位存的是純 Email 或電話（不含 `mailto:`/`tel:` 前綴），可指定對應模式 */
+  valueMode?: 'href' | 'email' | 'phone';
+  className?: string;
+  style?: CSSProperties;
+  children: React.ReactNode;
+}
+
+/**
+ * 編輯模式中攔截按鈕／連結跳轉，改於 Hover 時顯示「前往...區塊 / 連結：...」提示膠囊，
+ * 點開「編輯連結」後可一鍵切換「連結 / 前往區塊 / 致電 / 寄信」，前綴固定不可編輯。
+ */
+export function EditableLink({
+  blockId,
+  href,
+  hrefPath,
+  valueMode = 'href',
+  className = '',
+  style,
+  children,
+}: EditableLinkProps) {
+  const { enabled, onTextCommit } = useContext(InlineEditContext);
+  const [isEditingHref, setIsEditingHref] = useState(false);
+  const [draftKind, setDraftKind] = useState<LinkKind>(() => detectHrefKind(href));
+  const [draftBody, setDraftBody] = useState(() => stripKnownPrefix(href));
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  if (!enabled) {
+    return (
+      <a href={href} className={className} style={style}>
+        {children}
+      </a>
+    );
+  }
+
+  const info = describeHref(href);
+  const Icon =
+    info.kind === 'mailto'
+      ? Mail
+      : info.kind === 'tel'
+        ? Phone
+        : info.kind === 'anchor'
+          ? Link2
+          : ExternalLink;
+
+  const activeKindMeta = LINK_KIND_META.find((m) => m.id === draftKind) ?? LINK_KIND_META[0];
+
+  const openEditor = () => {
+    setDraftKind(
+      valueMode === 'email' ? 'mailto' : valueMode === 'phone' ? 'tel' : detectHrefKind(href),
+    );
+    setDraftBody(stripKnownPrefix(href));
+    setIsEditingHref(true);
+  };
+
+  const handleSwitchKind = (kind: LinkKind) => {
+    setDraftKind(kind);
+    inputRef.current?.focus();
+  };
+
+  const handleSaveHref = () => {
+    if (!hrefPath) {
+      setIsEditingHref(false);
+      return;
+    }
+
+    if (valueMode === 'email' || valueMode === 'phone') {
+      const cleaned = stripKnownPrefix(draftBody);
+      onTextCommit?.(blockId, hrefPath, cleaned);
+      setIsEditingHref(false);
+      return;
+    }
+
+    const nextHref = buildFullHref(draftKind, draftBody);
+    if (nextHref !== href) {
+      onTextCommit?.(blockId, hrefPath, nextHref);
+    }
+    setIsEditingHref(false);
+  };
+
+  return (
+    <span className="group/link relative inline-block">
+      <a
+        href={href}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        className={className}
+        style={style}
+      >
+        {children}
+      </a>
+
+      {/* Hover action badge showing link target & inline edit (with hover bridge padding) */}
+      <span
+        onClick={(e) => e.stopPropagation()}
+        className={`absolute bottom-full left-1/2 z-40 -translate-x-1/2 pb-2 transition-all duration-150 ${
+          isEditingHref
+            ? 'pointer-events-auto opacity-100'
+            : 'pointer-events-none opacity-0 group-hover/link:pointer-events-auto group-hover/link:opacity-100'
+        }`}
+      >
+        {isEditingHref && hrefPath ? (
+          <span className="flex w-[300px] flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-2.5 text-zinc-900 shadow-xl">
+            <span className="grid grid-cols-4 gap-1 rounded-lg bg-zinc-100 p-0.5">
+              {LINK_KIND_META.map((item) => {
+                const active = draftKind === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSwitchKind(item.id)}
+                    className={`rounded-md py-1 text-[10px] font-semibold transition-colors ${
+                      active
+                        ? 'bg-white text-zinc-900 shadow-xs'
+                        : 'text-zinc-500 hover:text-zinc-800'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </span>
+
+            {/* Fixed read-only prefix + editable body */}
+            <span className="flex items-stretch overflow-hidden rounded-lg border border-zinc-200 focus-within:border-blue-500">
+              <span
+                aria-hidden="true"
+                className="flex shrink-0 select-none items-center border-r border-zinc-200 bg-zinc-100 px-2 font-mono text-[11px] text-zinc-500"
+              >
+                {activeKindMeta.prefix}
+              </span>
+              <input
+                ref={inputRef}
+                type="text"
+                autoFocus
+                value={draftBody}
+                onChange={(e) => setDraftBody(stripKnownPrefix(e.target.value))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSaveHref();
+                  } else if (e.key === 'Escape') {
+                    setIsEditingHref(false);
+                  }
+                }}
+                placeholder={activeKindMeta.placeholder}
+                className="min-w-0 flex-1 bg-white px-2 py-1.5 font-mono text-[11px] outline-none"
+              />
+            </span>
+
+            {draftKind === 'anchor' && valueMode === 'href' && (
+              <span className="flex flex-wrap gap-1">
+                {QUICK_ANCHORS.map((anchor) => (
+                  <button
+                    key={anchor.val}
+                    type="button"
+                    onClick={() => setDraftBody(anchor.val)}
+                    className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                      draftBody === anchor.val
+                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100'
+                    }`}
+                  >
+                    {anchor.label}
+                  </button>
+                ))}
+              </span>
+            )}
+
+            <span className="flex items-center justify-end gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setIsEditingHref(false)}
+                className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-[10px] font-medium text-zinc-600 hover:bg-zinc-50"
+              >
+                <X className="h-3 w-3" />
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveHref}
+                className="rounded-md bg-blue-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-blue-700"
+              >
+                儲存
+              </button>
+            </span>
+          </span>
+        ) : (
+          <span className="flex max-w-[280px] items-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-900/95 px-2.5 py-1 text-[10px] font-medium text-white shadow-lg ring-1 ring-white/15 backdrop-blur-sm">
+            <Icon className="h-3 w-3 shrink-0 text-blue-300" />
+            <span className="truncate">{info.label}</span>
+            {hrefPath && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openEditor();
+                }}
+                className="ml-0.5 shrink-0 rounded-full bg-blue-500 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors hover:bg-blue-400"
+              >
+                編輯連結
+              </button>
+            )}
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}

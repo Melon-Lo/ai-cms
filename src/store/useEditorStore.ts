@@ -238,6 +238,7 @@ interface EditorState {
   applyBlockUpdate: (blockId: string, updater: (block: Block) => Block) => void;
   updateTheme: (themePatch: Partial<Theme>) => void;
   updateNavbar: (navbar: Navbar) => void;
+  updateFooterText: (footerText: string) => void;
   insertBlockAt: (block: Block, index?: number) => void;
   reorderBlocks: (pageSlug: string, orderedBlockIds: string[]) => void;
   deleteBlock: (blockId: string) => void;
@@ -469,6 +470,12 @@ export const useEditorStore = create<EditorState>()(
       set((state) => {
         pushHistory(state);
         state.site.navbar = cloneJson(navbar);
+      }),
+
+    updateFooterText: (footerText) =>
+      set((state) => {
+        pushHistory(state);
+        state.site.footerText = footerText;
       }),
 
     insertBlockAt: (block, index) =>

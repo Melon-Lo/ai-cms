@@ -2,6 +2,8 @@ import { Quote } from 'lucide-react';
 
 import type { TestimonialsBlock as TestimonialsBlockType } from '@/lib/schemas/blocks';
 
+import { EditableText } from './EditableText';
+
 type TestimonialsBlockProps = Pick<TestimonialsBlockType, 'id' | 'variant' | 'props'>;
 
 export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps) {
@@ -23,7 +25,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
               letterSpacing: 'var(--cms-heading-tracking)',
             }}
           >
-            {heading}
+            <EditableText blockId={id} path="props.heading" value={heading} />
           </h2>
 
           <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-3 @2xl:gap-6">
@@ -43,7 +45,12 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                     style={{ color: 'var(--cms-accent)' }}
                   />
                   <blockquote className="text-sm leading-relaxed @2xl:text-base">
-                    {item.quote ?? '與團隊合作是非常愉快的體驗，成品超出期待。'}
+                    <EditableText
+                      blockId={id}
+                      path={`props.items.${idx}.quote`}
+                      value={item.quote ?? '與團隊合作是非常愉快的體驗，成品超出期待。'}
+                      multiline
+                    />
                   </blockquote>
                 </div>
                 <figcaption
@@ -52,10 +59,20 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                     borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
                   }}
                 >
-                  <p className="text-sm font-semibold">{item.author}</p>
+                  <p className="text-sm font-semibold">
+                    <EditableText
+                      blockId={id}
+                      path={`props.items.${idx}.author`}
+                      value={item.author}
+                    />
+                  </p>
                   {item.role ? (
                     <p className="mt-0.5 text-xs" style={{ color: 'var(--cms-muted)' }}>
-                      {item.role}
+                      <EditableText
+                        blockId={id}
+                        path={`props.items.${idx}.role`}
+                        value={item.role}
+                      />
                     </p>
                   ) : null}
                 </figcaption>
@@ -81,51 +98,62 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
           className="text-xs font-bold tracking-[0.22em] uppercase"
           style={{ color: 'var(--cms-muted)' }}
         >
-          {heading}
+          <EditableText blockId={id} path="props.heading" value={heading} />
         </p>
       </div>
 
       <div className="relative flex w-full overflow-hidden">
         <div className="cms-marquee flex shrink-0 items-center gap-6 px-3">
-          {marqueeItems.map((item, idx) => (
-            <div
-              key={`${item.author}-${idx}`}
-              className="flex shrink-0 items-center gap-3 border px-6 py-4"
-              style={{
-                backgroundColor: 'var(--cms-surface)',
-                borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
-                borderRadius: 'var(--cms-radius-card)',
-              }}
-            >
-              {item.logoUrl ? (
-                <img
-                  src={item.logoUrl}
-                  alt={item.author}
-                  className="h-7 w-7 rounded-full object-cover"
-                />
-              ) : (
-                <span
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white"
-                  style={{ backgroundColor: 'var(--cms-primary)' }}
-                >
-                  {item.author.slice(0, 1)}
-                </span>
-              )}
-              <div>
-                <p
-                  className="whitespace-nowrap text-sm font-semibold"
-                  style={{ fontFamily: 'var(--cms-font-heading)' }}
-                >
-                  {item.author}
-                </p>
-                {item.role ? (
-                  <p className="whitespace-nowrap text-xs" style={{ color: 'var(--cms-muted)' }}>
-                    {item.role}
+          {marqueeItems.map((item, idx) => {
+            const sourceIdx = items.length > 0 ? idx % items.length : 0;
+            return (
+              <div
+                key={`${item.author}-${idx}`}
+                className="flex shrink-0 items-center gap-3 border px-6 py-4"
+                style={{
+                  backgroundColor: 'var(--cms-surface)',
+                  borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
+                  borderRadius: 'var(--cms-radius-card)',
+                }}
+              >
+                {item.logoUrl ? (
+                  <img
+                    src={item.logoUrl}
+                    alt={item.author}
+                    className="h-7 w-7 rounded-full object-cover"
+                  />
+                ) : (
+                  <span
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white"
+                    style={{ backgroundColor: 'var(--cms-primary)' }}
+                  >
+                    {item.author.slice(0, 1)}
+                  </span>
+                )}
+                <div>
+                  <p
+                    className="whitespace-nowrap text-sm font-semibold"
+                    style={{ fontFamily: 'var(--cms-font-heading)' }}
+                  >
+                    <EditableText
+                      blockId={id}
+                      path={`props.items.${sourceIdx}.author`}
+                      value={item.author}
+                    />
                   </p>
-                ) : null}
+                  {item.role ? (
+                    <p className="whitespace-nowrap text-xs" style={{ color: 'var(--cms-muted)' }}>
+                      <EditableText
+                        blockId={id}
+                        path={`props.items.${sourceIdx}.role`}
+                        value={item.role}
+                      />
+                    </p>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

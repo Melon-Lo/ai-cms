@@ -1,5 +1,7 @@
 import type { AboutBlock as AboutBlockType } from '@/lib/schemas/blocks';
 
+import { EditableText } from './EditableText';
+
 type AboutBlockProps = Pick<AboutBlockType, 'id' | 'variant' | 'props'>;
 
 export function AboutBlock({ id, variant, props }: AboutBlockProps) {
@@ -22,13 +24,13 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                 letterSpacing: 'var(--cms-heading-tracking)',
               }}
             >
-              {heading}
+              <EditableText blockId={id} path="props.heading" value={heading} />
             </h2>
             <p
               className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-lg"
               style={{ color: 'var(--cms-muted)' }}
             >
-              {description}
+              <EditableText blockId={id} path="props.description" value={description} multiline />
             </p>
           </div>
 
@@ -52,20 +54,29 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                     className="text-xs font-bold tracking-[0.18em] uppercase"
                     style={{ color: 'var(--cms-accent)' }}
                   >
-                    {item.label}
+                    <EditableText
+                      blockId={id}
+                      path={`props.items.${idx}.label`}
+                      value={item.label}
+                    />
                   </p>
                 ) : null}
                 <h3
                   className="mt-1 text-lg font-semibold @2xl:text-xl"
                   style={{ fontFamily: 'var(--cms-font-heading)' }}
                 >
-                  {item.title}
+                  <EditableText blockId={id} path={`props.items.${idx}.title`} value={item.title} />
                 </h3>
                 <p
                   className="mt-2 max-w-2xl text-sm leading-relaxed @2xl:text-base"
                   style={{ color: 'var(--cms-muted)' }}
                 >
-                  {item.content}
+                  <EditableText
+                    blockId={id}
+                    path={`props.items.${idx}.content`}
+                    value={item.content}
+                    multiline
+                  />
                 </p>
               </div>
             ))}
@@ -92,13 +103,13 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                 letterSpacing: 'var(--cms-heading-tracking)',
               }}
             >
-              {heading}
+              <EditableText blockId={id} path="props.heading" value={heading} />
             </h2>
             <p
               className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-lg"
               style={{ color: 'var(--cms-muted)' }}
             >
-              {description}
+              <EditableText blockId={id} path="props.description" value={description} multiline />
             </p>
           </div>
 
@@ -146,7 +157,11 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                         className="inline-block text-xs font-bold tracking-[0.18em] uppercase"
                         style={{ color: 'var(--cms-accent)' }}
                       >
-                        {item.label}
+                        <EditableText
+                          blockId={id}
+                          path={`props.items.${idx}.label`}
+                          value={item.label}
+                        />
                       </span>
                     ) : null}
                     <h3
@@ -156,13 +171,22 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                         fontWeight: 'var(--cms-heading-weight)',
                       }}
                     >
-                      {item.title}
+                      <EditableText
+                        blockId={id}
+                        path={`props.items.${idx}.title`}
+                        value={item.title}
+                      />
                     </h3>
                     <p
                       className="text-sm leading-relaxed @2xl:text-base"
                       style={{ color: 'var(--cms-muted)' }}
                     >
-                      {item.content}
+                      <EditableText
+                        blockId={id}
+                        path={`props.items.${idx}.content`}
+                        value={item.content}
+                        multiline
+                      />
                     </p>
                   </div>
                 </div>
@@ -186,7 +210,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
           className="text-xs font-bold tracking-[0.22em] uppercase"
           style={{ color: 'var(--cms-accent)' }}
         >
-          {heading}
+          <EditableText blockId={id} path="props.heading" value={heading} />
         </p>
         <blockquote
           className="mt-5 text-xl leading-[1.45] @2xl:mt-6 @2xl:text-4xl @5xl:text-[2.75rem]"
@@ -196,7 +220,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
             letterSpacing: 'var(--cms-heading-tracking)',
           }}
         >
-          「{description}」
+          「<EditableText blockId={id} path="props.description" value={description} multiline />」
         </blockquote>
 
         {items.length > 0 ? (
@@ -213,12 +237,23 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                     className="text-xs font-semibold tracking-wider uppercase"
                     style={{ color: 'var(--cms-accent)' }}
                   >
-                    {item.label}
+                    <EditableText
+                      blockId={id}
+                      path={`props.items.${idx}.label`}
+                      value={item.label}
+                    />
                   </p>
                 ) : null}
-                <h3 className="text-base font-semibold">{item.title}</h3>
+                <h3 className="text-base font-semibold">
+                  <EditableText blockId={id} path={`props.items.${idx}.title`} value={item.title} />
+                </h3>
                 <p className="text-sm leading-relaxed" style={{ color: 'var(--cms-muted)' }}>
-                  {item.content}
+                  <EditableText
+                    blockId={id}
+                    path={`props.items.${idx}.content`}
+                    value={item.content}
+                    multiline
+                  />
                 </p>
               </div>
             ))}

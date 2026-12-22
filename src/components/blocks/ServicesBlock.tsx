@@ -6,6 +6,8 @@ import { ChevronDown, Coffee, Compass, Layers, Package, Sparkles, Users } from '
 
 import type { ServicesBlock as ServicesBlockType } from '@/lib/schemas/blocks';
 
+import { EditableText } from './EditableText';
+
 type ServicesBlockProps = Pick<ServicesBlockType, 'id' | 'variant' | 'props'>;
 
 function renderServiceIcon(icon?: string) {
@@ -47,14 +49,14 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                 letterSpacing: 'var(--cms-heading-tracking)',
               }}
             >
-              {heading}
+              <EditableText blockId={id} path="props.heading" value={heading} />
             </h2>
             {subheading ? (
               <p
                 className="mt-3 text-sm leading-relaxed @2xl:text-base"
                 style={{ color: 'var(--cms-muted)' }}
               >
-                {subheading}
+                <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
               </p>
             ) : null}
           </div>
@@ -84,10 +86,15 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                   className="text-lg font-semibold"
                   style={{ fontFamily: 'var(--cms-font-heading)' }}
                 >
-                  {item.title}
+                  <EditableText blockId={id} path={`props.items.${idx}.title`} value={item.title} />
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed" style={{ color: 'var(--cms-muted)' }}>
-                  {item.description}
+                  <EditableText
+                    blockId={id}
+                    path={`props.items.${idx}.description`}
+                    value={item.description}
+                    multiline
+                  />
                 </p>
               </article>
             ))}
@@ -114,14 +121,14 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                 letterSpacing: 'var(--cms-heading-tracking)',
               }}
             >
-              {heading}
+              <EditableText blockId={id} path="props.heading" value={heading} />
             </h2>
             {subheading ? (
               <p
                 className="max-w-md text-sm leading-relaxed @2xl:text-base"
                 style={{ color: 'var(--cms-muted)' }}
               >
-                {subheading}
+                <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
               </p>
             ) : null}
           </div>
@@ -169,7 +176,11 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                       className="text-lg font-semibold @2xl:text-2xl"
                       style={{ fontFamily: 'var(--cms-font-heading)' }}
                     >
-                      {item.title}
+                      <EditableText
+                        blockId={id}
+                        path={`props.items.${idx}.title`}
+                        value={item.title}
+                      />
                     </h3>
                     <p
                       className="mt-2 text-sm leading-relaxed @2xl:mt-2.5 @2xl:text-base"
@@ -177,7 +188,12 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                         color: isFeatured ? 'rgba(255,255,255,0.82)' : 'var(--cms-muted)',
                       }}
                     >
-                      {item.description}
+                      <EditableText
+                        blockId={id}
+                        path={`props.items.${idx}.description`}
+                        value={item.description}
+                        multiline
+                      />
                     </p>
                   </div>
                 </article>
@@ -206,14 +222,14 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
               letterSpacing: 'var(--cms-heading-tracking)',
             }}
           >
-            {heading}
+            <EditableText blockId={id} path="props.heading" value={heading} />
           </h2>
           {subheading ? (
             <p
               className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-base"
               style={{ color: 'var(--cms-muted)' }}
             >
-              {subheading}
+              <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
             </p>
           ) : null}
         </div>
@@ -249,7 +265,11 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                       className="text-base font-semibold @2xl:text-xl"
                       style={{ fontFamily: 'var(--cms-font-heading)' }}
                     >
-                      {item.title}
+                      <EditableText
+                        blockId={id}
+                        path={`props.items.${idx}.title`}
+                        value={item.title}
+                      />
                     </span>
                   </div>
                   <ChevronDown
@@ -264,7 +284,12 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                     className="pb-5 pl-7 text-sm leading-relaxed @2xl:pb-6 @2xl:pl-9 @2xl:text-base"
                     style={{ color: 'var(--cms-muted)' }}
                   >
-                    {item.description}
+                    <EditableText
+                      blockId={id}
+                      path={`props.items.${idx}.description`}
+                      value={item.description}
+                      multiline
+                    />
                   </p>
                 ) : null}
               </div>

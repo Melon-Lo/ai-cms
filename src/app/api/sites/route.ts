@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { connection, type NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
@@ -11,6 +11,7 @@ const CreateSiteBodySchema = z.object({
 });
 
 export async function GET() {
+  await connection();
   try {
     const user = await getCurrentUser();
     if (!user) {

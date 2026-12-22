@@ -7,19 +7,33 @@ import { ArrowRight, CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
 import type { ContactBlock as ContactBlockType } from '@/lib/schemas/blocks';
 import { getSafeHref } from '@/lib/utils/theme-vars';
 
+import { EditableLink, EditableText, useInlineEdit } from './EditableText';
+
 type ContactBlockProps = Pick<ContactBlockType, 'id' | 'variant' | 'props'>;
 
 export function ContactBlock({ id, variant, props }: ContactBlockProps) {
-  const { heading, description, email, phone, address, ctaText } = props;
+  const {
+    heading,
+    description,
+    email,
+    phone,
+    address,
+    ctaText,
+    nameLabel = '您的姓名',
+    emailLabel = '聯絡信箱',
+    messageLabel = '詢問內容',
+  } = props;
   const [submitted, setSubmitted] = useState(false);
+  const { enabled: isEditing } = useInlineEdit();
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isEditing) return;
     setSubmitted(true);
   };
 
   if (variant === 'centered-cta') {
-    const ctaHref = email ? getSafeHref(`mailto:${email}`) : '#contact';
+    const ctaHref = getSafeHref(props.ctaHref || (email ? `mailto:${email}` : '#contact'));
     return (
       <section
         id={id}
@@ -35,29 +49,43 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
               letterSpacing: 'var(--cms-heading-tracking)',
             }}
           >
-            {heading}
+            <EditableText blockId={id} path="props.heading" value={heading} />
           </h2>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 @2xl:mt-5 @2xl:text-lg">
-            {description}
+            <EditableText blockId={id} path="props.description" value={description} multiline />
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-4 @2xl:mt-9">
-            <a
+            <EditableLink
+              blockId={id}
               href={ctaHref}
+              hrefPath="props.ctaHref"
               className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 @2xl:px-8 @2xl:py-4 @2xl:text-base"
               style={{
                 backgroundColor: 'var(--cms-accent)',
                 borderRadius: 'var(--cms-radius-btn)',
               }}
             >
-              {ctaText}
+              <EditableText blockId={id} path="props.ctaText" value={ctaText} />
               <ArrowRight className="h-4 w-4" />
-            </a>
+            </EditableLink>
           </div>
           {email || phone || address ? (
             <div className="mt-8 flex flex-col items-center justify-center gap-3 text-sm text-white/75 @2xl:mt-10 @2xl:flex-row @2xl:flex-wrap @2xl:gap-6">
-              {email ? <span className="break-all">{email}</span> : null}
-              {phone ? <span>{phone}</span> : null}
-              {address ? <span>{address}</span> : null}
+              {email ? (
+                <span className="break-all">
+                  <EditableText blockId={id} path="props.email" value={email} />
+                </span>
+              ) : null}
+              {phone ? (
+                <span>
+                  <EditableText blockId={id} path="props.phone" value={phone} />
+                </span>
+              ) : null}
+              {address ? (
+                <span>
+                  <EditableText blockId={id} path="props.address" value={address} />
+                </span>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -82,13 +110,13 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
               letterSpacing: 'var(--cms-heading-tracking)',
             }}
           >
-            {heading}
+            <EditableText blockId={id} path="props.heading" value={heading} />
           </h2>
           <p
             className="text-sm leading-relaxed @2xl:text-base"
             style={{ color: 'var(--cms-muted)' }}
           >
-            {description}
+            <EditableText blockId={id} path="props.description" value={description} multiline />
           </p>
 
           <div className="space-y-3.5 pt-2 text-sm @2xl:space-y-4 @2xl:text-base">
@@ -104,9 +132,15 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                 >
                   <Mail className="h-4 w-4" />
                 </span>
-                <a href={getSafeHref(`mailto:${email}`)} className="break-all hover:underline">
-                  {email}
-                </a>
+                <EditableLink
+                  blockId={id}
+                  href={getSafeHref(`mailto:${email}`)}
+                  hrefPath="props.email"
+                  valueMode="email"
+                  className="break-all hover:underline"
+                >
+                  <EditableText blockId={id} path="props.email" value={email} />
+                </EditableLink>
               </div>
             ) : null}
 
@@ -122,9 +156,15 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                 >
                   <Phone className="h-4 w-4" />
                 </span>
-                <a href={getSafeHref(`tel:${phone}`)} className="hover:underline">
-                  {phone}
-                </a>
+                <EditableLink
+                  blockId={id}
+                  href={getSafeHref(`tel:${phone}`)}
+                  hrefPath="props.phone"
+                  valueMode="phone"
+                  className="hover:underline"
+                >
+                  <EditableText blockId={id} path="props.phone" value={phone} />
+                </EditableLink>
               </div>
             ) : null}
 
@@ -140,7 +180,9 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                 >
                   <MapPin className="h-4 w-4" />
                 </span>
-                <span className="pt-1">{address}</span>
+                <span className="pt-1">
+                  <EditableText blockId={id} path="props.address" value={address} />
+                </span>
               </div>
             ) : null}
           </div>
@@ -176,8 +218,10 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
-                <label className="block space-y-1.5 text-sm">
-                  <span className="font-medium">您的姓名</span>
+                <div className="block space-y-1.5 text-sm">
+                  <span className="block font-medium">
+                    <EditableText blockId={id} path="props.nameLabel" value={nameLabel} />
+                  </span>
                   <input
                     type="text"
                     required
@@ -188,9 +232,11 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                       borderRadius: 'var(--cms-radius-btn)',
                     }}
                   />
-                </label>
-                <label className="block space-y-1.5 text-sm">
-                  <span className="font-medium">聯絡信箱</span>
+                </div>
+                <div className="block space-y-1.5 text-sm">
+                  <span className="block font-medium">
+                    <EditableText blockId={id} path="props.emailLabel" value={emailLabel} />
+                  </span>
                   <input
                     type="email"
                     required
@@ -201,10 +247,12 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                       borderRadius: 'var(--cms-radius-btn)',
                     }}
                   />
-                </label>
+                </div>
               </div>
-              <label className="block space-y-1.5 text-sm">
-                <span className="font-medium">詢問內容</span>
+              <div className="block space-y-1.5 text-sm">
+                <span className="block font-medium">
+                  <EditableText blockId={id} path="props.messageLabel" value={messageLabel} />
+                </span>
                 <textarea
                   rows={4}
                   required
@@ -215,16 +263,17 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                     borderRadius: 'var(--cms-radius-btn)',
                   }}
                 />
-              </label>
+              </div>
               <button
-                type="submit"
+                type={isEditing ? 'button' : 'submit'}
+                onClick={isEditing ? (e) => e.preventDefault() : undefined}
                 className="inline-flex w-full items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 @2xl:w-auto"
                 style={{
                   backgroundColor: 'var(--cms-primary)',
                   borderRadius: 'var(--cms-radius-btn)',
                 }}
               >
-                {ctaText}
+                <EditableText blockId={id} path="props.ctaText" value={ctaText} />
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>

@@ -1,5 +1,7 @@
 import type { StatsBlock as StatsBlockType } from '@/lib/schemas/blocks';
 
+import { EditableText } from './EditableText';
+
 type StatsBlockProps = Pick<StatsBlockType, 'id' | 'variant' | 'props'>;
 
 export function StatsBlock({ id, variant, props }: StatsBlockProps) {
@@ -15,7 +17,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
         <div className="mx-auto w-full max-w-6xl">
           {heading ? (
             <p className="mb-8 text-center text-xs font-semibold tracking-[0.22em] text-white/75 uppercase @2xl:mb-10">
-              {heading}
+              <EditableText blockId={id} path="props.heading" value={heading} />
             </p>
           ) : null}
           <div className="grid grid-cols-2 gap-6 text-center @3xl:grid-cols-4 @2xl:gap-8">
@@ -29,9 +31,11 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
                     color: 'var(--cms-accent)',
                   }}
                 >
-                  {item.value}
+                  <EditableText blockId={id} path={`props.items.${idx}.value`} value={item.value} />
                 </p>
-                <p className="text-xs font-medium text-white/90 @2xl:text-base">{item.label}</p>
+                <p className="text-xs font-medium text-white/90 @2xl:text-base">
+                  <EditableText blockId={id} path={`props.items.${idx}.label`} value={item.label} />
+                </p>
               </div>
             ))}
           </div>
@@ -57,7 +61,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
               letterSpacing: 'var(--cms-heading-tracking)',
             }}
           >
-            {heading}
+            <EditableText blockId={id} path="props.heading" value={heading} />
           </h2>
         ) : null}
         <div className="grid grid-cols-1 gap-5 @2xl:grid-cols-2 @5xl:grid-cols-4 @2xl:gap-6">
@@ -79,12 +83,19 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
                   color: 'var(--cms-accent)',
                 }}
               >
-                {item.value}
+                <EditableText blockId={id} path={`props.items.${idx}.value`} value={item.value} />
               </p>
-              <p className="mt-2 text-base font-semibold">{item.label}</p>
+              <p className="mt-2 text-base font-semibold">
+                <EditableText blockId={id} path={`props.items.${idx}.label`} value={item.label} />
+              </p>
               {item.description ? (
                 <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--cms-muted)' }}>
-                  {item.description}
+                  <EditableText
+                    blockId={id}
+                    path={`props.items.${idx}.description`}
+                    value={item.description}
+                    multiline
+                  />
                 </p>
               ) : null}
             </div>

@@ -31,6 +31,7 @@ export const PageSchema = z.object({
 export const SiteSchema = z.object({
   theme: ThemeSchema,
   navbar: NavbarSchema.optional(),
+  footerText: z.string().optional(),
   pages: z.array(PageSchema).min(1),
 });
 
