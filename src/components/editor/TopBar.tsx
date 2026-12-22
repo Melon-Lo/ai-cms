@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
-  ExternalLink,
   Eye,
   LayoutGrid,
   Loader2,
@@ -26,6 +25,8 @@ import {
 import type { AuthUser } from '@/lib/auth/session';
 import { useEditorStore, VIEWPORT_PRESETS, type ViewportPreset } from '@/store/useEditorStore';
 
+import { ThemeColorPopover } from './ThemeColorPopover';
+
 export interface TopBarProps {
   user?: AuthUser;
   initialSlug?: string;
@@ -39,7 +40,6 @@ export interface TopBarProps {
 export function TopBar({
   user,
   initialSlug,
-  initialPublished = false,
   isLibraryOpen = false,
   onToggleLibrary,
   isChatOpen = true,
@@ -49,10 +49,15 @@ export function TopBar({
   const siteId = useEditorStore((s) => s.siteId);
   const site = useEditorStore((s) => s.site);
   const viewport = useEditorStore((s) => s.viewport);
+  const canvasZoom = useEditorStore((s) => s.canvasZoom);
+  const autoFitZoom = useEditorStore((s) => s.autoFitZoom);
+  const effectiveZoom = useEditorStore((s) => s.effectiveZoom);
   const hasPreview = useEditorStore((s) => s.previewPatch !== null);
   const pastCount = useEditorStore((s) => s.past.length);
   const futureCount = useEditorStore((s) => s.future.length);
   const setViewport = useEditorStore((s) => s.setViewport);
+  const setCanvasZoom = useEditorStore((s) => s.setCanvasZoom);
+  const setAutoFitZoom = useEditorStore((s) => s.setAutoFitZoom);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
 
@@ -60,9 +65,10 @@ export function TopBar({
   const [isPublishing, setIsPublishing] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isViewportMenuOpen, setIsViewportMenuOpen] = useState(false);
+  const [isZoomMenuOpen, setIsZoomMenuOpen] = useState(false);
   const viewportMenuRef = useRef<HTMLDivElement | null>(null);
+  const zoomMenuRef = useRef<HTMLDivElement | null>(null);
   const [savedSlug, setSavedSlug] = useState<string | null>(initialSlug ?? null);
-  const [hasPublished, setHasPublished] = useState(initialPublished);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<'ok' | 'error'>('ok');
 
@@ -70,15 +76,18 @@ export function TopBar({
     VIEWPORT_PRESETS.find((p) => p.id === viewport) ?? VIEWPORT_PRESETS[0];
 
   useEffect(() => {
-    if (!isViewportMenuOpen) return;
+    if (!isViewportMenuOpen && !isZoomMenuOpen) return;
     const handlePointerDown = (e: MouseEvent) => {
-      if (!viewportMenuRef.current?.contains(e.target as Node)) {
+      if (isViewportMenuOpen && !viewportMenuRef.current?.contains(e.target as Node)) {
         setIsViewportMenuOpen(false);
+      }
+      if (isZoomMenuOpen && !zoomMenuRef.current?.contains(e.target as Node)) {
+        setIsZoomMenuOpen(false);
       }
     };
     window.addEventListener('mousedown', handlePointerDown);
     return () => window.removeEventListener('mousedown', handlePointerDown);
-  }, [isViewportMenuOpen]);
+  }, [isViewportMenuOpen, isZoomMenuOpen]);
 
   const renderCategoryIcon = (category: ViewportPreset['category']) => {
     if (category === 'mobile') return <Smartphone className="h-3.5 w-3.5" />;
@@ -115,7 +124,6 @@ export function TopBar({
         return;
       }
       if (data.slug) setSavedSlug(data.slug);
-      if (data.hasPublished !== undefined) setHasPublished(data.hasPublished);
       showStatus('草稿已儲存至 Supabase');
     } catch {
       showStatus('儲存草稿連線失敗', 'error');
@@ -146,7 +154,6 @@ export function TopBar({
         return;
       }
       if (data.slug) setSavedSlug(data.slug);
-      setHasPublished(true);
       showStatus(`已發布至 ${data.publicUrl ?? `/sites/${publicSlug}`}`);
     } catch {
       showStatus('發布網站連線失敗', 'error');
@@ -285,6 +292,8 @@ export function TopBar({
           </button>
         </div>
 
+        <ThemeColorPopover />
+
         <div ref={viewportMenuRef} className="relative">
           <button
             type="button"
@@ -343,9 +352,88 @@ export function TopBar({
             </div>
           )}
         </div>
+
+        {/* Zoom Control */}
+        <div ref={zoomMenuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setIsZoomMenuOpen((prev) => !prev)}
+            aria-expanded={isZoomMenuOpen}
+            aria-haspopup="listbox"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-white"
+            title={
+              autoFitZoom
+                ? '目前為自動縮放模式（空間不足時會自動縮小以顯示完整畫面）'
+                : '手動縮放比例'
+            }
+          >
+            <span className="font-mono text-[11px] font-semibold">
+              {Math.round(effectiveZoom * 100)}%
+            </span>
+            {autoFitZoom && effectiveZoom < 0.99 && (
+              <span className="hidden rounded bg-indigo-100 px-1 text-[10px] font-medium text-indigo-700 sm:inline">
+                自動
+              </span>
+            )}
+            <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+          </button>
+
+          {isZoomMenuOpen && (
+            <div
+              role="listbox"
+              aria-label="選擇縮放比例"
+              className="absolute right-0 top-full z-50 mt-1.5 w-36 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg"
+            >
+              <button
+                type="button"
+                role="option"
+                aria-selected={autoFitZoom}
+                onClick={() => {
+                  setAutoFitZoom(true);
+                  setIsZoomMenuOpen(false);
+                }}
+                className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                  autoFitZoom
+                    ? 'bg-zinc-900 font-semibold text-white'
+                    : 'text-zinc-700 hover:bg-zinc-100'
+                }`}
+              >
+                <span>自動適應</span>
+                {autoFitZoom && (
+                  <span className="font-mono text-[10px] text-zinc-300">
+                    {Math.round(effectiveZoom * 100)}%
+                  </span>
+                )}
+              </button>
+              <div className="my-1 border-t border-zinc-100" />
+              {[0.5, 0.75, 0.9, 1, 1.25, 1.5].map((scale) => {
+                const isActive = !autoFitZoom && Math.abs(canvasZoom - scale) < 0.01;
+                return (
+                  <button
+                    key={scale}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setCanvasZoom(scale);
+                      setIsZoomMenuOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-mono transition-colors ${
+                      isActive
+                        ? 'bg-zinc-900 font-semibold text-white'
+                        : 'text-zinc-700 hover:bg-zinc-100'
+                    }`}
+                  >
+                    <span>{Math.round(scale * 100)}%</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Right: Preview, Save Draft, View Live & Publish */}
+      {/* Right: Preview, Save Draft & Publish */}
       <div className="flex items-center gap-1.5">
         <button
           type="button"
@@ -356,19 +444,6 @@ export function TopBar({
           <Eye className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">預覽網站</span>
         </button>
-
-        {hasPublished && (
-          <Link
-            href={`/sites/${publicSlug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 xl:inline-flex"
-            title="開啟公開發布網站"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span>查看網站</span>
-          </Link>
-        )}
 
         <button
           type="button"

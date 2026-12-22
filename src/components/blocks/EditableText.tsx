@@ -183,7 +183,11 @@ export interface ItemDragProps {
 export function useItemDrag(blockId: string, arrayPath: string) {
   const { enabled, onItemReorder } = useContext(InlineEditContext);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<{
+    index: number;
+    edge: 'before' | 'after';
+    axis: 'x' | 'y';
+  } | null>(null);
 
   const getDragProps = (index: number): ItemDragProps | Record<string, never> => {
     if (!enabled) return {};
@@ -207,13 +211,29 @@ export function useItemDrag(blockId: string, arrayPath: string) {
         e.preventDefault();
         e.stopPropagation();
         e.dataTransfer.dropEffect = 'move';
-        if (dragOverIndex !== index) {
-          setDragOverIndex(index);
+        const rect = e.currentTarget.getBoundingClientRect();
+        // 卡片式區塊（高 > 120px 且偏方形／直式）顯示左右垂直線，其餘清單項目顯示上下水平線
+        const axis: 'x' | 'y' = rect.height > 120 && rect.width <= rect.height * 1.6 ? 'x' : 'y';
+        const edge: 'before' | 'after' =
+          axis === 'x'
+            ? e.clientX - rect.left < rect.width / 2
+              ? 'before'
+              : 'after'
+            : e.clientY - rect.top < rect.height / 2
+              ? 'before'
+              : 'after';
+        if (
+          !dragOver ||
+          dragOver.index !== index ||
+          dragOver.edge !== edge ||
+          dragOver.axis !== axis
+        ) {
+          setDragOver({ index, edge, axis });
         }
       },
       onDragLeave: (e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setDragOverIndex((prev) => (prev === index ? null : prev));
+          setDragOver((prev) => (prev?.index === index ? null : prev));
         }
       },
       onDrop: (e) => {
@@ -235,34 +255,50 @@ export function useItemDrag(blockId: string, arrayPath: string) {
             // 忽略解析錯誤，改用本地 draggingIndex
           }
         }
+        const edge = dragOver?.index === index ? dragOver.edge : 'before';
+        let toIdx = index;
+        if (fromIdx !== null) {
+          if (edge === 'before') {
+            toIdx = fromIdx < index ? index - 1 : index;
+          } else {
+            toIdx = fromIdx < index ? index : index + 1;
+          }
+        }
         if (
           payloadBlockId !== blockId ||
           payloadArrayPath !== arrayPath ||
           fromIdx === null ||
-          fromIdx === index
+          fromIdx === toIdx
         ) {
           setDraggingIndex(null);
-          setDragOverIndex(null);
+          setDragOver(null);
           return;
         }
         e.preventDefault();
         e.stopPropagation();
-        onItemReorder?.(blockId, arrayPath, fromIdx, index);
+        onItemReorder?.(blockId, arrayPath, fromIdx, toIdx);
         setDraggingIndex(null);
-        setDragOverIndex(null);
+        setDragOver(null);
       },
       onDragEnd: () => {
         setDraggingIndex(null);
-        setDragOverIndex(null);
+        setDragOver(null);
       },
     };
   };
 
   const getDragClassName = (index: number): string => {
     if (!enabled) return '';
-    if (draggingIndex === index) return 'opacity-50 ring-2 ring-blue-400 cursor-grabbing';
-    if (dragOverIndex === index && draggingIndex !== null && draggingIndex !== index) {
-      return 'ring-2 ring-blue-500 ring-offset-2';
+    if (draggingIndex === index) return 'opacity-45 cursor-grabbing';
+    if (dragOver?.index === index && draggingIndex !== null && draggingIndex !== index) {
+      if (dragOver.axis === 'x') {
+        return dragOver.edge === 'before'
+          ? "cursor-grabbing before:pointer-events-none before:absolute before:inset-y-1 before:-left-3 before:z-30 before:w-1 before:-translate-x-1/2 before:rounded-full before:bg-blue-500 before:shadow-sm before:content-['']"
+          : "cursor-grabbing after:pointer-events-none after:absolute after:inset-y-1 after:-right-3 after:z-30 after:w-1 after:translate-x-1/2 after:rounded-full after:bg-blue-500 after:shadow-sm after:content-['']";
+      }
+      return dragOver.edge === 'before'
+        ? "cursor-grabbing before:pointer-events-none before:absolute before:inset-x-1 before:-top-2 before:z-30 before:h-1 before:-translate-y-1/2 before:rounded-full before:bg-blue-500 before:shadow-sm before:content-['']"
+        : "cursor-grabbing after:pointer-events-none after:absolute after:inset-x-1 after:-bottom-2 after:z-30 after:h-1 after:translate-y-1/2 after:rounded-full after:bg-blue-500 after:shadow-sm after:content-['']";
     }
     return 'cursor-grab hover:outline-2 hover:outline-dashed hover:outline-blue-400/80 hover:outline-offset-2';
   };

@@ -208,6 +208,9 @@ interface EditorState {
   hoveredCandidateIndex: number | null;
   selectedBlockId: string | null;
   viewport: ViewportMode;
+  canvasZoom: number;
+  autoFitZoom: boolean;
+  effectiveZoom: number;
   chatDockMode: ChatDockMode;
   chatWidth: number;
   chatDockOrder: number;
@@ -221,6 +224,9 @@ interface EditorState {
 
   initSite: (siteId: string, site: Site) => void;
   setViewport: (viewport: ViewportMode) => void;
+  setCanvasZoom: (zoom: number) => void;
+  setAutoFitZoom: (auto: boolean) => void;
+  setEffectiveZoom: (zoom: number) => void;
   setChatDockMode: (mode: ChatDockMode) => void;
   setChatWidth: (width: number) => void;
   setChatDockOrder: (order: number) => void;
@@ -263,6 +269,9 @@ export const useEditorStore = create<EditorState>()(
     hoveredCandidateIndex: null,
     selectedBlockId: null,
     viewport: 'full',
+    canvasZoom: 1,
+    autoFitZoom: true,
+    effectiveZoom: 1,
     chatDockMode: 'right',
     chatWidth: 380,
     chatDockOrder: 1,
@@ -289,6 +298,25 @@ export const useEditorStore = create<EditorState>()(
     setViewport: (viewport) =>
       set((state) => {
         state.viewport = viewport;
+      }),
+
+    setCanvasZoom: (zoom) =>
+      set((state) => {
+        state.canvasZoom = Math.min(Math.max(zoom, 0.25), 2);
+        state.autoFitZoom = false;
+      }),
+
+    setAutoFitZoom: (auto) =>
+      set((state) => {
+        state.autoFitZoom = auto;
+        if (auto) {
+          state.canvasZoom = 1;
+        }
+      }),
+
+    setEffectiveZoom: (zoom) =>
+      set((state) => {
+        state.effectiveZoom = zoom;
       }),
 
     setChatDockMode: (mode) =>
