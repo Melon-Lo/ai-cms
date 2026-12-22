@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import type { HeroBlock as HeroBlockType } from '@/lib/schemas/blocks';
 import { getSafeHref } from '@/lib/utils/theme-vars';
 
+import { EditableImage } from './EditableImage';
 import { EditableLink, EditableText } from './EditableText';
 
 type HeroBlockProps = Pick<HeroBlockType, 'id' | 'variant' | 'props'>;
@@ -25,6 +26,14 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
         ) : null}
+        <EditableImage
+          blockId={id}
+          path="props.imageUrl"
+          src={imageUrl}
+          alt={title}
+          mode="overlay-button"
+          hint={imageUrl ? '更換背景圖' : '上傳背景圖'}
+        />
         <div
           className="absolute inset-0"
           style={{
@@ -140,13 +149,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               borderRadius: 'var(--cms-radius-card)',
             }}
           >
-            {imageUrl ? (
-              <img
-                src={imageUrl}
-                alt={title}
-                className="h-full w-full object-cover object-center"
-              />
-            ) : (
+            <EditableImage blockId={id} path="props.imageUrl" src={imageUrl} alt={title}>
               <div
                 className="flex h-full w-full items-center justify-center p-8 text-sm"
                 style={{
@@ -155,9 +158,9 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                   color: 'var(--cms-muted)',
                 }}
               >
-                品牌形象主視覺
+                品牌形象主視覺（點擊上傳圖片）
               </div>
-            )}
+            </EditableImage>
           </div>
         </div>
       </section>
@@ -224,9 +227,19 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               borderRadius: 'var(--cms-radius-card)',
             }}
           >
-            <img src={imageUrl} alt={title} className="h-full w-full object-cover object-center" />
+            <EditableImage blockId={id} path="props.imageUrl" src={imageUrl} alt={title} />
           </div>
-        ) : null}
+        ) : (
+          <EditableImage
+            blockId={id}
+            path="props.imageUrl"
+            src={imageUrl}
+            alt={title}
+            mode="overlay-button"
+            hint="新增主視覺圖片"
+            buttonClassName="mt-6"
+          />
+        )}
       </div>
     </section>
   );

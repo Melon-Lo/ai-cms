@@ -12,7 +12,7 @@ import { ChatPanel } from './ChatPanel';
 import { PreviewCanvas } from './PreviewCanvas';
 import { TopBar } from './TopBar';
 
-const WORKSPACE_PREFS_KEY = 'ai_cms_workspace_layout_prefs';
+const WORKSPACE_PREFS_KEY = 'ai_cms_workspace_layout_prefs_v2';
 const DOCK_EDGE_THRESHOLD = 96;
 
 type ResizablePanel = 'chat' | 'library';

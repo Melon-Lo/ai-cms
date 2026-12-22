@@ -6,7 +6,13 @@ import { ChevronDown, Coffee, Compass, Layers, Package, Sparkles, Users } from '
 
 import type { ServicesBlock as ServicesBlockType } from '@/lib/schemas/blocks';
 
-import { EditableText } from './EditableText';
+import { EditableText, ItemAddButton, ItemRemoveButton } from './EditableText';
+
+const NEW_SERVICE_ITEM = {
+  title: '新服務項目',
+  description: '點擊此處編輯這項服務的特色與說明。',
+  icon: 'sparkles',
+};
 
 type ServicesBlockProps = Pick<ServicesBlockType, 'id' | 'variant' | 'props'>;
 
@@ -65,13 +71,20 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             {items.map((item, idx) => (
               <article
                 key={`${item.title}-${idx}`}
-                className="flex flex-col border p-5 transition-transform duration-200 hover:-translate-y-1 @2xl:p-7"
+                className="group/item relative flex flex-col border p-5 transition-transform duration-200 hover:-translate-y-1 @2xl:p-7"
                 style={{
                   backgroundColor: 'var(--cms-surface)',
                   borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
                   borderRadius: 'var(--cms-radius-card)',
                 }}
               >
+                <ItemRemoveButton
+                  blockId={id}
+                  arrayPath="props.items"
+                  index={idx}
+                  label="刪除此服務卡片"
+                  className="absolute right-2.5 top-2.5 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                />
                 <div
                   className="mb-5 flex h-11 w-11 items-center justify-center"
                   style={{
@@ -98,6 +111,13 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                 </p>
               </article>
             ))}
+            <ItemAddButton
+              blockId={id}
+              arrayPath="props.items"
+              newItem={NEW_SERVICE_ITEM}
+              label="新增服務卡片"
+              className="min-h-[160px] w-full"
+            />
           </div>
         </div>
       </section>
@@ -139,7 +159,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
               return (
                 <article
                   key={`${item.title}-${idx}`}
-                  className={`relative flex flex-col justify-between overflow-hidden border p-5 @2xl:p-7 ${
+                  className={`group/item relative flex flex-col justify-between overflow-hidden border p-5 @2xl:p-7 ${
                     isFeatured
                       ? '@3xl:col-span-4 @3xl:min-h-[260px]'
                       : idx === 1
@@ -153,6 +173,13 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                     borderRadius: 'var(--cms-radius-card)',
                   }}
                 >
+                  <ItemRemoveButton
+                    blockId={id}
+                    arrayPath="props.items"
+                    index={idx}
+                    label="刪除此項目"
+                    className="absolute right-2.5 top-2.5 z-20 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                  />
                   <div className="flex items-center justify-between gap-4">
                     <span
                       className="flex h-10 w-10 items-center justify-center"
@@ -200,6 +227,14 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
               );
             })}
           </div>
+          <div className="mt-6 flex justify-center">
+            <ItemAddButton
+              blockId={id}
+              arrayPath="props.items"
+              newItem={NEW_SERVICE_ITEM}
+              label="新增服務項目"
+            />
+          </div>
         </div>
       </section>
     );
@@ -245,10 +280,18 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             return (
               <div
                 key={`${item.title}-${idx}`}
+                className="group/item relative"
                 style={{
                   borderColor: 'color-mix(in srgb, var(--cms-text) 12%, transparent)',
                 }}
               >
+                <ItemRemoveButton
+                  blockId={id}
+                  arrayPath="props.items"
+                  index={idx}
+                  label="刪除此服務項目"
+                  className="absolute right-10 top-3.5 z-10 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                />
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? -1 : idx)}
@@ -295,6 +338,14 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
               </div>
             );
           })}
+          <div className="py-4">
+            <ItemAddButton
+              blockId={id}
+              arrayPath="props.items"
+              newItem={NEW_SERVICE_ITEM}
+              label="新增服務項目"
+            />
+          </div>
         </div>
       </div>
     </section>

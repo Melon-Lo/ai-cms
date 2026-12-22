@@ -17,6 +17,24 @@ export const SafeHrefSchema = z.string().refine(
   { message: '連結格式不安全，僅允許 http:、https:、mailto:、tel: 或頁面錨點 #...' },
 );
 
+/**
+ * 圖片網址白名單驗證：允許 http:/https: 外部圖片或站內上傳路徑 /api/uploads/...
+ */
+export const SafeImageUrlSchema = z.string().refine(
+  (value) => {
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    if (/^\/api\/uploads\/[a-zA-Z0-9_-]+$/.test(trimmed)) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return ['http:', 'https:'].includes(parsed.protocol);
+    } catch {
+      return false;
+    }
+  },
+  { message: '圖片網址格式不安全，僅允許 http:、https: 或站內上傳圖片' },
+);
+
 export const HeroBlockSchema = z.object({
   id: z.string(),
   type: z.literal('hero'),
@@ -27,7 +45,7 @@ export const HeroBlockSchema = z.object({
     subtitle: z.string(),
     ctaText: z.string(),
     ctaHref: SafeHrefSchema.default('#contact'),
-    imageUrl: z.string().url().optional(),
+    imageUrl: SafeImageUrlSchema.optional(),
     imageQuery: z.string().optional(),
   }),
 });
@@ -45,7 +63,7 @@ export const AboutBlockSchema = z.object({
           label: z.string().optional(),
           title: z.string(),
           content: z.string(),
-          imageUrl: z.string().url().optional(),
+          imageUrl: SafeImageUrlSchema.optional(),
         }),
       )
       .default([]),
@@ -64,7 +82,7 @@ export const ServicesBlockSchema = z.object({
         title: z.string(),
         description: z.string(),
         icon: z.string().optional(),
-        imageUrl: z.string().url().optional(),
+        imageUrl: SafeImageUrlSchema.optional(),
       }),
     ),
   }),
@@ -98,7 +116,7 @@ export const PortfolioBlockSchema = z.object({
         title: z.string(),
         category: z.string().optional(),
         summary: z.string().optional(),
-        imageUrl: z.string().url().optional(),
+        imageUrl: SafeImageUrlSchema.optional(),
         imageQuery: z.string().optional(),
       }),
     ),
@@ -116,7 +134,7 @@ export const TestimonialsBlockSchema = z.object({
         quote: z.string().optional(),
         author: z.string(),
         role: z.string().optional(),
-        logoUrl: z.string().url().optional(),
+        logoUrl: SafeImageUrlSchema.optional(),
       }),
     ),
   }),

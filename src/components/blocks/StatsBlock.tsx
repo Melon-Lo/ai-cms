@@ -1,6 +1,12 @@
 import type { StatsBlock as StatsBlockType } from '@/lib/schemas/blocks';
 
-import { EditableText } from './EditableText';
+import { EditableText, ItemAddButton, ItemRemoveButton } from './EditableText';
+
+const NEW_STAT_ITEM = {
+  value: '100+',
+  label: '新數據指標',
+  description: '點擊此處編輯說明。',
+};
 
 type StatsBlockProps = Pick<StatsBlockType, 'id' | 'variant' | 'props'>;
 
@@ -22,7 +28,14 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
           ) : null}
           <div className="grid grid-cols-2 gap-6 text-center @3xl:grid-cols-4 @2xl:gap-8">
             {items.map((item, idx) => (
-              <div key={`${item.label}-${idx}`} className="space-y-1.5">
+              <div key={`${item.label}-${idx}`} className="group/item relative space-y-1.5">
+                <ItemRemoveButton
+                  blockId={id}
+                  arrayPath="props.items"
+                  index={idx}
+                  label="刪除此數據"
+                  className="absolute -right-1 -top-1 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                />
                 <p
                   className="text-2xl @2xl:text-4xl @5xl:text-5xl"
                   style={{
@@ -38,6 +51,15 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
                 </p>
               </div>
             ))}
+          </div>
+          <div className="mt-8 flex justify-center">
+            <ItemAddButton
+              blockId={id}
+              arrayPath="props.items"
+              newItem={NEW_STAT_ITEM}
+              label="新增數據項目"
+              className="border-white/50 bg-white/10 text-white hover:border-white hover:bg-white/20 hover:text-white"
+            />
           </div>
         </div>
       </section>
@@ -68,13 +90,20 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
           {items.map((item, idx) => (
             <div
               key={`${item.label}-${idx}`}
-              className="border p-5 @2xl:p-6"
+              className="group/item relative border p-5 @2xl:p-6"
               style={{
                 backgroundColor: 'var(--cms-bg)',
                 borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
                 borderRadius: 'var(--cms-radius-card)',
               }}
             >
+              <ItemRemoveButton
+                blockId={id}
+                arrayPath="props.items"
+                index={idx}
+                label="刪除此數據"
+                className="absolute right-2 top-2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+              />
               <p
                 className="text-2xl @2xl:text-4xl"
                 style={{
@@ -100,6 +129,13 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
               ) : null}
             </div>
           ))}
+          <ItemAddButton
+            blockId={id}
+            arrayPath="props.items"
+            newItem={NEW_STAT_ITEM}
+            label="新增數據卡片"
+            className="min-h-[120px] w-full"
+          />
         </div>
       </div>
     </section>

@@ -1,13 +1,23 @@
+'use client';
+
 import { Quote } from 'lucide-react';
 
 import type { TestimonialsBlock as TestimonialsBlockType } from '@/lib/schemas/blocks';
 
-import { EditableText } from './EditableText';
+import { EditableImage } from './EditableImage';
+import { EditableText, ItemAddButton, ItemRemoveButton, useInlineEdit } from './EditableText';
+
+const NEW_TESTIMONIAL_ITEM = {
+  quote: '點擊此處編輯客戶推薦內容。',
+  author: '新客戶名稱',
+  role: '職稱／公司名稱',
+};
 
 type TestimonialsBlockProps = Pick<TestimonialsBlockType, 'id' | 'variant' | 'props'>;
 
 export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps) {
   const { heading, items } = props;
+  const { enabled: isEditing } = useInlineEdit();
 
   if (variant === 'quote-cards') {
     return (
@@ -32,13 +42,20 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
             {items.map((item, idx) => (
               <figure
                 key={`${item.author}-${idx}`}
-                className="flex flex-col justify-between border p-5 @2xl:p-7"
+                className="group/item relative flex flex-col justify-between border p-5 @2xl:p-7"
                 style={{
                   backgroundColor: 'var(--cms-bg)',
                   borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
                   borderRadius: 'var(--cms-radius-card)',
                 }}
               >
+                <ItemRemoveButton
+                  blockId={id}
+                  arrayPath="props.items"
+                  index={idx}
+                  label="刪除此推薦卡片"
+                  className="absolute right-2.5 top-2.5 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                />
                 <div>
                   <Quote
                     className="mb-4 h-7 w-7 opacity-80"
@@ -78,6 +95,13 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                 </figcaption>
               </figure>
             ))}
+            <ItemAddButton
+              blockId={id}
+              arrayPath="props.items"
+              newItem={NEW_TESTIMONIAL_ITEM}
+              label="新增見證卡片"
+              className="min-h-[160px] w-full"
+            />
           </div>
         </div>
       </section>
@@ -116,20 +140,23 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                   borderRadius: 'var(--cms-radius-card)',
                 }}
               >
-                {item.logoUrl ? (
-                  <img
+                <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full">
+                  <EditableImage
+                    blockId={id}
+                    path={`props.items.${sourceIdx}.logoUrl`}
                     src={item.logoUrl}
                     alt={item.author}
-                    className="h-7 w-7 rounded-full object-cover"
-                  />
-                ) : (
-                  <span
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white"
-                    style={{ backgroundColor: 'var(--cms-primary)' }}
+                    imgClassName="h-8 w-8 rounded-full object-cover"
+                    hint="上傳 Logo"
                   >
-                    {item.author.slice(0, 1)}
-                  </span>
-                )}
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white"
+                      style={{ backgroundColor: 'var(--cms-primary)' }}
+                    >
+                      {item.author.slice(0, 1)}
+                    </span>
+                  </EditableImage>
+                </div>
                 <div>
                   <p
                     className="whitespace-nowrap text-sm font-semibold"
@@ -156,6 +183,33 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
           })}
         </div>
       </div>
+
+      {isEditing && (
+        <div className="mx-auto mt-6 flex max-w-6xl flex-wrap items-center justify-center gap-2 px-5 @2xl:px-10">
+          {items.map((item, idx) => (
+            <span
+              key={`edit-chip-${item.author}-${idx}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700 shadow-xs"
+            >
+              <span>{item.author}</span>
+              <ItemRemoveButton
+                blockId={id}
+                arrayPath="props.items"
+                index={idx}
+                label={`刪除 ${item.author}`}
+                className="h-4 w-4 border-none"
+              />
+            </span>
+          ))}
+          <ItemAddButton
+            blockId={id}
+            arrayPath="props.items"
+            newItem={NEW_TESTIMONIAL_ITEM}
+            label="新增品牌"
+            className="rounded-full px-3 py-1"
+          />
+        </div>
+      )}
     </section>
   );
 }

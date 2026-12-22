@@ -6,7 +6,12 @@ import { Minus, Plus } from 'lucide-react';
 
 import type { FaqBlock as FaqBlockType } from '@/lib/schemas/blocks';
 
-import { EditableText } from './EditableText';
+import { EditableText, ItemAddButton, ItemRemoveButton } from './EditableText';
+
+const NEW_FAQ_ITEM = {
+  question: '點擊此處編輯新問題',
+  answer: '點擊此處編輯此問題的詳細解答。',
+};
 
 type FaqBlockProps = Pick<FaqBlockType, 'id' | 'variant' | 'props'>;
 
@@ -25,7 +30,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
         return (
           <div
             key={`${item.question}-${idx}`}
-            className="overflow-hidden border transition-colors"
+            className="group/item relative overflow-hidden border transition-colors"
             style={{
               backgroundColor: isOpen ? 'var(--cms-surface)' : 'var(--cms-bg)',
               borderColor: isOpen
@@ -34,6 +39,16 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
               borderRadius: 'var(--cms-radius-card)',
             }}
           >
+            <ItemRemoveButton
+              blockId={id}
+              arrayPath="props.items"
+              index={idx}
+              label="刪除此問題"
+              className="absolute right-12 top-3 z-10 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+              onRemoved={() => {
+                if (openIndex >= idx && openIndex > 0) setOpenIndex(openIndex - 1);
+              }}
+            />
             <button
               type="button"
               onClick={() => setOpenIndex(isOpen ? -1 : idx)}
@@ -74,6 +89,16 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
           </div>
         );
       })}
+      <div className="pt-1">
+        <ItemAddButton
+          blockId={id}
+          arrayPath="props.items"
+          newItem={NEW_FAQ_ITEM}
+          label="新增問題"
+          className="w-full"
+          onAdded={() => setOpenIndex(items.length)}
+        />
+      </div>
     </div>
   );
 

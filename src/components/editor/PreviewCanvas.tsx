@@ -2,21 +2,18 @@
 
 import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  ArrowDown,
-  ArrowUp,
-  Crosshair,
-  GripVertical,
-  MousePointerClick,
-  Pencil,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, MousePointerClick, Pencil, Trash2 } from 'lucide-react';
 
 const DND_REORDER_MIME = 'application/x-ai-cms-reorder-block';
 
 import { BlockRenderer, SiteNavbar } from '@/components/blocks';
-import { EditableText, InlineEditProvider, setValueByPath } from '@/components/blocks/EditableText';
+import {
+  appendItemByPath,
+  EditableText,
+  InlineEditProvider,
+  removeItemByPath,
+  setValueByPath,
+} from '@/components/blocks/EditableText';
 import { BLOCK_LABELS, getVariantLabel } from '@/lib/editor/block-meta';
 import {
   createBlockFromTemplate,
@@ -78,11 +75,6 @@ export function PreviewCanvas() {
   }, [resolved.previewTargetBlockId, previewPatch]);
 
   const isThemePreview = previewPatch?.kind === 'theme';
-  const selectedBlock = useMemo(
-    () =>
-      selectedBlockId ? (resolved.blocks.find((b) => b.id === selectedBlockId) ?? null) : null,
-    [selectedBlockId, resolved.blocks],
-  );
   const activePreset = VIEWPORT_PRESETS.find((p) => p.id === viewport) ?? VIEWPORT_PRESETS[0];
   const isFixedWidth = activePreset.width !== null;
   const isMobileFrame = activePreset.category === 'mobile' && activePreset.framed;
@@ -166,34 +158,31 @@ export function PreviewCanvas() {
         setSelectedBlockId(null);
         setIsEditingNavbar(false);
       }}
+      onDragOver={(e) => {
+        if (!isTemplateDrag(e) && !isReorderDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = isReorderDrag(e) ? 'move' : 'copy';
+        if (isTemplateDrag(e) && dropTargetIndex === null) {
+          setDragKind('template');
+          setDropTargetIndex(resolved.blocks.length);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setDropTargetIndex(null);
+          setIsDraggingOverNav(false);
+        }
+      }}
+      onDrop={(e) => {
+        const targetIdx = dropTargetIndex ?? resolved.blocks.length;
+        if (isReorderDrag(e)) {
+          handleReorderDropAt(e, targetIdx);
+        } else if (isTemplateDrag(e)) {
+          handleTemplateDropAt(e, targetIdx);
+        }
+      }}
       className="relative flex-1 overflow-y-auto bg-zinc-200/80"
     >
-      {/* Floating Selected Block Indicator (top-center below navbar) */}
-      {selectedBlock && !isThemePreview && !previewPatch && (
-        <div className="pointer-events-none sticky top-3 z-40 flex justify-center px-4">
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full border border-blue-200 bg-white/95 px-3.5 py-1.5 text-xs text-blue-800 shadow-md backdrop-blur-sm"
-          >
-            <Crosshair className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-            <span className="truncate font-medium">
-              已選取：{BLOCK_LABELS[selectedBlock.type]}
-              <span className="ml-1 text-[11px] font-normal text-blue-600/80">
-                · {getVariantLabel(selectedBlock.variant)}
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedBlockId(null)}
-              aria-label="取消選取區塊"
-              className="rounded-full p-0.5 text-blue-500 transition-colors hover:bg-blue-100 hover:text-blue-800"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Floating Theme Preview Toolbar */}
       {isThemePreview && (
         <div className="sticky top-4 z-40 flex justify-center px-4">
@@ -488,6 +477,16 @@ export function PreviewCanvas() {
                         setValueByPath(current, fieldPath, nextValue),
                       );
                     }}
+                    onItemAdd={(targetBlockId, arrayPath, newItem) => {
+                      applyBlockUpdate(targetBlockId, (current) =>
+                        appendItemByPath(current, arrayPath, newItem),
+                      );
+                    }}
+                    onItemRemove={(targetBlockId, arrayPath, itemIdx) => {
+                      applyBlockUpdate(targetBlockId, (current) =>
+                        removeItemByPath(current, arrayPath, itemIdx),
+                      );
+                    }}
                   >
                     <BlockRenderer block={block} />
                   </InlineEditProvider>
@@ -498,10 +497,32 @@ export function PreviewCanvas() {
 
           {/* Editable Site Footer */}
           <footer
-            className="border-t px-5 py-6 text-center text-xs @2xl:px-10 @2xl:py-8"
+            onDragOver={(e) => {
+              if (!isTemplateDrag(e) && !isReorderDrag(e)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              e.dataTransfer.dropEffect = isReorderDrag(e) ? 'move' : 'copy';
+              setDragKind(isReorderDrag(e) ? 'reorder' : 'template');
+              setDropTargetIndex(resolved.blocks.length);
+            }}
+            onDrop={(e) => {
+              if (isReorderDrag(e)) {
+                handleReorderDropAt(e, resolved.blocks.length);
+              } else if (isTemplateDrag(e)) {
+                handleTemplateDropAt(e, resolved.blocks.length);
+              }
+            }}
+            className={`border-t px-5 py-6 text-center text-xs transition-colors @2xl:px-10 @2xl:py-8 ${
+              dropTargetIndex === resolved.blocks.length && resolved.blocks.length > 0
+                ? 'border-t-4 border-t-blue-500'
+                : ''
+            }`}
             style={{
               backgroundColor: 'var(--cms-bg)',
-              borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
+              borderColor:
+                dropTargetIndex === resolved.blocks.length && resolved.blocks.length > 0
+                  ? '#3b82f6'
+                  : 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
               color: 'var(--cms-muted)',
             }}
           >

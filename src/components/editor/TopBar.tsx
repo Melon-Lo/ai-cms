@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   ExternalLink,
+  Eye,
   LayoutGrid,
   Loader2,
   LogOut,
@@ -152,6 +153,15 @@ export function TopBar({
     } finally {
       setIsPublishing(false);
     }
+  };
+
+  const handlePreviewSite = () => {
+    try {
+      window.localStorage.setItem(`ai_cms_preview_draft:${siteId}`, JSON.stringify(site));
+    } catch {
+      // 忽略本機儲存空間限制，新分頁會回退讀取資料庫草稿
+    }
+    window.open(`/preview/${encodeURIComponent(siteId)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleLogout = async () => {
@@ -335,8 +345,18 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Right: Save Draft, View Live & Publish */}
+      {/* Right: Preview, Save Draft, View Live & Publish */}
       <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={handlePreviewSite}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-50"
+          title="開新分頁預覽網站"
+        >
+          <Eye className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">預覽網站</span>
+        </button>
+
         {hasPublished && (
           <Link
             href={`/sites/${publicSlug}`}

@@ -6,7 +6,14 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import type { PortfolioBlock as PortfolioBlockType } from '@/lib/schemas/blocks';
 
-import { EditableText } from './EditableText';
+import { EditableImage } from './EditableImage';
+import { EditableText, ItemAddButton, ItemRemoveButton, useInlineEdit } from './EditableText';
+
+const NEW_PORTFOLIO_ITEM = {
+  title: '新作品標題',
+  category: '精選案例',
+  summary: '點擊圖片可上傳作品照片，點擊文字可編輯說明。',
+};
 
 type PortfolioBlockProps = Pick<PortfolioBlockType, 'id' | 'variant' | 'props'>;
 
@@ -14,6 +21,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
   const { heading, subheading, items } = props;
   const subheadingText = subheading ?? `精選 ${items.length} 件代表作品`;
   const [activeIndex, setActiveIndex] = useState(0);
+  const { enabled: isEditing } = useInlineEdit();
 
   if (variant === 'masonry-gallery') {
     return (
@@ -46,21 +54,28 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
               return (
                 <article
                   key={`${item.title}-${idx}`}
-                  className="group break-inside-avoid overflow-hidden border"
+                  className="group/item group relative break-inside-avoid overflow-hidden border"
                   style={{
                     backgroundColor: 'var(--cms-surface)',
                     borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
                     borderRadius: 'var(--cms-radius-card)',
                   }}
                 >
+                  <ItemRemoveButton
+                    blockId={id}
+                    arrayPath="props.items"
+                    index={idx}
+                    label="刪除此作品卡片"
+                    className="absolute right-2.5 top-2.5 z-20 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                  />
                   <div className={`relative w-full overflow-hidden ${aspectClass}`}>
-                    {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : (
+                    <EditableImage
+                      blockId={id}
+                      path={`props.items.${idx}.imageUrl`}
+                      src={item.imageUrl}
+                      alt={item.title}
+                      imgClassName="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                    >
                       <div
                         className="flex h-full w-full items-center justify-center p-6 text-sm"
                         style={{
@@ -71,7 +86,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                       >
                         {item.category ?? item.title}
                       </div>
-                    )}
+                    </EditableImage>
                   </div>
                   <div className="p-5">
                     {item.category ? (
@@ -114,6 +129,14 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
               );
             })}
           </div>
+          <div className="mt-8 flex justify-center">
+            <ItemAddButton
+              blockId={id}
+              arrayPath="props.items"
+              newItem={NEW_PORTFOLIO_ITEM}
+              label="新增作品圖卡"
+            />
+          </div>
         </div>
       </section>
     );
@@ -152,34 +175,53 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
           >
             <EditableText blockId={id} path="props.heading" value={heading} />
           </h2>
-          {total > 1 ? (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="上一件作品"
-                onClick={handlePrev}
-                className="flex h-10 w-10 items-center justify-center border transition-opacity hover:opacity-75"
-                style={{
-                  borderColor: 'color-mix(in srgb, var(--cms-text) 18%, transparent)',
-                  borderRadius: 'var(--cms-radius-btn)',
-                }}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="下一件作品"
-                onClick={handleNext}
-                className="flex h-10 w-10 items-center justify-center border transition-opacity hover:opacity-75"
-                style={{
-                  borderColor: 'color-mix(in srgb, var(--cms-text) 18%, transparent)',
-                  borderRadius: 'var(--cms-radius-btn)',
-                }}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          ) : null}
+          <div className="flex items-center gap-2">
+            <ItemAddButton
+              blockId={id}
+              arrayPath="props.items"
+              newItem={NEW_PORTFOLIO_ITEM}
+              label="新增作品"
+              className="rounded-full px-3 py-1.5"
+              onAdded={() => setActiveIndex(total)}
+            />
+            {current && isEditing && (
+              <ItemRemoveButton
+                blockId={id}
+                arrayPath="props.items"
+                index={safeIndex}
+                label="刪除目前作品"
+                onRemoved={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
+              />
+            )}
+            {total > 1 ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="上一件作品"
+                  onClick={handlePrev}
+                  className="flex h-10 w-10 items-center justify-center border transition-opacity hover:opacity-75"
+                  style={{
+                    borderColor: 'color-mix(in srgb, var(--cms-text) 18%, transparent)',
+                    borderRadius: 'var(--cms-radius-btn)',
+                  }}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="下一件作品"
+                  onClick={handleNext}
+                  className="flex h-10 w-10 items-center justify-center border transition-opacity hover:opacity-75"
+                  style={{
+                    borderColor: 'color-mix(in srgb, var(--cms-text) 18%, transparent)',
+                    borderRadius: 'var(--cms-radius-btn)',
+                  }}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
+            ) : null}
+          </div>
         </div>
 
         {current ? (
@@ -192,13 +234,12 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
             }}
           >
             <div className="relative aspect-[16/10] w-full overflow-hidden @5xl:col-span-7 @5xl:aspect-auto @5xl:min-h-[420px]">
-              {current.imageUrl ? (
-                <img
-                  src={current.imageUrl}
-                  alt={current.title}
-                  className="h-full w-full object-cover object-center"
-                />
-              ) : (
+              <EditableImage
+                blockId={id}
+                path={`props.items.${safeIndex}.imageUrl`}
+                src={current.imageUrl}
+                alt={current.title}
+              >
                 <div
                   className="flex h-full w-full items-center justify-center p-8 text-sm"
                   style={{
@@ -209,7 +250,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                 >
                   {current.category ?? current.title}
                 </div>
-              )}
+              </EditableImage>
             </div>
 
             <div className="flex flex-col justify-between p-5 @2xl:p-8 @5xl:col-span-5 @5xl:p-10">

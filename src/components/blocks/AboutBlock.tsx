@@ -1,6 +1,13 @@
 import type { AboutBlock as AboutBlockType } from '@/lib/schemas/blocks';
 
-import { EditableText } from './EditableText';
+import { EditableImage } from './EditableImage';
+import { EditableText, ItemAddButton, ItemRemoveButton } from './EditableText';
+
+const NEW_ABOUT_ITEM = {
+  label: 'NEW',
+  title: '新里程碑標題',
+  content: '點擊此處編輯詳細說明內容。',
+};
 
 type AboutBlockProps = Pick<AboutBlockType, 'id' | 'variant' | 'props'>;
 
@@ -41,7 +48,14 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
             }}
           >
             {items.map((item, idx) => (
-              <div key={`${item.title}-${idx}`} className="relative">
+              <div key={`${item.title}-${idx}`} className="group/item relative pr-10">
+                <ItemRemoveButton
+                  blockId={id}
+                  arrayPath="props.items"
+                  index={idx}
+                  label="刪除此里程碑"
+                  className="absolute right-0 top-0 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                />
                 <span
                   className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 @2xl:-left-[49px]"
                   style={{
@@ -80,6 +94,14 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                 </p>
               </div>
             ))}
+            <div className="pt-2">
+              <ItemAddButton
+                blockId={id}
+                arrayPath="props.items"
+                newItem={NEW_ABOUT_ITEM}
+                label="新增里程碑"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -119,8 +141,15 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
               return (
                 <div
                   key={`${item.title}-${idx}`}
-                  className="grid grid-cols-1 items-center gap-6 @5xl:grid-cols-2 @5xl:gap-14"
+                  className="group/item relative grid grid-cols-1 items-center gap-6 @5xl:grid-cols-2 @5xl:gap-14"
                 >
+                  <ItemRemoveButton
+                    blockId={id}
+                    arrayPath="props.items"
+                    index={idx}
+                    label="刪除此項目"
+                    className="absolute right-2 top-2 z-20 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                  />
                   <div
                     className={`aspect-[4/3] w-full overflow-hidden border ${
                       reversed ? '@5xl:order-2' : ''
@@ -131,13 +160,12 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                       borderRadius: 'var(--cms-radius-card)',
                     }}
                   >
-                    {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        className="h-full w-full object-cover object-center"
-                      />
-                    ) : (
+                    <EditableImage
+                      blockId={id}
+                      path={`props.items.${idx}.imageUrl`}
+                      src={item.imageUrl}
+                      alt={item.title}
+                    >
                       <div
                         className="flex h-full w-full items-center justify-center p-6 text-sm"
                         style={{
@@ -148,7 +176,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                       >
                         {item.label ?? item.title}
                       </div>
-                    )}
+                    </EditableImage>
                   </div>
 
                   <div className={`space-y-3 @2xl:space-y-4 ${reversed ? '@5xl:order-1' : ''}`}>
@@ -193,6 +221,14 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
               );
             })}
           </div>
+          <div className="flex justify-center pt-2">
+            <ItemAddButton
+              blockId={id}
+              arrayPath="props.items"
+              newItem={NEW_ABOUT_ITEM}
+              label="新增圖文項目"
+            />
+          </div>
         </div>
       </section>
     );
@@ -231,7 +267,14 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
             }}
           >
             {items.map((item, idx) => (
-              <div key={`${item.title}-${idx}`} className="space-y-2">
+              <div key={`${item.title}-${idx}`} className="group/item relative space-y-2 pr-8">
+                <ItemRemoveButton
+                  blockId={id}
+                  arrayPath="props.items"
+                  index={idx}
+                  label="刪除此項目"
+                  className="absolute right-0 top-0 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+                />
                 {item.label ? (
                   <p
                     className="text-xs font-semibold tracking-wider uppercase"
@@ -259,6 +302,14 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
             ))}
           </div>
         ) : null}
+        <div className="mt-8">
+          <ItemAddButton
+            blockId={id}
+            arrayPath="props.items"
+            newItem={NEW_ABOUT_ITEM}
+            label="新增重點項目"
+          />
+        </div>
       </div>
     </section>
   );

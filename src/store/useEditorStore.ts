@@ -263,7 +263,7 @@ export const useEditorStore = create<EditorState>()(
     hoveredCandidateIndex: null,
     selectedBlockId: null,
     viewport: 'full',
-    chatDockMode: 'left',
+    chatDockMode: 'right',
     chatWidth: 380,
     chatDockOrder: 1,
     libraryDockMode: 'left',

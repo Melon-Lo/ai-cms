@@ -12,11 +12,13 @@ import {
   useState,
 } from 'react';
 
-import { ExternalLink, Link2, Mail, Phone, X } from 'lucide-react';
+import { ExternalLink, Link2, Mail, Minus, Phone, Plus, X } from 'lucide-react';
 
 export interface InlineEditContextValue {
   enabled: boolean;
   onTextCommit?: (blockId: string, fieldPath: string, value: string) => void;
+  onItemAdd?: (blockId: string, arrayPath: string, newItem: unknown) => void;
+  onItemRemove?: (blockId: string, arrayPath: string, index: number) => void;
 }
 
 const InlineEditContext = createContext<InlineEditContextValue>({
@@ -26,14 +28,18 @@ const InlineEditContext = createContext<InlineEditContextValue>({
 export function InlineEditProvider({
   enabled,
   onTextCommit,
+  onItemAdd,
+  onItemRemove,
   children,
 }: {
   enabled: boolean;
   onTextCommit?: (blockId: string, fieldPath: string, value: string) => void;
+  onItemAdd?: (blockId: string, arrayPath: string, newItem: unknown) => void;
+  onItemRemove?: (blockId: string, arrayPath: string, index: number) => void;
   children: React.ReactNode;
 }) {
   return (
-    <InlineEditContext.Provider value={{ enabled, onTextCommit }}>
+    <InlineEditContext.Provider value={{ enabled, onTextCommit, onItemAdd, onItemRemove }}>
       {children}
     </InlineEditContext.Provider>
   );
@@ -72,6 +78,134 @@ export function setValueByPath<T>(target: T, path: string, value: string): T {
   };
 
   return apply(target, 0) as T;
+}
+
+/**
+ * 依據點號路徑（例如 `props.items`）不可變地新增一筆項目至陣列尾端。
+ */
+export function appendItemByPath<T>(target: T, arrayPath: string, newItem: unknown): T {
+  const keys = arrayPath.split('.');
+  const apply = (node: unknown, depth: number): unknown => {
+    if (depth === keys.length) {
+      return Array.isArray(node) ? [...node, newItem] : [newItem];
+    }
+    const key = keys[depth];
+    if (node && typeof node === 'object' && !Array.isArray(node)) {
+      const record = node as Record<string, unknown>;
+      return {
+        ...record,
+        [key]: apply(record[key], depth + 1),
+      };
+    }
+    return node;
+  };
+  return apply(target, 0) as T;
+}
+
+/**
+ * 依據點號路徑（例如 `props.items`）與索引值不可變地移除陣列項目。
+ */
+export function removeItemByPath<T>(target: T, arrayPath: string, index: number): T {
+  const keys = arrayPath.split('.');
+  const apply = (node: unknown, depth: number): unknown => {
+    if (depth === keys.length) {
+      if (!Array.isArray(node)) return node;
+      return node.filter((_, idx) => idx !== index);
+    }
+    const key = keys[depth];
+    if (node && typeof node === 'object' && !Array.isArray(node)) {
+      const record = node as Record<string, unknown>;
+      return {
+        ...record,
+        [key]: apply(record[key], depth + 1),
+      };
+    }
+    return node;
+  };
+  return apply(target, 0) as T;
+}
+
+export interface ItemRemoveButtonProps {
+  blockId: string;
+  arrayPath: string;
+  index: number;
+  label?: string;
+  className?: string;
+  onRemoved?: () => void;
+}
+
+/**
+ * 僅於編輯模式顯示的項目刪除（-）按鈕。
+ */
+export function ItemRemoveButton({
+  blockId,
+  arrayPath,
+  index,
+  label = '刪除此項目',
+  className = '',
+  onRemoved,
+}: ItemRemoveButtonProps) {
+  const { enabled, onItemRemove } = useContext(InlineEditContext);
+  if (!enabled) return null;
+
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onItemRemove?.(blockId, arrayPath, index);
+        onRemoved?.();
+      }}
+      className={`inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/80 bg-rose-600 text-white shadow-md transition-all hover:scale-105 hover:bg-rose-700 active:scale-95 ${className}`}
+    >
+      <Minus className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+export interface ItemAddButtonProps {
+  blockId: string;
+  arrayPath: string;
+  newItem: unknown;
+  label?: string;
+  className?: string;
+  onAdded?: () => void;
+}
+
+/**
+ * 僅於編輯模式顯示的新增項目（+）按鈕。
+ */
+export function ItemAddButton({
+  blockId,
+  arrayPath,
+  newItem,
+  label = '新增項目',
+  className = '',
+  onAdded,
+}: ItemAddButtonProps) {
+  const { enabled, onItemAdd } = useContext(InlineEditContext);
+  if (!enabled) return null;
+
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onItemAdd?.(blockId, arrayPath, newItem);
+        onAdded?.();
+      }}
+      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-blue-400/70 bg-blue-500/5 px-4 py-2.5 text-xs font-semibold text-blue-600 transition-colors hover:border-blue-500 hover:bg-blue-500/10 hover:text-blue-700 ${className}`}
+    >
+      <Plus className="h-4 w-4" />
+      <span>{label}</span>
+    </button>
+  );
 }
 
 export interface EditableTextProps {
