@@ -1,0 +1,171 @@
+import { type Site, SiteSchema } from '@/lib/schemas';
+
+import { getPgPool } from './pool';
+
+export interface SiteRecord {
+  id: string;
+  slug: string;
+  ownerId: string;
+  draft: Site;
+  published: Site | null;
+  updatedAt: string;
+}
+
+interface SiteRow {
+  id: string;
+  slug: string;
+  owner_id: string;
+  draft_json: unknown;
+  published_json: unknown | null;
+  updated_at: Date | string;
+}
+
+const DEFAULT_OWNER_ID = 'demo-owner';
+
+let tableInitialized = false;
+
+function mapRow(row: SiteRow): SiteRecord {
+  const draft = SiteSchema.parse(row.draft_json);
+  const published = row.published_json ? SiteSchema.parse(row.published_json) : null;
+  const updatedAt =
+    row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at);
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    ownerId: row.owner_id,
+    draft,
+    published,
+    updatedAt,
+  };
+}
+
+/**
+ * 將任意字串轉為安全的 URL slug。
+ */
+export function normalizeSlug(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || 'demo-site';
+}
+
+/**
+ * 冪等建立 sites 資料表（首次查詢時執行一次）。
+ */
+export async function ensureSitesTable(): Promise<void> {
+  if (tableInitialized) return;
+  const pool = getPgPool();
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS sites (
+      id TEXT PRIMARY KEY,
+      slug TEXT NOT NULL UNIQUE,
+      owner_id TEXT NOT NULL DEFAULT 'demo-owner',
+      draft_json JSONB NOT NULL,
+      published_json JSONB,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_sites_slug ON sites (slug);`);
+  tableInitialized = true;
+}
+
+export async function getSiteById(id: string): Promise<SiteRecord | null> {
+  await ensureSitesTable();
+  const pool = getPgPool();
+  const res = await pool.query<SiteRow>(
+    `SELECT id, slug, owner_id, draft_json, published_json, updated_at
+     FROM sites
+     WHERE id = $1
+     LIMIT 1`,
+    [id],
+  );
+  if (res.rows.length === 0) return null;
+  return mapRow(res.rows[0]);
+}
+
+export async function getPublishedSiteBySlug(slug: string): Promise<SiteRecord | null> {
+  await ensureSitesTable();
+  const pool = getPgPool();
+  const res = await pool.query<SiteRow>(
+    `SELECT id, slug, owner_id, draft_json, published_json, updated_at
+     FROM sites
+     WHERE slug = $1 AND published_json IS NOT NULL
+     LIMIT 1`,
+    [slug],
+  );
+  if (res.rows.length === 0) return null;
+  return mapRow(res.rows[0]);
+}
+
+export async function upsertSiteDraft(params: {
+  id: string;
+  slug?: string;
+  ownerId?: string;
+  draft: Site;
+}): Promise<SiteRecord> {
+  await ensureSitesTable();
+  const validatedDraft = SiteSchema.parse(params.draft);
+  const safeSlug = normalizeSlug(params.slug ?? params.id);
+  const ownerId = params.ownerId ?? DEFAULT_OWNER_ID;
+  const pool = getPgPool();
+
+  const res = await pool.query<SiteRow>(
+    `INSERT INTO sites (id, slug, owner_id, draft_json, updated_at)
+     VALUES ($1, $2, $3, $4::jsonb, NOW())
+     ON CONFLICT (id) DO UPDATE
+       SET slug = EXCLUDED.slug,
+           draft_json = EXCLUDED.draft_json,
+           updated_at = NOW()
+     RETURNING id, slug, owner_id, draft_json, published_json, updated_at`,
+    [params.id, safeSlug, ownerId, JSON.stringify(validatedDraft)],
+  );
+
+  return mapRow(res.rows[0]);
+}
+
+export async function publishSite(params: {
+  id: string;
+  slug?: string;
+  ownerId?: string;
+  draft?: Site;
+}): Promise<SiteRecord> {
+  await ensureSitesTable();
+  const pool = getPgPool();
+
+  if (params.draft) {
+    const validatedDraft = SiteSchema.parse(params.draft);
+    const safeSlug = normalizeSlug(params.slug ?? params.id);
+    const ownerId = params.ownerId ?? DEFAULT_OWNER_ID;
+    const res = await pool.query<SiteRow>(
+      `INSERT INTO sites (id, slug, owner_id, draft_json, published_json, updated_at)
+       VALUES ($1, $2, $3, $4::jsonb, $4::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE
+         SET slug = EXCLUDED.slug,
+             draft_json = EXCLUDED.draft_json,
+             published_json = EXCLUDED.published_json,
+             updated_at = NOW()
+       RETURNING id, slug, owner_id, draft_json, published_json, updated_at`,
+      [params.id, safeSlug, ownerId, JSON.stringify(validatedDraft)],
+    );
+    return mapRow(res.rows[0]);
+  }
+
+  const existing = await getSiteById(params.id);
+  if (!existing) {
+    throw new Error('找不到指定的網站草稿，請先儲存草稿後再發布。');
+  }
+
+  const validatedDraft = SiteSchema.parse(existing.draft);
+  const res = await pool.query<SiteRow>(
+    `UPDATE sites
+     SET published_json = $2::jsonb,
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING id, slug, owner_id, draft_json, published_json, updated_at`,
+    [params.id, JSON.stringify(validatedDraft)],
+  );
+  return mapRow(res.rows[0]);
+}

@@ -1,14 +1,31 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 
-import { ArrowLeft, Monitor, Redo2, Rocket, Smartphone, Undo2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  ExternalLink,
+  Loader2,
+  Monitor,
+  Redo2,
+  Rocket,
+  Save,
+  Smartphone,
+  Undo2,
+} from 'lucide-react';
 
 import { useEditorStore } from '@/store/useEditorStore';
 
-export function TopBar() {
+export interface TopBarProps {
+  initialSlug?: string;
+  initialPublished?: boolean;
+}
+
+export function TopBar({ initialSlug, initialPublished = false }: TopBarProps) {
   const siteId = useEditorStore((s) => s.siteId);
-  const brandName = useEditorStore((s) => s.site.theme.brandName);
+  const site = useEditorStore((s) => s.site);
   const viewport = useEditorStore((s) => s.viewport);
   const hasPreview = useEditorStore((s) => s.previewPatch !== null);
   const pastCount = useEditorStore((s) => s.past.length);
@@ -17,8 +34,84 @@ export function TopBar() {
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
 
+  const [isSaving, setIsSaving] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [savedSlug, setSavedSlug] = useState<string | null>(initialSlug ?? null);
+  const [hasPublished, setHasPublished] = useState(initialPublished);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusTone, setStatusTone] = useState<'ok' | 'error'>('ok');
+
+  const publicSlug = savedSlug ?? initialSlug ?? siteId;
+
+  const showStatus = (message: string, tone: 'ok' | 'error' = 'ok') => {
+    setStatusMessage(message);
+    setStatusTone(tone);
+  };
+
+  const handleSaveDraft = async () => {
+    if (isSaving || isPublishing) return;
+    setIsSaving(true);
+    try {
+      const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: publicSlug,
+          draft: site,
+        }),
+      });
+      const data = (await res.json()) as {
+        slug?: string;
+        hasPublished?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        showStatus(data.error ?? '儲存失敗', 'error');
+        return;
+      }
+      if (data.slug) setSavedSlug(data.slug);
+      if (data.hasPublished !== undefined) setHasPublished(data.hasPublished);
+      showStatus('草稿已儲存至 Supabase');
+    } catch {
+      showStatus('儲存草稿連線失敗', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (isPublishing || isSaving) return;
+    setIsPublishing(true);
+    try {
+      const res = await fetch(`/api/sites/${encodeURIComponent(siteId)}/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: publicSlug,
+          draft: site,
+        }),
+      });
+      const data = (await res.json()) as {
+        slug?: string;
+        publicUrl?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        showStatus(data.error ?? '發布失敗', 'error');
+        return;
+      }
+      if (data.slug) setSavedSlug(data.slug);
+      setHasPublished(true);
+      showStatus(`已發布至 ${data.publicUrl ?? `/sites/${publicSlug}`}`);
+    } catch {
+      showStatus('發布網站連線失敗', 'error');
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   return (
-    <header className="z-40 flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4">
+    <header className="z-40 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white px-4">
       {/* Left: Back & Site Identity */}
       <div className="flex min-w-0 items-center gap-3">
         <Link
@@ -31,16 +124,26 @@ export function TopBar() {
         </Link>
         <div className="min-w-0 leading-tight">
           <div className="flex items-center gap-2">
-            <h1 className="truncate text-sm font-semibold text-zinc-900">{brandName}</h1>
+            <h1 className="truncate text-sm font-semibold text-zinc-900">{site.theme.brandName}</h1>
             <span className="hidden rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline">
               {siteId}
             </span>
           </div>
-          <p className="text-[11px] text-zinc-500">
+          <p className="truncate text-[11px] text-zinc-500">
             {hasPreview ? (
               <span className="font-medium text-amber-600">預覽暫存態中 · 尚未寫入草稿</span>
+            ) : statusMessage ? (
+              <span
+                className={
+                  statusTone === 'error'
+                    ? 'font-medium text-rose-600'
+                    : 'font-medium text-emerald-600'
+                }
+              >
+                {statusMessage}
+              </span>
             ) : (
-              <span>Phase 2 雙欄編輯器 · 已存草稿版本 {pastCount}</span>
+              <span>已紀錄變更 {pastCount} 次</span>
             )}
           </p>
         </div>
@@ -113,16 +216,49 @@ export function TopBar() {
         </div>
       </div>
 
-      {/* Right: Publish placeholder (Phase 4) */}
-      <div className="flex items-center gap-2">
+      {/* Right: Save Draft, View Live & Publish */}
+      <div className="flex items-center gap-1.5">
+        {hasPublished && (
+          <Link
+            href={`/sites/${publicSlug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 xl:inline-flex"
+            title="開啟公開發布網站"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span>查看網站</span>
+          </Link>
+        )}
+
         <button
           type="button"
-          disabled
-          title="公開發布功能將於 Phase 4 接入資料庫後啟用"
-          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-zinc-900/50 px-3 py-1.5 text-xs font-semibold text-white"
+          onClick={() => void handleSaveDraft()}
+          disabled={isSaving || isPublishing}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Rocket className="h-3.5 w-3.5" />
-          <span>發布網站</span>
+          {isSaving ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : statusTone === 'ok' && statusMessage === '草稿已儲存至 Supabase' ? (
+            <Check className="h-3.5 w-3.5 text-emerald-600" />
+          ) : (
+            <Save className="h-3.5 w-3.5" />
+          )}
+          <span className="hidden sm:inline">{isSaving ? '儲存中...' : '儲存草稿'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void handlePublish()}
+          disabled={isPublishing || isSaving}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isPublishing ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Rocket className="h-3.5 w-3.5" />
+          )}
+          <span>{isPublishing ? '發布中...' : '發布網站'}</span>
         </button>
       </div>
     </header>

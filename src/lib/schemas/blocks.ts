@@ -1,5 +1,22 @@
 import { z } from 'zod';
 
+/**
+ * 連結 protocol 白名單驗證：僅允許 http:, https:, mailto:, tel: 與頁面錨點 #...
+ */
+export const SafeHrefSchema = z.string().refine(
+  (value) => {
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.startsWith('#')) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return ['http:', 'https:', 'mailto:', 'tel:'].includes(parsed.protocol);
+    } catch {
+      return false;
+    }
+  },
+  { message: '連結格式不安全，僅允許 http:、https:、mailto:、tel: 或頁面錨點 #...' },
+);
+
 export const HeroBlockSchema = z.object({
   id: z.string(),
   type: z.literal('hero'),
@@ -9,7 +26,7 @@ export const HeroBlockSchema = z.object({
     title: z.string(),
     subtitle: z.string(),
     ctaText: z.string(),
-    ctaHref: z.string().default('#contact'),
+    ctaHref: SafeHrefSchema.default('#contact'),
     imageUrl: z.string().url().optional(),
     imageQuery: z.string().optional(),
   }),

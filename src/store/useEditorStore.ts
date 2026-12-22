@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 
 import { SAMPLE_SITE } from '@/lib/mock/sample-site';
-import type { Block, Site, Theme } from '@/lib/schemas';
+import { type Block, MAX_BLOCKS_PER_PAGE, type Site, type Theme } from '@/lib/schemas';
 
 export type ViewportMode = 'desktop' | 'mobile';
 
@@ -292,6 +292,10 @@ export const useEditorStore = create<EditorState>()(
             } else {
               page.blocks.push(chosen);
             }
+          } else if (page.blocks.length >= MAX_BLOCKS_PER_PAGE) {
+            state.previewPatch = null;
+            state.hoveredCandidateIndex = null;
+            return;
           } else if (patch.insertAfterBlockId) {
             const insertIdx = page.blocks.findIndex((b) => b.id === patch.insertAfterBlockId);
             if (insertIdx >= 0) {
