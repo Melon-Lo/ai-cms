@@ -1205,39 +1205,49 @@ export function ChatPanel({
 
               <div className="flex items-center justify-between gap-2">
                 {quota ? (
-                  <div
-                    className="flex min-w-0 items-center gap-2 text-[11px]"
-                    title={`今日已用 ${quota.tokensUsed.toLocaleString()} / ${quota.tokensLimit.toLocaleString()} tokens（剩餘 ${quota.tokensRemaining.toLocaleString()} tokens）`}
-                  >
-                    <div className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-zinc-200">
+                  (() => {
+                    const tokRatio =
+                      quota.tokensLimit > 0 ? quota.tokensRemaining / quota.tokensLimit : 0;
+                    const isExhausted = quota.tokensRemaining <= 0;
+                    const isLow = !isExhausted && tokRatio <= 0.2;
+                    const barColor = isExhausted
+                      ? 'bg-rose-500'
+                      : isLow
+                        ? 'bg-amber-500'
+                        : 'bg-emerald-500';
+                    const textColor = isExhausted
+                      ? 'text-rose-600'
+                      : isLow
+                        ? 'text-amber-600'
+                        : 'text-zinc-600';
+
+                    return (
                       <div
-                        className={`h-full rounded-full transition-all ${
-                          quota.requestsRemaining === 0
-                            ? 'bg-rose-500'
-                            : quota.requestsRemaining / quota.requestsLimit <= 0.2
-                              ? 'bg-amber-500'
-                              : 'bg-emerald-500'
-                        }`}
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            Math.round((quota.requestsRemaining / quota.requestsLimit) * 100),
-                          )}%`,
-                        }}
-                      />
-                    </div>
-                    <span
-                      className={`truncate font-medium ${
-                        quota.requestsRemaining === 0
-                          ? 'text-rose-600'
-                          : quota.requestsRemaining / quota.requestsLimit <= 0.2
-                            ? 'text-amber-600'
-                            : 'text-zinc-500'
-                      }`}
-                    >
-                      剩餘 {quota.requestsRemaining}/{quota.requestsLimit} 次
-                    </span>
-                  </div>
+                        className="flex min-w-0 flex-col gap-0.5 text-[10px] leading-tight"
+                        title={`今日已用 ${quota.tokensUsed.toLocaleString()} / ${quota.tokensLimit.toLocaleString()} tokens（輸入 ${quota.inputTokens.toLocaleString()}、輸出 ${quota.outputTokens.toLocaleString()}）`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <div className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-zinc-200">
+                            <div
+                              className={`h-full rounded-full transition-all ${barColor}`}
+                              style={{
+                                width: `${Math.min(100, Math.max(0, Math.round(tokRatio * 100)))}%`,
+                              }}
+                            />
+                          </div>
+                          <span className={`truncate font-semibold ${textColor}`}>
+                            {isExhausted
+                              ? 'Token 已用完'
+                              : `剩餘 ${quota.tokensRemaining.toLocaleString()} tokens`}
+                          </span>
+                        </div>
+                        <span className="truncate text-zinc-400">
+                          {quota.tokensUsed.toLocaleString()} / {quota.tokensLimit.toLocaleString()}{' '}
+                          tokens
+                        </span>
+                      </div>
+                    );
+                  })()
                 ) : (
                   <div />
                 )}
@@ -1266,9 +1276,7 @@ export function ChatPanel({
                   <button
                     type="submit"
                     disabled={
-                      !input.trim() ||
-                      isLoading ||
-                      Boolean(quota && (quota.requestsRemaining <= 0 || quota.tokensRemaining <= 0))
+                      !input.trim() || isLoading || Boolean(quota && quota.tokensRemaining <= 0)
                     }
                     aria-label="送出訊息"
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zinc-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"

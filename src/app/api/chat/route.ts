@@ -238,10 +238,10 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  if (currentQuota && (currentQuota.requestsRemaining <= 0 || currentQuota.tokensRemaining <= 0)) {
+  if (currentQuota && currentQuota.tokensRemaining <= 0) {
     return NextResponse.json(
       {
-        error: '今日 AI 使用額度已用完，將於明日（台灣時間 00:00）重置。',
+        error: '今日 AI Token 額度已用完，將於明日（台灣時間 00:00）重置。',
         quota: currentQuota,
       },
       { status: 429 },
