@@ -16,13 +16,13 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
     return (
       <section
         id={id}
-        className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
       >
         <div className="mx-auto w-full max-w-6xl">
-          <div className="mb-12 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mb-10 flex flex-col gap-2 @2xl:mb-12 @2xl:flex-row @2xl:items-end @2xl:justify-between">
             <h2
-              className="text-3xl leading-tight sm:text-4xl"
+              className="text-2xl leading-tight @2xl:text-4xl"
               style={{
                 fontFamily: 'var(--cms-font-heading)',
                 fontWeight: 'var(--cms-heading-weight)',
@@ -36,7 +36,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
             </p>
           </div>
 
-          <div className="columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3">
+          <div className="columns-1 gap-5 space-y-5 @2xl:columns-2 @2xl:gap-6 @2xl:space-y-6 @5xl:columns-3">
             {items.map((item, idx) => {
               const aspectClass =
                 idx % 3 === 0 ? 'aspect-[4/5]' : idx % 3 === 1 ? 'aspect-[4/3]' : 'aspect-square';
@@ -121,13 +121,13 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
   return (
     <section
       id={id}
-      className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-10 flex items-center justify-between gap-4">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 @2xl:mb-10">
           <h2
-            className="text-3xl leading-tight sm:text-4xl"
+            className="text-2xl leading-tight @2xl:text-4xl"
             style={{
               fontFamily: 'var(--cms-font-heading)',
               fontWeight: 'var(--cms-heading-weight)',
@@ -168,14 +168,14 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
 
         {current ? (
           <div
-            className="grid grid-cols-1 overflow-hidden border lg:grid-cols-12"
+            className="grid grid-cols-1 overflow-hidden border @5xl:grid-cols-12"
             style={{
               backgroundColor: 'var(--cms-bg)',
               borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
               borderRadius: 'var(--cms-radius-card)',
             }}
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden lg:col-span-7 lg:aspect-auto lg:min-h-[420px]">
+            <div className="relative aspect-[16/10] w-full overflow-hidden @5xl:col-span-7 @5xl:aspect-auto @5xl:min-h-[420px]">
               {current.imageUrl ? (
                 <img
                   src={current.imageUrl}
@@ -196,8 +196,8 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
               )}
             </div>
 
-            <div className="flex flex-col justify-between p-8 lg:col-span-5 lg:p-10">
-              <div className="space-y-4">
+            <div className="flex flex-col justify-between p-5 @2xl:p-8 @5xl:col-span-5 @5xl:p-10">
+              <div className="space-y-3 @2xl:space-y-4">
                 <p
                   className="text-xs font-bold tracking-[0.2em] uppercase"
                   style={{ color: 'var(--cms-accent)' }}
@@ -206,7 +206,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                   {String(total).padStart(2, '0')}
                 </p>
                 <h3
-                  className="text-2xl leading-snug sm:text-3xl"
+                  className="text-xl leading-snug @2xl:text-3xl"
                   style={{
                     fontFamily: 'var(--cms-font-heading)',
                     fontWeight: 'var(--cms-heading-weight)',
@@ -216,7 +216,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                 </h3>
                 {current.summary ? (
                   <p
-                    className="text-sm leading-relaxed sm:text-base"
+                    className="text-sm leading-relaxed @2xl:text-base"
                     style={{ color: 'var(--cms-muted)' }}
                   >
                     {current.summary}

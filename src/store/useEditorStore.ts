@@ -2,9 +2,65 @@ import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 
 import { SAMPLE_SITE } from '@/lib/mock/sample-site';
-import { type Block, MAX_BLOCKS_PER_PAGE, type Site, type Theme } from '@/lib/schemas';
+import { type Block, MAX_BLOCKS_PER_PAGE, type Navbar, type Site, type Theme } from '@/lib/schemas';
 
-export type ViewportMode = 'desktop' | 'mobile';
+export type ViewportMode =
+  | 'full'
+  | 'desktop-1440'
+  | 'laptop-1280'
+  | 'tablet-1024'
+  | 'tablet-768'
+  | 'mobile-430'
+  | 'mobile-390';
+
+export interface ViewportPreset {
+  id: ViewportMode;
+  label: string;
+  shortLabel: string;
+  width: number | null;
+  category: 'desktop' | 'tablet' | 'mobile';
+  framed?: boolean;
+}
+
+export const VIEWPORT_PRESETS: readonly ViewportPreset[] = [
+  { id: 'full', label: '自動滿版', shortLabel: '滿版', width: null, category: 'desktop' },
+  {
+    id: 'desktop-1440',
+    label: '桌機寬螢幕',
+    shortLabel: '1440px',
+    width: 1440,
+    category: 'desktop',
+  },
+  { id: 'laptop-1280', label: '筆電螢幕', shortLabel: '1280px', width: 1280, category: 'desktop' },
+  { id: 'tablet-1024', label: '平板橫向', shortLabel: '1024px', width: 1024, category: 'tablet' },
+  {
+    id: 'tablet-768',
+    label: '平板直向',
+    shortLabel: '768px',
+    width: 768,
+    category: 'tablet',
+    framed: true,
+  },
+  {
+    id: 'mobile-430',
+    label: '大手機',
+    shortLabel: '430px',
+    width: 430,
+    category: 'mobile',
+    framed: true,
+  },
+  {
+    id: 'mobile-390',
+    label: '標準手機',
+    shortLabel: '390px',
+    width: 390,
+    category: 'mobile',
+    framed: true,
+  },
+];
+
+export type PanelDockMode = 'left' | 'right' | 'floating';
+export type ChatDockMode = PanelDockMode;
 
 export interface BlockPreviewPatch {
   kind: 'block';
@@ -152,11 +208,26 @@ interface EditorState {
   hoveredCandidateIndex: number | null;
   selectedBlockId: string | null;
   viewport: ViewportMode;
+  chatDockMode: ChatDockMode;
+  chatWidth: number;
+  chatDockOrder: number;
+  libraryDockMode: PanelDockMode;
+  libraryWidth: number;
+  libraryDockOrder: number;
+  leftSplitRatio: number;
+  rightSplitRatio: number;
   past: Site[];
   future: Site[];
 
   initSite: (siteId: string, site: Site) => void;
   setViewport: (viewport: ViewportMode) => void;
+  setChatDockMode: (mode: ChatDockMode) => void;
+  setChatWidth: (width: number) => void;
+  setChatDockOrder: (order: number) => void;
+  setLibraryDockMode: (mode: PanelDockMode) => void;
+  setLibraryWidth: (width: number) => void;
+  setLibraryDockOrder: (order: number) => void;
+  setColumnSplitRatio: (side: 'left' | 'right', ratio: number) => void;
   setSelectedBlockId: (blockId: string | null) => void;
   setPreviewPatch: (patch: PreviewPatch | null) => void;
   setHoveredCandidateIndex: (index: number | null) => void;
@@ -166,6 +237,8 @@ interface EditorState {
   cancelPreviewPatch: () => void;
   applyBlockUpdate: (blockId: string, updater: (block: Block) => Block) => void;
   updateTheme: (themePatch: Partial<Theme>) => void;
+  updateNavbar: (navbar: Navbar) => void;
+  insertBlockAt: (block: Block, index?: number) => void;
   reorderBlocks: (pageSlug: string, orderedBlockIds: string[]) => void;
   deleteBlock: (blockId: string) => void;
   undo: () => void;
@@ -188,7 +261,15 @@ export const useEditorStore = create<EditorState>()(
     previewPatch: null,
     hoveredCandidateIndex: null,
     selectedBlockId: null,
-    viewport: 'desktop',
+    viewport: 'full',
+    chatDockMode: 'left',
+    chatWidth: 380,
+    chatDockOrder: 1,
+    libraryDockMode: 'left',
+    libraryWidth: 300,
+    libraryDockOrder: 0,
+    leftSplitRatio: 0.45,
+    rightSplitRatio: 0.45,
     past: [],
     future: [],
 
@@ -207,6 +288,46 @@ export const useEditorStore = create<EditorState>()(
     setViewport: (viewport) =>
       set((state) => {
         state.viewport = viewport;
+      }),
+
+    setChatDockMode: (mode) =>
+      set((state) => {
+        state.chatDockMode = mode;
+      }),
+
+    setChatWidth: (width) =>
+      set((state) => {
+        state.chatWidth = Math.min(Math.max(Math.round(width), 320), 680);
+      }),
+
+    setChatDockOrder: (order) =>
+      set((state) => {
+        state.chatDockOrder = order;
+      }),
+
+    setLibraryDockMode: (mode) =>
+      set((state) => {
+        state.libraryDockMode = mode;
+      }),
+
+    setLibraryWidth: (width) =>
+      set((state) => {
+        state.libraryWidth = Math.min(Math.max(Math.round(width), 260), 520);
+      }),
+
+    setLibraryDockOrder: (order) =>
+      set((state) => {
+        state.libraryDockOrder = order;
+      }),
+
+    setColumnSplitRatio: (side, ratio) =>
+      set((state) => {
+        const clamped = Math.min(Math.max(ratio, 0.22), 0.78);
+        if (side === 'left') {
+          state.leftSplitRatio = clamped;
+        } else {
+          state.rightSplitRatio = clamped;
+        }
       }),
 
     setSelectedBlockId: (blockId) =>
@@ -342,6 +463,30 @@ export const useEditorStore = create<EditorState>()(
             ...(themePatch.palette ?? {}),
           },
         };
+      }),
+
+    updateNavbar: (navbar) =>
+      set((state) => {
+        pushHistory(state);
+        state.site.navbar = cloneJson(navbar);
+      }),
+
+    insertBlockAt: (block, index) =>
+      set((state) => {
+        const page =
+          state.site.pages.find((p) => p.slug === state.activePageSlug) ?? state.site.pages[0];
+        if (!page || page.blocks.length >= MAX_BLOCKS_PER_PAGE) return;
+
+        pushHistory(state);
+        const cloned = cloneJson(block);
+        if (index === undefined || index < 0 || index >= page.blocks.length) {
+          page.blocks.push(cloned);
+        } else {
+          page.blocks.splice(index, 0, cloned);
+        }
+        state.selectedBlockId = cloned.id;
+        state.previewPatch = null;
+        state.hoveredCandidateIndex = null;
       }),
 
     reorderBlocks: (pageSlug, orderedBlockIds) =>

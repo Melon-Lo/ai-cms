@@ -1,14 +1,21 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react';
 
-import { ArrowDown, ArrowUp, MousePointerClick, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, MousePointerClick, Pencil, Trash2 } from 'lucide-react';
 
-import { BlockRenderer } from '@/components/blocks';
+import { BlockRenderer, SiteNavbar } from '@/components/blocks';
 import { BLOCK_LABELS, getVariantLabel } from '@/lib/editor/block-meta';
+import {
+  createBlockFromTemplate,
+  DND_TEMPLATE_MIME,
+  type LibraryTemplateItem,
+} from '@/lib/editor/block-templates';
+import { resolveNavbar } from '@/lib/schemas/site';
 import { themeToCssVars } from '@/lib/utils/theme-vars';
-import { resolvePreviewState, useEditorStore } from '@/store/useEditorStore';
+import { resolvePreviewState, useEditorStore, VIEWPORT_PRESETS } from '@/store/useEditorStore';
 
+import { NavbarEditorPopover } from './NavbarEditorPopover';
 import { PreviewToolbar } from './PreviewToolbar';
 
 export function PreviewCanvas() {
@@ -23,14 +30,28 @@ export function PreviewCanvas() {
   const commitPreviewPatch = useEditorStore((s) => s.commitPreviewPatch);
   const cyclePreviewCandidate = useEditorStore((s) => s.cyclePreviewCandidate);
   const cancelPreviewPatch = useEditorStore((s) => s.cancelPreviewPatch);
+  const insertBlockAt = useEditorStore((s) => s.insertBlockAt);
   const reorderBlocks = useEditorStore((s) => s.reorderBlocks);
   const deleteBlock = useEditorStore((s) => s.deleteBlock);
+  const updateNavbar = useEditorStore((s) => s.updateNavbar);
+
+  const [isEditingNavbar, setIsEditingNavbar] = useState(false);
+  const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
+  const [isDraggingOverNav, setIsDraggingOverNav] = useState(false);
 
   const previewNodeRef = useRef<HTMLDivElement | null>(null);
 
   const resolved = useMemo(
     () => resolvePreviewState(site, activePageSlug, previewPatch, hoveredCandidateIndex),
     [site, activePageSlug, previewPatch, hoveredCandidateIndex],
+  );
+  const resolvedNavbar = useMemo(
+    () =>
+      resolveNavbar({
+        ...site,
+        theme: resolved.theme,
+      }),
+    [site, resolved.theme],
   );
 
   // Smoothly bring the newly proposed/replaced preview block into view.
@@ -41,6 +62,10 @@ export function PreviewCanvas() {
   }, [resolved.previewTargetBlockId, previewPatch]);
 
   const isThemePreview = previewPatch?.kind === 'theme';
+  const activePreset = VIEWPORT_PRESETS.find((p) => p.id === viewport) ?? VIEWPORT_PRESETS[0];
+  const isFixedWidth = activePreset.width !== null;
+  const isMobileFrame = activePreset.category === 'mobile' && activePreset.framed;
+  const isTabletFrame = activePreset.category === 'tablet' && activePreset.framed;
 
   const handleMoveBlock = (blockId: string, direction: 'up' | 'down') => {
     const page = site.pages.find((p) => p.slug === activePageSlug) ?? site.pages[0];
@@ -54,10 +79,42 @@ export function PreviewCanvas() {
     reorderBlocks(page.slug, ids);
   };
 
+  const parseDroppedTemplate = (e: DragEvent<HTMLElement>): LibraryTemplateItem | null => {
+    const raw = e.dataTransfer.getData(DND_TEMPLATE_MIME);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as LibraryTemplateItem;
+    } catch {
+      return null;
+    }
+  };
+
+  const isTemplateDrag = (e: DragEvent<HTMLElement>): boolean =>
+    Array.from(e.dataTransfer.types).includes(DND_TEMPLATE_MIME);
+
+  const handleTemplateDropAt = (e: DragEvent<HTMLElement>, index: number) => {
+    const item = parseDroppedTemplate(e);
+    setDropTargetIndex(null);
+    setIsDraggingOverNav(false);
+    if (!item) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (item.kind === 'navbar') {
+      updateNavbar(item.preset);
+      return;
+    }
+    const newBlock = createBlockFromTemplate(item.blockType, item.variant);
+    insertBlockAt(newBlock, index);
+  };
+
   return (
     <section
       aria-label="即時預覽畫布"
-      onClick={() => setSelectedBlockId(null)}
+      onClick={() => {
+        setSelectedBlockId(null);
+        setIsEditingNavbar(false);
+      }}
       className="relative flex-1 overflow-y-auto bg-zinc-200/80"
     >
       {/* Floating Theme Preview Toolbar */}
@@ -78,51 +135,108 @@ export function PreviewCanvas() {
       {/* Canvas Shell */}
       <div
         className={`mx-auto transition-all duration-300 ${
-          viewport === 'mobile' ? 'flex justify-center px-4 py-8' : 'min-h-full w-full p-4 lg:p-6'
+          isFixedWidth
+            ? 'flex flex-col items-center px-4 py-6 lg:px-6'
+            : 'min-h-full w-full p-4 lg:p-6'
         }`}
       >
+        {isFixedWidth && (
+          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-zinc-300/80 bg-white/90 px-3 py-1 text-[11px] font-medium text-zinc-600 shadow-xs backdrop-blur-sm">
+            <span>{activePreset.label}</span>
+            <span className="font-mono text-zinc-400">{activePreset.width}px</span>
+          </div>
+        )}
         <div
           onClick={(e) => e.stopPropagation()}
-          style={themeToCssVars(resolved.theme)}
-          className={`w-full overflow-x-clip bg-white transition-all duration-300 ${
-            viewport === 'mobile'
-              ? 'max-w-[390px] rounded-[28px] border-8 border-zinc-800 shadow-2xl'
-              : 'min-h-full rounded-2xl border border-zinc-300/80 shadow-sm'
+          style={{
+            ...themeToCssVars(resolved.theme),
+            ...(activePreset.width !== null ? { maxWidth: `${activePreset.width}px` } : {}),
+          }}
+          className={`@container w-full overflow-x-clip bg-white transition-all duration-300 ${
+            isMobileFrame
+              ? 'rounded-[28px] border-8 border-zinc-800 shadow-2xl'
+              : isTabletFrame
+                ? 'rounded-[20px] border-[6px] border-zinc-700 shadow-xl'
+                : isFixedWidth
+                  ? 'min-h-[640px] rounded-2xl border border-zinc-300/80 shadow-md'
+                  : 'min-h-full rounded-2xl border border-zinc-300/80 shadow-sm'
           } ${isThemePreview ? 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-zinc-200' : ''}`}
         >
-          {/* Minimal Site Header */}
-          <nav
-            className="flex items-center justify-between border-b px-6 py-4 sm:px-10"
-            style={{
-              backgroundColor: 'color-mix(in srgb, var(--cms-bg) 92%, transparent)',
-              borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
-              color: 'var(--cms-text)',
+          {/* Editable Site Top Nav Bar */}
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedBlockId(null);
+              setIsEditingNavbar((prev) => !prev);
             }}
+            onDragOver={(e) => {
+              if (!isTemplateDrag(e)) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+              setIsDraggingOverNav(true);
+            }}
+            onDragLeave={() => setIsDraggingOverNav(false)}
+            onDrop={(e) => handleTemplateDropAt(e, 0)}
+            className={`group/nav relative cursor-pointer transition-shadow ${
+              isDraggingOverNav
+                ? 'z-30 outline-[3px] -outline-offset-[3px] outline-dashed outline-indigo-500'
+                : isEditingNavbar
+                  ? 'z-30 outline-2 -outline-offset-2 outline-blue-500'
+                  : 'hover:outline hover:-outline-offset-1 hover:outline-blue-400/70'
+            }`}
           >
-            <span
-              className="text-base font-bold tracking-wide"
-              style={{ fontFamily: 'var(--cms-font-heading)' }}
+            <div
+              className={`pointer-events-none absolute left-1/2 top-1.5 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-medium shadow-sm transition-opacity ${
+                isEditingNavbar
+                  ? 'bg-blue-600 text-white opacity-100'
+                  : 'bg-zinc-900/80 text-white opacity-0 group-hover/nav:opacity-100'
+              }`}
             >
-              {resolved.theme.brandName}
-            </span>
-            <span
-              className="px-4 py-1.5 text-xs font-semibold text-white"
-              style={{
-                backgroundColor: 'var(--cms-primary)',
-                borderRadius: 'var(--cms-radius-btn)',
-              }}
-            >
-              聯絡我們
-            </span>
-          </nav>
+              <Pencil className="h-2.5 w-2.5" />
+              <span>導覽列 · 點擊編輯</span>
+            </div>
+
+            <SiteNavbar
+              brandText={resolvedNavbar.brandText}
+              logoUrl={resolvedNavbar.logoUrl}
+              links={resolvedNavbar.links}
+              ctaText={resolvedNavbar.ctaText}
+              ctaHref={resolvedNavbar.ctaHref}
+              showCta={resolvedNavbar.showCta}
+              sticky={resolvedNavbar.sticky}
+              isEditing
+            />
+
+            {isEditingNavbar && (
+              <NavbarEditorPopover
+                initialValue={resolvedNavbar}
+                onSave={(nextNavbar) => updateNavbar(nextNavbar)}
+                onClose={() => setIsEditingNavbar(false)}
+              />
+            )}
+          </div>
 
           {/* Blocks wrapped strictly outside BlockRenderer */}
           {resolved.blocks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-6 py-28 text-center text-zinc-500">
+            <div
+              onDragOver={(e) => {
+                if (!isTemplateDrag(e)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                setDropTargetIndex(0);
+              }}
+              onDragLeave={() => setDropTargetIndex(null)}
+              onDrop={(e) => handleTemplateDropAt(e, 0)}
+              className={`m-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-28 text-center transition-colors ${
+                dropTargetIndex === 0
+                  ? 'border-indigo-500 bg-indigo-50/70 text-indigo-700'
+                  : 'border-zinc-300 text-zinc-500'
+              }`}
+            >
               <MousePointerClick className="mb-3 h-8 w-8 text-zinc-400" />
-              <p className="text-sm font-medium">目前頁面還沒有任何區塊</p>
+              <p className="text-sm font-medium">拖曳左側區塊到這裡，或透過 AI 對話生成</p>
               <p className="mt-1 text-xs text-zinc-400">
-                點擊左側面板的「模擬：新增服務區塊預覽」開始體驗。
+                點擊上方「區塊庫」即可瀏覽導覽列、首頁大圖與各種排列樣式。
               </p>
             </div>
           ) : (
@@ -131,13 +245,35 @@ export function PreviewCanvas() {
               const isSelected = !isPreviewTarget && selectedBlockId === block.id;
               const canMoveUp = !previewPatch && index > 0;
               const canMoveDown = !previewPatch && index < resolved.blocks.length - 1;
+              const isDropBefore = dropTargetIndex === index;
+              const isDropAfter =
+                dropTargetIndex === index + 1 && index === resolved.blocks.length - 1;
 
               return (
                 <div
                   key={block.id}
                   ref={isPreviewTarget ? previewNodeRef : undefined}
+                  onDragOver={(e) => {
+                    if (!isTemplateDrag(e)) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'copy';
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const isTopHalf = e.clientY - rect.top < rect.height / 2;
+                    setDropTargetIndex(isTopHalf ? index : index + 1);
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setDropTargetIndex(null);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const isTopHalf = e.clientY - rect.top < rect.height / 2;
+                    handleTemplateDropAt(e, isTopHalf ? index : index + 1);
+                  }}
                   onClick={(e) => {
                     e.stopPropagation();
+                    setIsEditingNavbar(false);
                     if (!isPreviewTarget) {
                       setSelectedBlockId(block.id);
                     }
@@ -150,6 +286,20 @@ export function PreviewCanvas() {
                         : 'hover:outline hover:-outline-offset-1 hover:outline-blue-400/70'
                   }`}
                 >
+                  {isDropBefore && (
+                    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 h-1 bg-indigo-500 shadow-sm">
+                      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow">
+                        放置於此處
+                      </span>
+                    </div>
+                  )}
+                  {isDropAfter && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-1 bg-indigo-500 shadow-sm">
+                      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow">
+                        放置於此處
+                      </span>
+                    </div>
+                  )}
                   {/* Floating Preview Toolbar on Proposed Block */}
                   {isPreviewTarget && previewPatch?.kind === 'block' && (
                     <div className="absolute left-1/2 top-3 z-30 -translate-x-1/2 px-2">
@@ -226,7 +376,7 @@ export function PreviewCanvas() {
 
           {/* Minimal Site Footer */}
           <footer
-            className="border-t px-6 py-8 text-center text-xs sm:px-10"
+            className="border-t px-5 py-6 text-center text-xs @2xl:px-10 @2xl:py-8"
             style={{
               backgroundColor: 'var(--cms-bg)',
               borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',

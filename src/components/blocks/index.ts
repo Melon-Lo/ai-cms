@@ -6,5 +6,6 @@ export { FaqBlock } from './FaqBlock';
 export { HeroBlock } from './HeroBlock';
 export { PortfolioBlock } from './PortfolioBlock';
 export { ServicesBlock } from './ServicesBlock';
+export { SiteNavbar } from './SiteNavbar';
 export { StatsBlock } from './StatsBlock';
 export { TestimonialsBlock } from './TestimonialsBlock';

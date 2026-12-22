@@ -2,9 +2,10 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { BlockRenderer } from '@/components/blocks';
+import { BlockRenderer, SiteNavbar } from '@/components/blocks';
 import { getPublishedSiteBySlug } from '@/lib/db/sites';
-import { getSafeHref, themeToCssVars } from '@/lib/utils/theme-vars';
+import { resolveNavbar } from '@/lib/schemas/site';
+import { themeToCssVars } from '@/lib/utils/theme-vars';
 
 interface PublicSitePageProps {
   params: Promise<{ slug: string }>;
@@ -25,37 +26,22 @@ async function PublishedSiteContent({ params }: PublicSitePageProps) {
 
   const site = record.published;
   const page = site.pages[0];
-  const contactBlock = page?.blocks.find((b) => b.type === 'contact');
+  const navbar = resolveNavbar(site);
 
   return (
-    <div style={themeToCssVars(site.theme)} className="min-h-screen w-full overflow-x-clip">
-      <nav
-        className="sticky top-0 z-30 flex items-center justify-between border-b px-6 py-4 backdrop-blur-md sm:px-10"
-        style={{
-          backgroundColor: 'color-mix(in srgb, var(--cms-bg) 88%, transparent)',
-          borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
-          color: 'var(--cms-text)',
-        }}
-      >
-        <span
-          className="text-base font-bold tracking-wide"
-          style={{ fontFamily: 'var(--cms-font-heading)' }}
-        >
-          {site.theme.brandName}
-        </span>
-        {contactBlock && (
-          <a
-            href={getSafeHref(`#${contactBlock.id}`)}
-            className="px-4 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--cms-primary)',
-              borderRadius: 'var(--cms-radius-btn)',
-            }}
-          >
-            聯絡我們
-          </a>
-        )}
-      </nav>
+    <div
+      style={themeToCssVars(site.theme)}
+      className="@container min-h-screen w-full overflow-x-clip"
+    >
+      <SiteNavbar
+        brandText={navbar.brandText}
+        logoUrl={navbar.logoUrl}
+        links={navbar.links}
+        ctaText={navbar.ctaText}
+        ctaHref={navbar.ctaHref}
+        showCta={navbar.showCta}
+        sticky={navbar.sticky}
+      />
 
       <main>
         {page?.blocks.map((block) => (
@@ -64,7 +50,7 @@ async function PublishedSiteContent({ params }: PublicSitePageProps) {
       </main>
 
       <footer
-        className="border-t px-6 py-8 text-center text-xs sm:px-10"
+        className="border-t px-5 py-6 text-center text-xs @2xl:px-10 @2xl:py-8"
         style={{
           backgroundColor: 'var(--cms-bg)',
           borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',

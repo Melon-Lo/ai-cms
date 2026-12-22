@@ -34,13 +34,13 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     return (
       <section
         id={id}
-        className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
       >
         <div className="mx-auto w-full max-w-6xl">
-          <div className="mb-12 max-w-2xl">
+          <div className="mb-10 max-w-2xl @2xl:mb-12">
             <h2
-              className="text-3xl leading-tight sm:text-4xl"
+              className="text-2xl leading-tight @2xl:text-4xl"
               style={{
                 fontFamily: 'var(--cms-font-heading)',
                 fontWeight: 'var(--cms-heading-weight)',
@@ -50,17 +50,20 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
               {heading}
             </h2>
             {subheading ? (
-              <p className="mt-3 text-base leading-relaxed" style={{ color: 'var(--cms-muted)' }}>
+              <p
+                className="mt-3 text-sm leading-relaxed @2xl:text-base"
+                style={{ color: 'var(--cms-muted)' }}
+              >
                 {subheading}
               </p>
             ) : null}
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-2 @5xl:grid-cols-3 @2xl:gap-6">
             {items.map((item, idx) => (
               <article
                 key={`${item.title}-${idx}`}
-                className="flex flex-col border p-6 transition-transform duration-200 hover:-translate-y-1 sm:p-7"
+                className="flex flex-col border p-5 transition-transform duration-200 hover:-translate-y-1 @2xl:p-7"
                 style={{
                   backgroundColor: 'var(--cms-surface)',
                   borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
@@ -98,13 +101,13 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     return (
       <section
         id={id}
-        className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
       >
         <div className="mx-auto w-full max-w-6xl">
-          <div className="mb-12 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div className="mb-10 flex flex-col gap-3 @3xl:mb-12 @3xl:flex-row @3xl:items-end @3xl:justify-between">
             <h2
-              className="text-3xl leading-tight sm:text-4xl"
+              className="text-2xl leading-tight @2xl:text-4xl"
               style={{
                 fontFamily: 'var(--cms-font-heading)',
                 fontWeight: 'var(--cms-heading-weight)',
@@ -115,7 +118,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             </h2>
             {subheading ? (
               <p
-                className="max-w-md text-sm leading-relaxed sm:text-base"
+                className="max-w-md text-sm leading-relaxed @2xl:text-base"
                 style={{ color: 'var(--cms-muted)' }}
               >
                 {subheading}
@@ -123,18 +126,18 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             ) : null}
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-6">
+          <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-6 @2xl:gap-5">
             {items.map((item, idx) => {
               const isFeatured = idx === 0;
               return (
                 <article
                   key={`${item.title}-${idx}`}
-                  className={`relative flex flex-col justify-between overflow-hidden border p-7 ${
+                  className={`relative flex flex-col justify-between overflow-hidden border p-5 @2xl:p-7 ${
                     isFeatured
-                      ? 'md:col-span-4 md:min-h-[260px]'
+                      ? '@3xl:col-span-4 @3xl:min-h-[260px]'
                       : idx === 1
-                        ? 'md:col-span-2 md:min-h-[260px]'
-                        : 'md:col-span-3'
+                        ? '@3xl:col-span-2 @3xl:min-h-[260px]'
+                        : '@3xl:col-span-3'
                   }`}
                   style={{
                     backgroundColor: isFeatured ? 'var(--cms-primary)' : 'var(--cms-bg)',
@@ -163,13 +166,13 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
 
                   <div className="mt-8">
                     <h3
-                      className="text-xl font-semibold sm:text-2xl"
+                      className="text-lg font-semibold @2xl:text-2xl"
                       style={{ fontFamily: 'var(--cms-font-heading)' }}
                     >
                       {item.title}
                     </h3>
                     <p
-                      className="mt-2.5 text-sm leading-relaxed sm:text-base"
+                      className="mt-2 text-sm leading-relaxed @2xl:mt-2.5 @2xl:text-base"
                       style={{
                         color: isFeatured ? 'rgba(255,255,255,0.82)' : 'var(--cms-muted)',
                       }}
@@ -190,13 +193,13 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
   return (
     <section
       id={id}
-      className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
     >
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-5">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 @5xl:grid-cols-12 @5xl:gap-10">
+        <div className="@5xl:col-span-5">
           <h2
-            className="text-3xl leading-tight sm:text-4xl"
+            className="text-2xl leading-tight @2xl:text-4xl"
             style={{
               fontFamily: 'var(--cms-font-heading)',
               fontWeight: 'var(--cms-heading-weight)',
@@ -206,14 +209,17 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             {heading}
           </h2>
           {subheading ? (
-            <p className="mt-4 text-base leading-relaxed" style={{ color: 'var(--cms-muted)' }}>
+            <p
+              className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-base"
+              style={{ color: 'var(--cms-muted)' }}
+            >
               {subheading}
             </p>
           ) : null}
         </div>
 
         <div
-          className="divide-y border-y lg:col-span-7"
+          className="divide-y border-y @5xl:col-span-7"
           style={{
             borderColor: 'color-mix(in srgb, var(--cms-text) 14%, transparent)',
           }}
@@ -230,9 +236,9 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? -1 : idx)}
-                  className="flex w-full items-center justify-between gap-4 py-5 text-left"
+                  className="flex w-full items-center justify-between gap-4 py-4 text-left @2xl:py-5"
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3 @2xl:gap-4">
                     <span
                       className="text-xs font-bold tracking-widest"
                       style={{ color: 'var(--cms-accent)' }}
@@ -240,7 +246,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                       0{idx + 1}
                     </span>
                     <span
-                      className="text-lg font-semibold sm:text-xl"
+                      className="text-base font-semibold @2xl:text-xl"
                       style={{ fontFamily: 'var(--cms-font-heading)' }}
                     >
                       {item.title}
@@ -255,7 +261,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                 </button>
                 {isOpen ? (
                   <p
-                    className="pb-6 pl-9 text-sm leading-relaxed sm:text-base"
+                    className="pb-5 pl-7 text-sm leading-relaxed @2xl:pb-6 @2xl:pl-9 @2xl:text-base"
                     style={{ color: 'var(--cms-muted)' }}
                   >
                     {item.description}

@@ -23,12 +23,12 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
     return (
       <section
         id={id}
-        className="w-full px-6 py-24 sm:px-10 lg:px-16 lg:py-28"
+        className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-28"
         style={{ backgroundColor: 'var(--cms-primary)', color: '#ffffff' }}
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col items-center text-center">
           <h2
-            className="text-3xl leading-tight sm:text-4xl lg:text-5xl"
+            className="text-2xl leading-tight @2xl:text-4xl @5xl:text-5xl"
             style={{
               fontFamily: 'var(--cms-font-heading)',
               fontWeight: 'var(--cms-heading-weight)',
@@ -37,13 +37,13 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
           >
             {heading}
           </h2>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 @2xl:mt-5 @2xl:text-lg">
             {description}
           </p>
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-4 @2xl:mt-9">
             <a
               href={ctaHref}
-              className="inline-flex items-center gap-2 px-8 py-4 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 sm:text-base"
+              className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 @2xl:px-8 @2xl:py-4 @2xl:text-base"
               style={{
                 backgroundColor: 'var(--cms-accent)',
                 borderRadius: 'var(--cms-radius-btn)',
@@ -54,8 +54,8 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
             </a>
           </div>
           {email || phone || address ? (
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-sm text-white/75">
-              {email ? <span>{email}</span> : null}
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 text-sm text-white/75 @2xl:mt-10 @2xl:flex-row @2xl:flex-wrap @2xl:gap-6">
+              {email ? <span className="break-all">{email}</span> : null}
               {phone ? <span>{phone}</span> : null}
               {address ? <span>{address}</span> : null}
             </div>
@@ -69,13 +69,13 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
   return (
     <section
       id={id}
-      className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
     >
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-5">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 @5xl:grid-cols-12 @5xl:gap-12">
+        <div className="space-y-5 @5xl:col-span-5 @2xl:space-y-6">
           <h2
-            className="text-3xl leading-tight sm:text-4xl"
+            className="text-2xl leading-tight @2xl:text-4xl"
             style={{
               fontFamily: 'var(--cms-font-heading)',
               fontWeight: 'var(--cms-heading-weight)',
@@ -84,11 +84,14 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
           >
             {heading}
           </h2>
-          <p className="text-base leading-relaxed" style={{ color: 'var(--cms-muted)' }}>
+          <p
+            className="text-sm leading-relaxed @2xl:text-base"
+            style={{ color: 'var(--cms-muted)' }}
+          >
             {description}
           </p>
 
-          <div className="space-y-4 pt-2 text-sm sm:text-base">
+          <div className="space-y-3.5 pt-2 text-sm @2xl:space-y-4 @2xl:text-base">
             {email ? (
               <div className="flex items-center gap-3">
                 <span
@@ -101,7 +104,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                 >
                   <Mail className="h-4 w-4" />
                 </span>
-                <a href={getSafeHref(`mailto:${email}`)} className="hover:underline">
+                <a href={getSafeHref(`mailto:${email}`)} className="break-all hover:underline">
                   {email}
                 </a>
               </div>
@@ -144,7 +147,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
         </div>
 
         <div
-          className="border p-6 sm:p-8 lg:col-span-7"
+          className="border p-5 @2xl:p-8 @5xl:col-span-7"
           style={{
             backgroundColor: 'var(--cms-bg)',
             borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
@@ -172,7 +175,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
                 <label className="block space-y-1.5 text-sm">
                   <span className="font-medium">您的姓名</span>
                   <input
@@ -215,7 +218,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
               </label>
               <button
                 type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 @2xl:w-auto"
                 style={{
                   backgroundColor: 'var(--cms-primary)',
                   borderRadius: 'var(--cms-radius-btn)',

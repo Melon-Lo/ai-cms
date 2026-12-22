@@ -9,13 +9,13 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
     return (
       <section
         id={id}
-        className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
       >
         <div className="mx-auto w-full max-w-5xl">
-          <div className="mb-14 max-w-2xl">
+          <div className="mb-10 max-w-2xl @2xl:mb-14">
             <h2
-              className="text-3xl leading-tight sm:text-4xl"
+              className="text-2xl leading-tight @2xl:text-4xl"
               style={{
                 fontFamily: 'var(--cms-font-heading)',
                 fontWeight: 'var(--cms-heading-weight)',
@@ -25,7 +25,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
               {heading}
             </h2>
             <p
-              className="mt-4 text-base leading-relaxed sm:text-lg"
+              className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-lg"
               style={{ color: 'var(--cms-muted)' }}
             >
               {description}
@@ -33,7 +33,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
           </div>
 
           <div
-            className="relative space-y-10 border-l-2 pl-6 sm:pl-10"
+            className="relative space-y-8 border-l-2 pl-6 @2xl:space-y-10 @2xl:pl-10"
             style={{
               borderColor: 'color-mix(in srgb, var(--cms-primary) 28%, transparent)',
             }}
@@ -41,7 +41,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
             {items.map((item, idx) => (
               <div key={`${item.title}-${idx}`} className="relative">
                 <span
-                  className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 sm:-left-[49px]"
+                  className="absolute -left-[33px] top-1.5 h-3.5 w-3.5 rounded-full border-2 @2xl:-left-[49px]"
                   style={{
                     backgroundColor: 'var(--cms-accent)',
                     borderColor: 'var(--cms-surface)',
@@ -56,13 +56,13 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                   </p>
                 ) : null}
                 <h3
-                  className="mt-1 text-xl font-semibold"
+                  className="mt-1 text-lg font-semibold @2xl:text-xl"
                   style={{ fontFamily: 'var(--cms-font-heading)' }}
                 >
                   {item.title}
                 </h3>
                 <p
-                  className="mt-2 max-w-2xl text-sm leading-relaxed sm:text-base"
+                  className="mt-2 max-w-2xl text-sm leading-relaxed @2xl:text-base"
                   style={{ color: 'var(--cms-muted)' }}
                 >
                   {item.content}
@@ -79,13 +79,13 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
     return (
       <section
         id={id}
-        className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
       >
-        <div className="mx-auto w-full max-w-6xl space-y-16">
+        <div className="mx-auto w-full max-w-6xl space-y-12 @2xl:space-y-16">
           <div className="mx-auto max-w-2xl text-center">
             <h2
-              className="text-3xl leading-tight sm:text-4xl"
+              className="text-2xl leading-tight @2xl:text-4xl"
               style={{
                 fontFamily: 'var(--cms-font-heading)',
                 fontWeight: 'var(--cms-heading-weight)',
@@ -95,24 +95,24 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
               {heading}
             </h2>
             <p
-              className="mt-4 text-base leading-relaxed sm:text-lg"
+              className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-lg"
               style={{ color: 'var(--cms-muted)' }}
             >
               {description}
             </p>
           </div>
 
-          <div className="space-y-16">
+          <div className="space-y-12 @2xl:space-y-16">
             {items.map((item, idx) => {
               const reversed = idx % 2 === 1;
               return (
                 <div
                   key={`${item.title}-${idx}`}
-                  className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-14"
+                  className="grid grid-cols-1 items-center gap-6 @5xl:grid-cols-2 @5xl:gap-14"
                 >
                   <div
                     className={`aspect-[4/3] w-full overflow-hidden border ${
-                      reversed ? 'lg:order-2' : ''
+                      reversed ? '@5xl:order-2' : ''
                     }`}
                     style={{
                       backgroundColor: 'var(--cms-surface)',
@@ -140,7 +140,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                     )}
                   </div>
 
-                  <div className={`space-y-4 ${reversed ? 'lg:order-1' : ''}`}>
+                  <div className={`space-y-3 @2xl:space-y-4 ${reversed ? '@5xl:order-1' : ''}`}>
                     {item.label ? (
                       <span
                         className="inline-block text-xs font-bold tracking-[0.18em] uppercase"
@@ -150,7 +150,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                       </span>
                     ) : null}
                     <h3
-                      className="text-2xl leading-snug sm:text-3xl"
+                      className="text-xl leading-snug @2xl:text-3xl"
                       style={{
                         fontFamily: 'var(--cms-font-heading)',
                         fontWeight: 'var(--cms-heading-weight)',
@@ -158,7 +158,10 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                     >
                       {item.title}
                     </h3>
-                    <p className="text-base leading-relaxed" style={{ color: 'var(--cms-muted)' }}>
+                    <p
+                      className="text-sm leading-relaxed @2xl:text-base"
+                      style={{ color: 'var(--cms-muted)' }}
+                    >
                       {item.content}
                     </p>
                   </div>
@@ -175,7 +178,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
   return (
     <section
       id={id}
-      className="w-full px-6 py-24 sm:px-10 lg:px-16 lg:py-32"
+      className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-32"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
     >
       <div className="mx-auto w-full max-w-5xl">
@@ -186,7 +189,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
           {heading}
         </p>
         <blockquote
-          className="mt-6 text-2xl leading-[1.4] sm:text-4xl lg:text-[2.75rem]"
+          className="mt-5 text-xl leading-[1.45] @2xl:mt-6 @2xl:text-4xl @5xl:text-[2.75rem]"
           style={{
             fontFamily: 'var(--cms-font-heading)',
             fontWeight: 'var(--cms-heading-weight)',
@@ -198,7 +201,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
 
         {items.length > 0 ? (
           <div
-            className="mt-14 grid grid-cols-1 gap-8 border-t pt-10 sm:grid-cols-3"
+            className="mt-10 grid grid-cols-1 gap-6 border-t pt-8 @2xl:mt-14 @2xl:grid-cols-3 @2xl:gap-8 @2xl:pt-10"
             style={{
               borderColor: 'color-mix(in srgb, var(--cms-text) 12%, transparent)',
             }}

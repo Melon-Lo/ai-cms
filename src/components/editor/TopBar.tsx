@@ -1,33 +1,49 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   ExternalLink,
+  LayoutGrid,
   Loader2,
   LogOut,
+  MessageSquare,
   Monitor,
   Redo2,
   Rocket,
   Save,
   Smartphone,
+  Tablet,
   Undo2,
 } from 'lucide-react';
 
 import type { AuthUser } from '@/lib/auth/session';
-import { useEditorStore } from '@/store/useEditorStore';
+import { useEditorStore, VIEWPORT_PRESETS, type ViewportPreset } from '@/store/useEditorStore';
 
 export interface TopBarProps {
   user?: AuthUser;
   initialSlug?: string;
   initialPublished?: boolean;
+  isLibraryOpen?: boolean;
+  onToggleLibrary?: () => void;
+  isChatOpen?: boolean;
+  onToggleChat?: () => void;
 }
 
-export function TopBar({ user, initialSlug, initialPublished = false }: TopBarProps) {
+export function TopBar({
+  user,
+  initialSlug,
+  initialPublished = false,
+  isLibraryOpen = false,
+  onToggleLibrary,
+  isChatOpen = true,
+  onToggleChat,
+}: TopBarProps) {
   const router = useRouter();
   const siteId = useEditorStore((s) => s.siteId);
   const site = useEditorStore((s) => s.site);
@@ -42,10 +58,32 @@ export function TopBar({ user, initialSlug, initialPublished = false }: TopBarPr
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isViewportMenuOpen, setIsViewportMenuOpen] = useState(false);
+  const viewportMenuRef = useRef<HTMLDivElement | null>(null);
   const [savedSlug, setSavedSlug] = useState<string | null>(initialSlug ?? null);
   const [hasPublished, setHasPublished] = useState(initialPublished);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<'ok' | 'error'>('ok');
+
+  const activePreset: ViewportPreset =
+    VIEWPORT_PRESETS.find((p) => p.id === viewport) ?? VIEWPORT_PRESETS[0];
+
+  useEffect(() => {
+    if (!isViewportMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (!viewportMenuRef.current?.contains(e.target as Node)) {
+        setIsViewportMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handlePointerDown);
+    return () => window.removeEventListener('mousedown', handlePointerDown);
+  }, [isViewportMenuOpen]);
+
+  const renderCategoryIcon = (category: ViewportPreset['category']) => {
+    if (category === 'mobile') return <Smartphone className="h-3.5 w-3.5" />;
+    if (category === 'tablet') return <Tablet className="h-3.5 w-3.5" />;
+    return <Monitor className="h-3.5 w-3.5" />;
+  };
 
   const publicSlug = savedSlug ?? initialSlug ?? siteId;
 
@@ -166,8 +204,42 @@ export function TopBar({ user, initialSlug, initialPublished = false }: TopBarPr
         </div>
       </div>
 
-      {/* Center: Undo / Redo & Viewport */}
+      {/* Center: Block Library, Undo / Redo & Viewport */}
       <div className="flex items-center gap-2">
+        {onToggleLibrary && (
+          <button
+            type="button"
+            onClick={onToggleLibrary}
+            aria-pressed={isLibraryOpen}
+            title="開啟／關閉區塊庫（拖曳加入區塊）"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              isLibraryOpen
+                ? 'border-indigo-500 bg-indigo-600 text-white'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
+            }`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">區塊庫</span>
+          </button>
+        )}
+
+        {onToggleChat && (
+          <button
+            type="button"
+            onClick={onToggleChat}
+            aria-pressed={isChatOpen}
+            title="開啟／關閉 AI 聊天室"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              isChatOpen
+                ? 'border-zinc-900 bg-zinc-900 text-white'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
+            }`}
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">AI 聊天室</span>
+          </button>
+        )}
+
         <div className="flex items-center rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
           <button
             type="button"
@@ -203,33 +275,63 @@ export function TopBar({ user, initialSlug, initialPublished = false }: TopBarPr
           </button>
         </div>
 
-        <div className="flex items-center rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
+        <div ref={viewportMenuRef} className="relative">
           <button
             type="button"
-            onClick={() => setViewport('desktop')}
-            aria-pressed={viewport === 'desktop'}
-            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-              viewport === 'desktop'
-                ? 'bg-white text-zinc-900 shadow-xs'
-                : 'text-zinc-500 hover:text-zinc-800'
-            }`}
+            onClick={() => setIsViewportMenuOpen((prev) => !prev)}
+            aria-expanded={isViewportMenuOpen}
+            aria-haspopup="listbox"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-white"
+            title="切換預覽螢幕寬度"
           >
-            <Monitor className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">桌機</span>
+            {renderCategoryIcon(activePreset.category)}
+            <span className="hidden sm:inline">{activePreset.label}</span>
+            <span className="rounded bg-zinc-200/80 px-1 font-mono text-[10px] text-zinc-600">
+              {activePreset.shortLabel}
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
           </button>
-          <button
-            type="button"
-            onClick={() => setViewport('mobile')}
-            aria-pressed={viewport === 'mobile'}
-            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-              viewport === 'mobile'
-                ? 'bg-white text-zinc-900 shadow-xs'
-                : 'text-zinc-500 hover:text-zinc-800'
-            }`}
-          >
-            <Smartphone className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">手機</span>
-          </button>
+
+          {isViewportMenuOpen && (
+            <div
+              role="listbox"
+              aria-label="選擇預覽螢幕寬度"
+              className="absolute right-0 top-full z-50 mt-1.5 w-52 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg"
+            >
+              {VIEWPORT_PRESETS.map((preset) => {
+                const isActive = preset.id === activePreset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setViewport(preset.id);
+                      setIsViewportMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+                      isActive
+                        ? 'bg-zinc-900 font-semibold text-white'
+                        : 'text-zinc-700 hover:bg-zinc-100'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      {renderCategoryIcon(preset.category)}
+                      <span>{preset.label}</span>
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] ${
+                        isActive ? 'text-zinc-300' : 'text-zinc-400'
+                      }`}
+                    >
+                      {preset.shortLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 

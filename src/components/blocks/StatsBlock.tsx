@@ -9,20 +9,20 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
     return (
       <section
         id={id}
-        className="w-full px-6 py-16 sm:px-10 lg:px-16 lg:py-20"
+        className="w-full px-5 py-12 @2xl:px-10 @2xl:py-16 @5xl:px-16 @5xl:py-20"
         style={{ backgroundColor: 'var(--cms-primary)', color: '#ffffff' }}
       >
         <div className="mx-auto w-full max-w-6xl">
           {heading ? (
-            <p className="mb-10 text-center text-xs font-semibold tracking-[0.22em] text-white/75 uppercase">
+            <p className="mb-8 text-center text-xs font-semibold tracking-[0.22em] text-white/75 uppercase @2xl:mb-10">
               {heading}
             </p>
           ) : null}
-          <div className="grid grid-cols-2 gap-8 text-center md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-6 text-center @3xl:grid-cols-4 @2xl:gap-8">
             {items.map((item, idx) => (
               <div key={`${item.label}-${idx}`} className="space-y-1.5">
                 <p
-                  className="text-3xl sm:text-4xl lg:text-5xl"
+                  className="text-2xl @2xl:text-4xl @5xl:text-5xl"
                   style={{
                     fontFamily: 'var(--cms-font-heading)',
                     fontWeight: 'var(--cms-heading-weight)',
@@ -31,7 +31,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
                 >
                   {item.value}
                 </p>
-                <p className="text-sm font-medium text-white/90 sm:text-base">{item.label}</p>
+                <p className="text-xs font-medium text-white/90 @2xl:text-base">{item.label}</p>
               </div>
             ))}
           </div>
@@ -44,13 +44,13 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
   return (
     <section
       id={id}
-      className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
     >
       <div className="mx-auto w-full max-w-6xl">
         {heading ? (
           <h2
-            className="mb-12 text-center text-3xl sm:text-4xl"
+            className="mb-10 text-center text-2xl @2xl:mb-12 @2xl:text-4xl"
             style={{
               fontFamily: 'var(--cms-font-heading)',
               fontWeight: 'var(--cms-heading-weight)',
@@ -60,11 +60,11 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
             {heading}
           </h2>
         ) : null}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 @2xl:grid-cols-2 @5xl:grid-cols-4 @2xl:gap-6">
           {items.map((item, idx) => (
             <div
               key={`${item.label}-${idx}`}
-              className="border p-6"
+              className="border p-5 @2xl:p-6"
               style={{
                 backgroundColor: 'var(--cms-bg)',
                 borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
@@ -72,7 +72,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
               }}
             >
               <p
-                className="text-3xl sm:text-4xl"
+                className="text-2xl @2xl:text-4xl"
                 style={{
                   fontFamily: 'var(--cms-font-heading)',
                   fontWeight: 'var(--cms-heading-weight)',

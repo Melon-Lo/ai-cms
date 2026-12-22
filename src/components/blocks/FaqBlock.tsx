@@ -31,9 +31,9 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
             <button
               type="button"
               onClick={() => setOpenIndex(isOpen ? -1 : idx)}
-              className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left"
+              className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left @2xl:gap-4 @2xl:px-6 @2xl:py-4"
             >
-              <span className="text-sm font-semibold sm:text-base">{item.question}</span>
+              <span className="text-sm font-semibold @2xl:text-base">{item.question}</span>
               <span
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
                 style={{
@@ -48,7 +48,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
             </button>
             {isOpen ? (
               <p
-                className="px-6 pb-5 text-sm leading-relaxed"
+                className="px-4 pb-4 text-sm leading-relaxed @2xl:px-6 @2xl:pb-5"
                 style={{ color: 'var(--cms-muted)' }}
               >
                 {item.answer}
@@ -64,13 +64,13 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
     return (
       <section
         id={id}
-        className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
       >
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-4">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 @5xl:grid-cols-12 @5xl:gap-10">
+          <div className="@5xl:col-span-4">
             <h2
-              className="text-3xl leading-tight sm:text-4xl"
+              className="text-2xl leading-tight @2xl:text-4xl"
               style={{
                 fontFamily: 'var(--cms-font-heading)',
                 fontWeight: 'var(--cms-heading-weight)',
@@ -80,13 +80,13 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
               {heading}
             </h2>
             <p
-              className="mt-4 text-sm leading-relaxed sm:text-base"
+              className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-base"
               style={{ color: 'var(--cms-muted)' }}
             >
               若還有其他問題，歡迎隨時透過下方聯絡資訊與我們聊聊。
             </p>
           </div>
-          <div className="lg:col-span-8">{renderList()}</div>
+          <div className="@5xl:col-span-8">{renderList()}</div>
         </div>
       </section>
     );
@@ -96,12 +96,12 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
   return (
     <section
       id={id}
-      className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
     >
       <div className="mx-auto w-full max-w-3xl">
         <h2
-          className="mb-10 text-center text-3xl sm:text-4xl"
+          className="mb-8 text-center text-2xl @2xl:mb-10 @2xl:text-4xl"
           style={{
             fontFamily: 'var(--cms-font-heading)',
             fontWeight: 'var(--cms-heading-weight)',

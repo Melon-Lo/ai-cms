@@ -11,12 +11,12 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
     return (
       <section
         id={id}
-        className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-24"
+        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
       >
         <div className="mx-auto w-full max-w-6xl">
           <h2
-            className="mb-12 text-center text-3xl sm:text-4xl"
+            className="mb-10 text-center text-2xl @2xl:mb-12 @2xl:text-4xl"
             style={{
               fontFamily: 'var(--cms-font-heading)',
               fontWeight: 'var(--cms-heading-weight)',
@@ -26,11 +26,11 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
             {heading}
           </h2>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-3 @2xl:gap-6">
             {items.map((item, idx) => (
               <figure
                 key={`${item.author}-${idx}`}
-                className="flex flex-col justify-between border p-7"
+                className="flex flex-col justify-between border p-5 @2xl:p-7"
                 style={{
                   backgroundColor: 'var(--cms-bg)',
                   borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
@@ -42,7 +42,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                     className="mb-4 h-7 w-7 opacity-80"
                     style={{ color: 'var(--cms-accent)' }}
                   />
-                  <blockquote className="text-sm leading-relaxed sm:text-base">
+                  <blockquote className="text-sm leading-relaxed @2xl:text-base">
                     {item.quote ?? '與團隊合作是非常愉快的體驗，成品超出期待。'}
                   </blockquote>
                 </div>
@@ -73,10 +73,10 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
   return (
     <section
       id={id}
-      className="w-full overflow-hidden py-16 sm:py-20"
+      className="w-full overflow-hidden py-12 @2xl:py-20"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
     >
-      <div className="mx-auto mb-10 max-w-6xl px-6 text-center sm:px-10">
+      <div className="mx-auto mb-8 max-w-6xl px-5 text-center @2xl:mb-10 @2xl:px-10">
         <p
           className="text-xs font-bold tracking-[0.22em] uppercase"
           style={{ color: 'var(--cms-muted)' }}

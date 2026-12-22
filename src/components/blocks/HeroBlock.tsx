@@ -13,7 +13,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     return (
       <section
         id={id}
-        className="relative flex min-h-[78vh] w-full items-center overflow-hidden px-6 py-24 sm:px-10 lg:px-16"
+        className="relative flex min-h-[520px] w-full items-center overflow-hidden px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:min-h-[78vh] @5xl:px-16"
         style={{ backgroundColor: 'var(--cms-primary)' }}
       >
         {imageUrl ? (
@@ -41,7 +41,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               </span>
             ) : null}
             <h1
-              className="text-4xl leading-[1.15] sm:text-5xl lg:text-6xl"
+              className="text-3xl leading-[1.18] @2xl:text-5xl @5xl:text-6xl"
               style={{
                 fontFamily: 'var(--cms-font-heading)',
                 fontWeight: 'var(--cms-heading-weight)',
@@ -50,13 +50,13 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
             >
               {title}
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+            <p className="max-w-xl text-sm leading-relaxed text-white/85 @2xl:text-lg">
               {subtitle}
             </p>
             <div className="pt-2">
               <a
                 href={safeHref}
-                className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold transition-transform hover:-translate-y-0.5 sm:text-base"
+                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold transition-transform hover:-translate-y-0.5 @2xl:px-7 @2xl:py-3.5 @2xl:text-base"
                 style={{
                   backgroundColor: 'var(--cms-accent)',
                   color: '#ffffff',
@@ -77,11 +77,11 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     return (
       <section
         id={id}
-        className="w-full px-6 py-20 sm:px-10 lg:px-16 lg:py-28"
+        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-28"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
       >
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          <div className="space-y-6">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 @5xl:grid-cols-2 @5xl:gap-16">
+          <div className="space-y-5 @2xl:space-y-6">
             {badge ? (
               <span
                 className="inline-flex items-center px-3.5 py-1 text-xs font-semibold tracking-wider uppercase"
@@ -95,7 +95,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               </span>
             ) : null}
             <h1
-              className="text-4xl leading-[1.16] sm:text-5xl"
+              className="text-3xl leading-[1.18] @2xl:text-5xl"
               style={{
                 fontFamily: 'var(--cms-font-heading)',
                 fontWeight: 'var(--cms-heading-weight)',
@@ -106,7 +106,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               {title}
             </h1>
             <p
-              className="max-w-xl text-base leading-relaxed sm:text-lg"
+              className="max-w-xl text-sm leading-relaxed @2xl:text-lg"
               style={{ color: 'var(--cms-muted)' }}
             >
               {subtitle}
@@ -162,13 +162,13 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
   return (
     <section
       id={id}
-      className="w-full px-6 py-24 sm:px-10 lg:px-16 lg:py-32"
+      className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-32"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
     >
       <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
         {badge ? (
           <span
-            className="mb-6 inline-flex items-center border px-4 py-1.5 text-xs font-medium tracking-[0.2em] uppercase"
+            className="mb-5 inline-flex items-center border px-4 py-1.5 text-xs font-medium tracking-[0.2em] uppercase @2xl:mb-6"
             style={{
               borderColor: 'color-mix(in srgb, var(--cms-text) 18%, transparent)',
               color: 'var(--cms-muted)',
@@ -179,7 +179,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
           </span>
         ) : null}
         <h1
-          className="text-4xl leading-[1.15] sm:text-5xl lg:text-6xl"
+          className="text-3xl leading-[1.18] @2xl:text-5xl @5xl:text-6xl"
           style={{
             fontFamily: 'var(--cms-font-heading)',
             fontWeight: 'var(--cms-heading-weight)',
@@ -190,15 +190,15 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
           {title}
         </h1>
         <p
-          className="mt-6 max-w-2xl text-base leading-relaxed sm:text-lg"
+          className="mt-5 max-w-2xl text-sm leading-relaxed @2xl:mt-6 @2xl:text-lg"
           style={{ color: 'var(--cms-muted)' }}
         >
           {subtitle}
         </p>
-        <div className="mt-9">
+        <div className="mt-7 @2xl:mt-9">
           <a
             href={safeHref}
-            className="inline-flex items-center gap-2 px-8 py-3.5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 sm:text-base"
+            className="inline-flex items-center gap-2 px-7 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 @2xl:px-8 @2xl:py-3.5 @2xl:text-base"
             style={{
               backgroundColor: 'var(--cms-primary)',
               borderRadius: 'var(--cms-radius-btn)',
