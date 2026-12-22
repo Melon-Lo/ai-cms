@@ -12,10 +12,8 @@ import {
   Bot,
   ChevronDown,
   GripHorizontal,
-  Image as ImageIcon,
   Layers,
   Loader2,
-  MessageSquareQuote,
   Mic,
   MicOff,
   Minus,
@@ -109,7 +107,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: 'msg_welcome',
     role: 'assistant',
-    text: '嗨！有什麼需要調整的，都可以告訴我哦！',
+    text: '嗨！目前 AI 助理專注於協助「調整網站樣式」（全站配色、字體與圓角）。你可以直接描述想要的風格，或點上方「快捷指令」取得靈感。',
   },
 ];
 
@@ -188,7 +186,6 @@ export function ChatPanel({
     return () => window.removeEventListener('mousedown', handlePointerDown);
   }, [isQuickMenuOpen]);
 
-  const siteId = useEditorStore((s) => s.siteId);
   const site = useEditorStore((s) => s.site);
   const activePageSlug = useEditorStore((s) => s.activePageSlug);
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
@@ -197,13 +194,10 @@ export function ChatPanel({
   const chatWidth = useEditorStore((s) => s.chatWidth);
   const setChatDockMode = useEditorStore((s) => s.setChatDockMode);
 
-  const initSite = useEditorStore((s) => s.initSite);
   const setPreviewPatch = useEditorStore((s) => s.setPreviewPatch);
   const commitPreviewPatch = useEditorStore((s) => s.commitPreviewPatch);
   const cancelPreviewPatch = useEditorStore((s) => s.cancelPreviewPatch);
   const applyBlockUpdate = useEditorStore((s) => s.applyBlockUpdate);
-  const reorderBlocks = useEditorStore((s) => s.reorderBlocks);
-  const deleteBlock = useEditorStore((s) => s.deleteBlock);
 
   const activePage = site.pages.find((p) => p.slug === activePageSlug) ?? site.pages[0];
   const selectedBlock = activePage?.blocks.find((b) => b.id === selectedBlockId) ?? null;
@@ -294,190 +288,38 @@ export function ChatPanel({
 
   const dispatchToolActions = (
     actions: AiToolAction[],
-    lockedBlock: Block | null,
   ): {
     proposal?: ChatMessage['proposal'];
     imageResults?: ChatMessage['imageResults'];
     notice?: string;
   } => {
-    let proposal: ChatMessage['proposal'];
-    let imageResults: ChatMessage['imageResults'];
     let blockedNotice: string | undefined;
 
     for (const action of actions) {
-      // 單一區塊鎖定模式：嚴禁更動其他區塊或全域主題，所有調整改進預覽暫存態由使用者打勾保留或打叉放棄
-      if (lockedBlock) {
-        if (
-          action.type === 'delete_block' ||
-          action.type === 'reorder_blocks' ||
-          action.type === 'generate_site_blueprint' ||
-          action.type === 'update_theme_style'
-        ) {
-          blockedNotice = `※ 目前已將「${BLOCK_LABELS[lockedBlock.type]}」加入對話（鎖定模式），已略過全域或其它區塊的變更。若要調整全站主題或其它區塊，請先移除輸入框上方的附加區塊。`;
-          continue;
-        }
-
-        if (action.type === 'propose_block_preview') {
-          const matchingCandidates = action.payload.candidates.filter(
-            (c) => c.type === lockedBlock.type,
-          );
-          if (matchingCandidates.length === 0) {
-            blockedNotice = `※ 目前已鎖定「${BLOCK_LABELS[lockedBlock.type]}」，無法在此套用其它類型的區塊。若要新增或更換其它區塊，請先移除輸入框上方的附加區塊。`;
-            continue;
-          }
-          proposal = {
-            id: nextMsgId(),
-            action: 'replace',
-            targetBlockId: lockedBlock.id,
-            label: '調整預覽中',
-            candidates: matchingCandidates,
-          };
-          setPreviewPatch({
-            kind: 'block',
-            action: 'replace',
-            label: '調整預覽中',
-            targetBlockId: lockedBlock.id,
-            candidates: matchingCandidates,
-            activeCandidateIndex: 0,
-          });
-          continue;
-        }
-
-        if (action.type === 'apply_block_update') {
-          const nextVariant = action.payload.newVariant ?? lockedBlock.variant;
-          const nextProps = action.payload.partialProps
-            ? { ...lockedBlock.props, ...action.payload.partialProps }
-            : lockedBlock.props;
-          const updatedBlock = {
-            ...lockedBlock,
-            variant: nextVariant,
-            props: nextProps,
-          } as Block;
-          proposal = {
-            id: nextMsgId(),
-            action: 'replace',
-            targetBlockId: lockedBlock.id,
-            label: '調整預覽中',
-            candidates: [updatedBlock],
-          };
-          setPreviewPatch({
-            kind: 'block',
-            action: 'replace',
-            label: '調整預覽中',
-            targetBlockId: lockedBlock.id,
-            candidates: [updatedBlock],
-            activeCandidateIndex: 0,
-          });
-          continue;
-        }
-
-        if (action.type === 'fetch_brand_images') {
-          imageResults = {
-            blockId: lockedBlock.id,
-            source: action.payload.source,
-            keywords: action.payload.searchKeywords,
-            images: action.payload.images,
-          };
-          continue;
-        }
+      // 僅允許調整網站樣式（配色、字體、圓角），忽略所有其他變更工具
+      if (action.type !== 'update_theme_style') {
+        blockedNotice =
+          '※ 目前 AI 助理僅開放調整網站樣式（配色、字體與圓角），區塊佈局、文字內容與圖片請直接在畫布或左側區塊庫手動編輯。';
+        continue;
       }
 
-      switch (action.type) {
-        case 'propose_block_preview': {
-          proposal = {
-            id: nextMsgId(),
-            action: action.payload.action,
-            targetBlockId: action.payload.targetBlockId,
-            insertAfterBlockId: action.payload.insertAfterBlockId,
-            label: action.payload.label,
-            candidates: action.payload.candidates,
-          };
-          setPreviewPatch({
-            kind: 'block',
-            action: action.payload.action,
-            label: action.payload.label,
-            targetBlockId: action.payload.targetBlockId,
-            insertAfterBlockId: action.payload.insertAfterBlockId,
-            candidates: action.payload.candidates,
-            activeCandidateIndex: 0,
-          });
-          break;
-        }
-        case 'apply_block_update': {
-          const targetBlock = activePage?.blocks.find((b) => b.id === action.payload.blockId);
-          if (!targetBlock) {
-            blockedNotice = `※ 找不到目標區塊（${action.payload.blockId}），因此未套用變更。`;
-            break;
-          }
-          const nextVariant = action.payload.newVariant ?? targetBlock.variant;
-          const nextProps = action.payload.partialProps
-            ? { ...targetBlock.props, ...action.payload.partialProps }
-            : targetBlock.props;
-          const updatedBlock = {
-            ...targetBlock,
-            variant: nextVariant,
-            props: nextProps,
-          } as Block;
-          proposal = {
-            id: nextMsgId(),
-            action: 'replace',
-            targetBlockId: targetBlock.id,
-            label: '調整預覽中',
-            candidates: [updatedBlock],
-          };
-          setPreviewPatch({
-            kind: 'block',
-            action: 'replace',
-            label: '調整預覽中',
-            targetBlockId: targetBlock.id,
-            candidates: [updatedBlock],
-            activeCandidateIndex: 0,
-          });
-          break;
-        }
-        case 'update_theme_style': {
-          const themePatch = {
-            ...(action.payload.brandName ? { brandName: action.payload.brandName } : {}),
-            ...(action.payload.typography ? { typography: action.payload.typography } : {}),
-            ...(action.payload.radius ? { radius: action.payload.radius } : {}),
-            ...(action.payload.palette
-              ? { palette: { ...site.theme.palette, ...action.payload.palette } }
-              : {}),
-          };
+      const themePatch = {
+        ...(action.payload.typography ? { typography: action.payload.typography } : {}),
+        ...(action.payload.radius ? { radius: action.payload.radius } : {}),
+        ...(action.payload.palette
+          ? { palette: { ...site.theme.palette, ...action.payload.palette } }
+          : {}),
+      };
 
-          // 一律先進入主題預覽模式，由使用者打勾「保留」或打叉「放棄」
-          setPreviewPatch({
-            kind: 'theme',
-            label: '主題風格預覽',
-            themePatch,
-          });
-          break;
-        }
-        case 'reorder_blocks': {
-          reorderBlocks(action.payload.pageSlug, action.payload.orderedBlockIds);
-          break;
-        }
-        case 'delete_block': {
-          deleteBlock(action.payload.blockId);
-          break;
-        }
-        case 'fetch_brand_images': {
-          imageResults = {
-            blockId: action.payload.blockId,
-            source: action.payload.source,
-            keywords: action.payload.searchKeywords,
-            images: action.payload.images,
-          };
-          break;
-        }
-        case 'generate_site_blueprint': {
-          initSite(siteId, action.payload.site);
-          break;
-        }
-      }
+      // 一律先進入主題預覽模式，由使用者打勾「保留」或打叉「放棄」
+      setPreviewPatch({
+        kind: 'theme',
+        label: '主題風格預覽',
+        themePatch,
+      });
     }
 
-    return { proposal, imageResults, notice: blockedNotice };
+    return { notice: blockedNotice };
   };
 
   const sendMessage = async (text: string) => {
@@ -553,10 +395,7 @@ export function ChatPanel({
         return;
       }
 
-      const { proposal, imageResults, notice } = dispatchToolActions(
-        data.toolActions ?? [],
-        attachedBlock,
-      );
+      const { proposal, imageResults, notice } = dispatchToolActions(data.toolActions ?? []);
 
       const baseText = data.text ?? '已完成操作。';
       const displayText = notice ? `${baseText}\n\n${notice}` : baseText;
@@ -886,80 +725,38 @@ export function ChatPanel({
                     className="absolute left-0 top-full z-50 mt-1.5 max-h-[380px] w-72 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl sm:w-80"
                   >
                     <p className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                      版型與區塊
+                      配色風格靈感
                     </p>
                     {[
-                      {
-                        icon: <Layers className="h-3.5 w-3.5 text-indigo-500" />,
-                        label: '新增核心服務區塊',
-                        prompt: '幫我新增一個核心服務區塊，想先看看不同版型',
-                      },
-                      {
-                        icon: <Layers className="h-3.5 w-3.5 text-blue-500" />,
-                        label: '新增常見問題 FAQ',
-                        prompt: '幫我新增一個常見問題 FAQ 區塊，包含 4 個實用的問答',
-                      },
-                      {
-                        icon: <Layers className="h-3.5 w-3.5 text-rose-500" />,
-                        label: '新增精選作品集',
-                        prompt: '幫我新增一個精選作品集區塊，先預覽不同排列方式',
-                      },
-                      {
-                        icon: <MessageSquareQuote className="h-3.5 w-3.5 text-purple-500" />,
-                        label: '新增客戶見證／評價',
-                        prompt: '幫我新增一個客戶見證區塊，寫 3 則真實感強的推薦語',
-                      },
-                      {
-                        icon: <Layers className="h-3.5 w-3.5 text-cyan-600" />,
-                        label: '新增數據實績列',
-                        prompt: '幫我新增一個數據實績區塊，呈現 4 項亮眼指標',
-                      },
-                      {
-                        icon: <Layers className="h-3.5 w-3.5 text-amber-500" />,
-                        label: '新增品牌故事時間軸',
-                        prompt: '幫我新增一個品牌故事區塊，使用時間軸版型呈現',
-                      },
-                    ].map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => fillPrompt(item.prompt)}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-                      >
-                        {item.icon}
-                        <span>{item.label}</span>
-                      </button>
-                    ))}
-
-                    <div className="my-1 border-t border-zinc-100" />
-                    <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                      風格與配色
-                    </p>
-                    {[
-                      {
-                        icon: <Wand2 className="h-3.5 w-3.5 text-blue-500" />,
-                        label: selectedBlock
-                          ? `換「${BLOCK_LABELS[selectedBlock.type]}」版型風格`
-                          : '換首屏版型風格',
-                        prompt: selectedBlock
-                          ? `幫我換一下「${BLOCK_LABELS[selectedBlock.type]}」的版型風格`
-                          : '幫我換一下首屏的版型風格',
-                      },
                       {
                         icon: <Palette className="h-3.5 w-3.5 text-emerald-500" />,
-                        label: '預覽主題換色',
-                        prompt: '幫我預覽換一組全域主題配色',
+                        label: '隨機換一組主題配色',
+                        prompt: '幫我預覽換一組有質感的全站主題配色',
                       },
                       {
                         icon: <Palette className="h-3.5 w-3.5 text-amber-600" />,
                         label: '溫暖精品咖啡館風格',
-                        prompt: '把網站主題風格調整成溫暖質感的精品咖啡館配色與襯線字體',
+                        prompt: '把網站樣式調整成溫暖質感的精品咖啡館配色與襯線字體',
                       },
                       {
                         icon: <Palette className="h-3.5 w-3.5 text-indigo-600" />,
                         label: '極簡現代科技感風格',
-                        prompt: '把網站主題風格調整成極簡現代的科技感深淺對比配色',
+                        prompt: '把網站樣式調整成極簡現代的科技感配色與俐落無襯線字體',
+                      },
+                      {
+                        icon: <Palette className="h-3.5 w-3.5 text-teal-600" />,
+                        label: '森林自然療癒風格',
+                        prompt: '把網站樣式調整成沉穩放鬆的森林苔綠與自然米白配色',
+                      },
+                      {
+                        icon: <Palette className="h-3.5 w-3.5 text-rose-500" />,
+                        label: '柔和玫瑰奶茶風格',
+                        prompt: '把網站樣式調整成柔和優雅的玫瑰奶茶配色',
+                      },
+                      {
+                        icon: <Palette className="h-3.5 w-3.5 text-zinc-700" />,
+                        label: '高對比黑白建築風格',
+                        prompt: '把網站樣式調整成高對比的極簡黑白建築美學風格',
                       },
                     ].map((item) => (
                       <button
@@ -976,23 +773,28 @@ export function ChatPanel({
 
                     <div className="my-1 border-t border-zinc-100" />
                     <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                      文案與素材
+                      字體與圓角
                     </p>
                     {[
                       {
-                        icon: <ImageIcon className="h-3.5 w-3.5 text-amber-500" />,
-                        label: '搜尋圖片素材',
-                        prompt: '幫我找適合的品牌空間圖片素材',
-                      },
-                      {
                         icon: <Sparkles className="h-3.5 w-3.5 text-violet-500" />,
-                        label: '優化首屏主標與副標',
-                        prompt: '幫我優化首屏的標題與副標文案，讓品牌賣點更鮮明吸睛',
+                        label: '改成優雅襯線字體',
+                        prompt: '把全站字體改成優雅的襯線字體',
                       },
                       {
-                        icon: <Sparkles className="h-3.5 w-3.5 text-teal-600" />,
-                        label: '加強聯絡區行動呼籲',
-                        prompt: '幫我潤飾聯絡區塊的標題與按鈕文字，提升訪客填寫意願',
+                        icon: <Sparkles className="h-3.5 w-3.5 text-blue-500" />,
+                        label: '改成醒目雜誌標題風',
+                        prompt: '把全站字體改成鮮明有張力的雜誌感標題風格',
+                      },
+                      {
+                        icon: <Wand2 className="h-3.5 w-3.5 text-amber-500" />,
+                        label: '圓角改得更柔和圓潤',
+                        prompt: '把全站卡片與按鈕圓角調整得更柔和圓潤',
+                      },
+                      {
+                        icon: <Wand2 className="h-3.5 w-3.5 text-slate-600" />,
+                        label: '改成俐落直角風格',
+                        prompt: '把全站卡片與按鈕改成俐落的直角風格',
                       },
                     ].map((item) => (
                       <button
@@ -1195,11 +997,7 @@ export function ChatPanel({
                     void sendMessage(input);
                   }
                 }}
-                placeholder={
-                  attachedBlock
-                    ? `輸入對「${BLOCK_LABELS[attachedBlock.type]}」的調整指令（僅會修改此區塊）...`
-                    : '輸入指令（例：新增服務區塊、找咖啡廳圖片、換主題配色）...'
-                }
+                placeholder="輸入想要的網站樣式（例：溫暖咖啡館配色、極簡科技風、襯線字體、圓角改大）..."
                 className="w-full resize-none rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
               />
 

@@ -210,3 +210,41 @@ export function createCmsTools(onAction: (action: AiToolAction) => void) {
     }),
   };
 }
+
+export const StyleOnlyThemeInputSchema = z.object({
+  palette: ThemePaletteSchema.partial()
+    .optional()
+    .describe('全站色彩設定（主色、強調色、背景、底色、文字色）'),
+  typography: TypographyPresetSchema.optional().describe(
+    '全站字體風格（modern-sans / elegant-serif / bold-editorial）',
+  ),
+  radius: RadiusPresetSchema.optional().describe('全站圓角風格（none / sm / md / full）'),
+});
+
+/**
+ * 僅允許調整樣式（配色、字體、圓角）的精簡工具集：
+ * 不註冊任何新增／刪除／排序／改文案／找圖／重建整站工具。
+ */
+export function createStyleOnlyTools(onAction: (action: AiToolAction) => void) {
+  return {
+    update_theme_style: tool({
+      description:
+        '僅用於調整網站視覺樣式（色彩 palette、字體 typography、圓角 radius）。所有修改皆會先進入預覽模式讓使用者打勾保留或打叉放棄。',
+      inputSchema: StyleOnlyThemeInputSchema,
+      execute: async (input) => {
+        onAction({
+          type: 'update_theme_style',
+          payload: {
+            palette: input.palette,
+            typography: input.typography,
+            radius: input.radius,
+            previewOnly: true,
+          },
+        });
+        return {
+          status: 'theme_preview_ready',
+        };
+      },
+    }),
+  };
+}

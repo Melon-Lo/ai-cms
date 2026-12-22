@@ -6,16 +6,10 @@ import { generateText, type LanguageModel, stepCountIs } from 'ai';
 import { z } from 'zod';
 
 import { buildSystemPrompt, type SiteContext, SiteContextSchema } from '@/lib/ai/system-prompt';
-import { type AiToolAction, createCmsTools } from '@/lib/ai/tools';
+import { type AiToolAction, createStyleOnlyTools } from '@/lib/ai/tools';
 import { getCurrentUser } from '@/lib/auth/session';
 import { type AiQuotaSummary, getUserDailyQuota, recordUserAiUsage } from '@/lib/db/ai-usage';
-import { searchBrandImages } from '@/lib/images/search';
-import {
-  createAddFaqCandidates,
-  createAddServicesCandidates,
-  createNextThemePreset,
-  createReplaceBlockCandidates,
-} from '@/lib/mock/preview-candidates';
+import { createNextThemePreset } from '@/lib/mock/preview-candidates';
 
 const ChatRequestSchema = z.object({
   messages: z
@@ -82,41 +76,16 @@ async function buildDemoFallbackResponse(
   userText: string,
   context: SiteContext,
 ): Promise<{ text: string; toolActions: AiToolAction[] }> {
-  const notice = '（目前未設定 AI API Key，由本機 Demo 模式模擬 `/api/chat` Tool Calling）';
+  const notice = '（目前未設定 AI API Key，由本機 Demo 模式模擬）';
 
-  if (/圖片|照片|找圖|換圖|image|photo/i.test(userText)) {
-    const keyword = /辦公室|團隊|設計/.test(userText)
-      ? 'minimalist design studio office'
-      : /建築|空間|旅宿/.test(userText)
-        ? 'minimalist architecture interior'
-        : 'specialty coffee cafe interior';
-    const result = await searchBrandImages(keyword, 'landscape', 4);
-    return {
-      text: `已透過圖片搜尋服務（來源：${result.source}）為你找到 ${result.images.length} 張素材，可直接點擊套用至目前選取區塊。${notice}`,
-      toolActions: [
-        {
-          type: 'fetch_brand_images',
-          payload: {
-            blockId: context.selectedBlockId ?? context.pageOutline[0]?.id ?? 'hero_1',
-            searchKeywords: keyword,
-            orientation: 'landscape',
-            images: result.images,
-            source: result.source,
-          },
-        },
-      ],
-    };
-  }
-
-  if (/主題|配色|深綠|換色|風格/.test(userText) && !context.selectedBlock) {
+  if (/主題|配色|顏色|字體|圓角|深綠|換色|風格|極簡|咖啡|暖|冷|暗|亮|奢華/.test(userText)) {
     const next = createNextThemePreset(context.currentTheme);
     return {
-      text: `已為你準備「${next.label}」全域主題預覽，請在畫布上方確認套用或取消。${notice}`,
+      text: `已為你準備「${next.label}」樣式預覽，請在畫布上方打勾保留或打叉放棄。${notice}`,
       toolActions: [
         {
           type: 'update_theme_style',
           payload: {
-            brandName: next.theme.brandName,
             palette: next.theme.palette,
             typography: next.theme.typography,
             radius: next.theme.radius,
@@ -127,62 +96,8 @@ async function buildDemoFallbackResponse(
     };
   }
 
-  if (/faq|常見問題|問答/i.test(userText)) {
-    const candidates = createAddFaqCandidates();
-    return {
-      text: `已準備 2 種「常見問題」候選版型，Hover 下方卡片可即時預覽比對。${notice}`,
-      toolActions: [
-        {
-          type: 'propose_block_preview',
-          payload: {
-            action: 'add',
-            insertAfterBlockId: context.selectedBlockId ?? undefined,
-            label: '預覽中：新增常見問題區塊',
-            candidates,
-          },
-        },
-      ],
-    };
-  }
-
-  if (/新增|服務|區塊/.test(userText)) {
-    const candidates = createAddServicesCandidates();
-    return {
-      text: `已準備 3 種「核心服務」候選版型，滑鼠移過卡片就能在右側畫布預覽。${notice}`,
-      toolActions: [
-        {
-          type: 'propose_block_preview',
-          payload: {
-            action: 'add',
-            insertAfterBlockId: context.selectedBlockId ?? undefined,
-            label: '預覽中：新增核心服務區塊',
-            candidates,
-          },
-        },
-      ],
-    };
-  }
-
-  if (context.selectedBlock) {
-    const candidates = createReplaceBlockCandidates(context.selectedBlock);
-    return {
-      text: `已針對「${context.selectedBlock.id}」產生 ${candidates.length} 種版型變體供即時預覽。${notice}`,
-      toolActions: [
-        {
-          type: 'propose_block_preview',
-          payload: {
-            action: 'replace',
-            targetBlockId: context.selectedBlock.id,
-            label: `預覽中：切換 ${context.selectedBlock.type} 風格`,
-            candidates,
-          },
-        },
-      ],
-    };
-  }
-
   return {
-    text: `已收到你的需求！若要啟用真實 LLM Tool Calling，請於 .env.local 設定 GOOGLE_GENERATIVE_AI_API_KEY 或 OPENAI_API_KEY。現在你也可以試著輸入「新增服務區塊」、「幫我找咖啡廳圖片」、「新增 FAQ」或「換主題配色」。${notice}`,
+    text: `目前 AI 助理僅開放「調整網站樣式」（配色、字體與圓角），區塊佈局、文字內容與圖片請直接在畫布或左側區塊庫手動編輯。你可以試著輸入「換成溫暖咖啡館風格」或「預覽主題換色」。${notice}`,
     toolActions: [],
   };
 }
@@ -250,7 +165,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const toolActions: AiToolAction[] = [];
-    const tools = createCmsTools((action) => {
+    const tools = createStyleOnlyTools((action) => {
       toolActions.push(action);
     });
 
