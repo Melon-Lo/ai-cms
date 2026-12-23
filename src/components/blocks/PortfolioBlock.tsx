@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import type { PortfolioBlock as PortfolioBlockType } from '@/lib/schemas/blocks';
+import { getContrastTextColor } from '@/lib/utils/theme-vars';
 
 import { EditableImage } from './EditableImage';
 import {
@@ -24,37 +25,81 @@ const NEW_PORTFOLIO_ITEM = {
 type PortfolioBlockProps = Pick<PortfolioBlockType, 'id' | 'variant' | 'props'>;
 
 export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
-  const { heading, subheading, items } = props;
+  const {
+    heading,
+    showHeading,
+    subheading,
+    showSubheading,
+    showCategory,
+    showSummary,
+    headerAlign,
+    columns,
+    bgColor,
+    accentColor,
+    cardRadius,
+    items,
+  } = props;
   const subheadingText = subheading ?? `精選 ${items.length} 件代表作品`;
   const [activeIndex, setActiveIndex] = useState(0);
   const { enabled: isEditing } = useInlineEdit();
   const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
+
+  const isHeadingVisible = showHeading !== false;
+  const isSubheadingVisible = showSubheading !== false;
+  const isCategoryVisible = showCategory !== false;
+  const isSummaryVisible = showSummary !== false;
+  const align = headerAlign ?? 'left';
+  const headerTextClass =
+    align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
+  const masonryColsClass =
+    columns === 2
+      ? 'columns-1 gap-5 space-y-5 @2xl:columns-2 @2xl:gap-6 @2xl:space-y-6'
+      : 'columns-1 gap-5 space-y-5 @2xl:columns-2 @2xl:gap-6 @2xl:space-y-6 @5xl:columns-3';
+  const sectionVars = {
+    ...(bgColor
+      ? {
+          backgroundColor: bgColor,
+          color: getContrastTextColor(bgColor),
+          '--cms-bg': bgColor,
+          '--cms-text': getContrastTextColor(bgColor),
+          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+        }
+      : {}),
+    ...(accentColor ? { '--cms-accent': accentColor } : {}),
+    ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+  } as CSSProperties;
 
   if (variant === 'masonry-gallery') {
     return (
       <section
         id={id}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-        style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
+        style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
         <div className="mx-auto w-full max-w-6xl">
-          <div className="mb-10 flex flex-col gap-2 @2xl:mb-12 @2xl:flex-row @2xl:items-end @2xl:justify-between">
-            <h2
-              className="text-2xl leading-tight @2xl:text-4xl"
-              style={{
-                fontFamily: 'var(--cms-font-heading)',
-                fontWeight: 'var(--cms-heading-weight)',
-                letterSpacing: 'var(--cms-heading-tracking)',
-              }}
-            >
-              <EditableText blockId={id} path="props.heading" value={heading} />
-            </h2>
-            <p className="text-sm" style={{ color: 'var(--cms-muted)' }}>
-              <EditableText blockId={id} path="props.subheading" value={subheadingText} />
-            </p>
-          </div>
+          {isHeadingVisible || isSubheadingVisible ? (
+            <div className={`mb-10 flex flex-col gap-2 @2xl:mb-12 ${headerTextClass}`}>
+              {isHeadingVisible ? (
+                <h2
+                  className="text-2xl leading-tight @2xl:text-4xl"
+                  style={{
+                    fontFamily: 'var(--cms-font-heading)',
+                    fontWeight: 'var(--cms-heading-weight)',
+                    letterSpacing: 'var(--cms-heading-tracking)',
+                  }}
+                >
+                  <EditableText blockId={id} path="props.heading" value={heading} />
+                </h2>
+              ) : null}
+              {isSubheadingVisible ? (
+                <p className="text-sm" style={{ color: 'var(--cms-muted)' }}>
+                  <EditableText blockId={id} path="props.subheading" value={subheadingText} />
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
-          <div className="columns-1 gap-5 space-y-5 @2xl:columns-2 @2xl:gap-6 @2xl:space-y-6 @5xl:columns-3">
+          <div className={masonryColsClass}>
             {items.map((item, idx) => {
               const aspectClass =
                 idx % 3 === 0 ? 'aspect-[4/5]' : idx % 3 === 1 ? 'aspect-[4/3]' : 'aspect-square';
@@ -101,7 +146,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                       </EditableImage>
                     </div>
                     <div className="p-5">
-                      {item.category ? (
+                      {isCategoryVisible && item.category ? (
                         <p
                           className="text-xs font-semibold tracking-wider uppercase"
                           style={{ color: 'var(--cms-accent)' }}
@@ -123,7 +168,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                           value={item.title}
                         />
                       </h3>
-                      {item.summary ? (
+                      {isSummaryVisible && item.summary ? (
                         <p
                           className="mt-1.5 text-sm leading-relaxed"
                           style={{ color: 'var(--cms-muted)' }}
@@ -174,20 +219,24 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
     <section
       id={id}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-      style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
+      style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3 @2xl:mb-10">
-          <h2
-            className="text-2xl leading-tight @2xl:text-4xl"
-            style={{
-              fontFamily: 'var(--cms-font-heading)',
-              fontWeight: 'var(--cms-heading-weight)',
-              letterSpacing: 'var(--cms-heading-tracking)',
-            }}
-          >
-            <EditableText blockId={id} path="props.heading" value={heading} />
-          </h2>
+          {isHeadingVisible ? (
+            <h2
+              className={`text-2xl leading-tight @2xl:text-4xl ${headerTextClass}`}
+              style={{
+                fontFamily: 'var(--cms-font-heading)',
+                fontWeight: 'var(--cms-heading-weight)',
+                letterSpacing: 'var(--cms-heading-tracking)',
+              }}
+            >
+              <EditableText blockId={id} path="props.heading" value={heading} />
+            </h2>
+          ) : (
+            <span />
+          )}
           <div className="flex items-center gap-2">
             <ItemAddButton
               blockId={id}
@@ -268,17 +317,19 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
 
             <div className="flex flex-col justify-between p-5 @2xl:p-8 @5xl:col-span-5 @5xl:p-10">
               <div className="space-y-3 @2xl:space-y-4">
-                <p
-                  className="text-xs font-bold tracking-[0.2em] uppercase"
-                  style={{ color: 'var(--cms-accent)' }}
-                >
-                  <EditableText
-                    blockId={id}
-                    path={`props.items.${safeIndex}.category`}
-                    value={current.category ?? '精選案例'}
-                  />{' '}
-                  · {String(safeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
-                </p>
+                {isCategoryVisible ? (
+                  <p
+                    className="text-xs font-bold tracking-[0.2em] uppercase"
+                    style={{ color: 'var(--cms-accent)' }}
+                  >
+                    <EditableText
+                      blockId={id}
+                      path={`props.items.${safeIndex}.category`}
+                      value={current.category ?? '精選案例'}
+                    />{' '}
+                    · {String(safeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+                  </p>
+                ) : null}
                 <h3
                   className="text-xl leading-snug @2xl:text-3xl"
                   style={{
@@ -292,7 +343,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                     value={current.title}
                   />
                 </h3>
-                {current.summary ? (
+                {isSummaryVisible && current.summary ? (
                   <p
                     className="text-sm leading-relaxed @2xl:text-base"
                     style={{ color: 'var(--cms-muted)' }}

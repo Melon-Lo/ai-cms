@@ -1,6 +1,9 @@
 'use client';
 
+import type { CSSProperties } from 'react';
+
 import type { TestimonialsBlock as TestimonialsBlockType } from '@/lib/schemas/blocks';
+import { getContrastTextColor } from '@/lib/utils/theme-vars';
 
 import { EditableIcon } from './EditableIcon';
 import { EditableImage } from './EditableImage';
@@ -21,30 +24,65 @@ const NEW_TESTIMONIAL_ITEM = {
 type TestimonialsBlockProps = Pick<TestimonialsBlockType, 'id' | 'variant' | 'props'>;
 
 export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps) {
-  const { heading, items } = props;
+  const {
+    heading,
+    showHeading,
+    showIcons,
+    showRole,
+    headerAlign,
+    columns,
+    bgColor,
+    accentColor,
+    cardRadius,
+    items,
+  } = props;
   const { enabled: isEditing } = useInlineEdit();
   const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
+
+  const isHeadingVisible = showHeading !== false;
+  const isIconsVisible = showIcons !== false;
+  const isRoleVisible = showRole !== false;
+  const align = headerAlign ?? 'center';
+  const headerTextClass =
+    align === 'left' ? 'text-left' : align === 'right' ? 'text-right' : 'text-center';
+  const gridColsClass =
+    columns === 2 ? 'grid-cols-1 @3xl:grid-cols-2' : 'grid-cols-1 @3xl:grid-cols-3';
+  const sectionVars = {
+    ...(bgColor
+      ? {
+          backgroundColor: bgColor,
+          color: getContrastTextColor(bgColor),
+          '--cms-bg': bgColor,
+          '--cms-text': getContrastTextColor(bgColor),
+          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+        }
+      : {}),
+    ...(accentColor ? { '--cms-accent': accentColor } : {}),
+    ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+  } as CSSProperties;
 
   if (variant === 'quote-cards') {
     return (
       <section
         id={id}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-        style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
+        style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
       >
         <div className="mx-auto w-full max-w-6xl">
-          <h2
-            className="mb-10 text-center text-2xl @2xl:mb-12 @2xl:text-4xl"
-            style={{
-              fontFamily: 'var(--cms-font-heading)',
-              fontWeight: 'var(--cms-heading-weight)',
-              letterSpacing: 'var(--cms-heading-tracking)',
-            }}
-          >
-            <EditableText blockId={id} path="props.heading" value={heading} />
-          </h2>
+          {isHeadingVisible ? (
+            <h2
+              className={`mb-10 text-2xl @2xl:mb-12 @2xl:text-4xl ${headerTextClass}`}
+              style={{
+                fontFamily: 'var(--cms-font-heading)',
+                fontWeight: 'var(--cms-heading-weight)',
+                letterSpacing: 'var(--cms-heading-tracking)',
+              }}
+            >
+              <EditableText blockId={id} path="props.heading" value={heading} />
+            </h2>
+          ) : null}
 
-          <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-3 @2xl:gap-6">
+          <div className={`grid gap-5 @2xl:gap-6 ${gridColsClass}`}>
             {items.map((item, idx) => (
               <figure
                 key={`${item.author}-${idx}`}
@@ -64,17 +102,19 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                   className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
                 <div>
-                  <div className="mb-4">
-                    <EditableIcon
-                      blockId={id}
-                      path={`props.items.${idx}.icon`}
-                      value={item.icon}
-                      defaultIcon="quote"
-                      iconClassName="h-7 w-7 opacity-80"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md"
-                      style={{ color: 'var(--cms-accent)' }}
-                    />
-                  </div>
+                  {isIconsVisible ? (
+                    <div className="mb-4">
+                      <EditableIcon
+                        blockId={id}
+                        path={`props.items.${idx}.icon`}
+                        value={item.icon}
+                        defaultIcon="quote"
+                        iconClassName="h-7 w-7 opacity-80"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md"
+                        style={{ color: 'var(--cms-accent)' }}
+                      />
+                    </div>
+                  ) : null}
                   <blockquote className="text-sm leading-relaxed @2xl:text-base">
                     <EditableText
                       blockId={id}
@@ -97,7 +137,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                       value={item.author}
                     />
                   </p>
-                  {item.role ? (
+                  {isRoleVisible && item.role ? (
                     <p className="mt-0.5 text-xs" style={{ color: 'var(--cms-muted)' }}>
                       <EditableText
                         blockId={id}
@@ -129,16 +169,18 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
     <section
       id={id}
       className="w-full overflow-hidden py-12 @2xl:py-20"
-      style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
+      style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >
-      <div className="mx-auto mb-8 max-w-6xl px-5 text-center @2xl:mb-10 @2xl:px-10">
-        <p
-          className="text-xs font-bold tracking-[0.22em] uppercase"
-          style={{ color: 'var(--cms-muted)' }}
-        >
-          <EditableText blockId={id} path="props.heading" value={heading} />
-        </p>
-      </div>
+      {isHeadingVisible ? (
+        <div className={`mx-auto mb-8 max-w-6xl px-5 @2xl:mb-10 @2xl:px-10 ${headerTextClass}`}>
+          <p
+            className="text-xs font-bold tracking-[0.22em] uppercase"
+            style={{ color: 'var(--cms-muted)' }}
+          >
+            <EditableText blockId={id} path="props.heading" value={heading} />
+          </p>
+        </div>
+      ) : null}
 
       <div className="relative flex w-full overflow-hidden">
         <div className="cms-marquee flex shrink-0 items-center gap-6 px-3">
@@ -182,7 +224,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                       value={item.author}
                     />
                   </p>
-                  {item.role ? (
+                  {isRoleVisible && item.role ? (
                     <p className="whitespace-nowrap text-xs" style={{ color: 'var(--cms-muted)' }}>
                       <EditableText
                         blockId={id}

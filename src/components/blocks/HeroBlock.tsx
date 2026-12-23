@@ -19,8 +19,12 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     ctaText,
     ctaHref,
     showCta,
+    showImage,
+    imagePosition,
+    mobileOrder,
     ctaBgColor,
     bgColor,
+    cardRadius,
     contentPosition,
     textAlign,
     showOverlay,
@@ -33,6 +37,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
   const isTitleVisible = showTitle !== false;
   const isSubtitleVisible = showSubtitle !== false;
   const isCtaVisible = showCta !== false;
+  const isImageVisible = showImage !== false;
 
   if (variant === 'full-bg') {
     const resolvedBgColor = bgColor ?? 'var(--cms-primary)';
@@ -148,15 +153,51 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
   }
 
   if (variant === 'split-right') {
+    const resolvedTextAlign = textAlign ?? 'left';
+    const textAlignClass =
+      resolvedTextAlign === 'center'
+        ? 'text-center'
+        : resolvedTextAlign === 'right'
+          ? 'text-right'
+          : 'text-left';
+    const ctaJustifyClass =
+      resolvedTextAlign === 'center'
+        ? 'justify-center'
+        : resolvedTextAlign === 'right'
+          ? 'justify-end'
+          : 'justify-start';
+    const subtitleAlignClass =
+      resolvedTextAlign === 'center' ? 'mx-auto' : resolvedTextAlign === 'right' ? 'ml-auto' : '';
+    const isImageLeft = imagePosition === 'left';
+    const isMediaFirstMobile = mobileOrder === 'media-first';
+    const textOrderClass = isImageVisible
+      ? `${isMediaFirstMobile ? 'order-2' : 'order-1'} ${isImageLeft ? '@5xl:order-2' : '@5xl:order-1'}`
+      : '';
+    const imageOrderClass = `${isMediaFirstMobile ? 'order-1' : 'order-2'} ${isImageLeft ? '@5xl:order-1' : '@5xl:order-2'}`;
+    const resolvedBgColor = bgColor ?? 'var(--cms-bg)';
+    const resolvedTextColor = bgColor ? getContrastTextColor(bgColor) : 'var(--cms-text)';
+    const resolvedCtaBg = ctaBgColor ?? 'var(--cms-primary)';
+    const resolvedCtaColor = ctaBgColor ? getContrastTextColor(ctaBgColor) : '#ffffff';
+
     return (
       <section
         id={id}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-28"
-        style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
+        style={
+          {
+            backgroundColor: resolvedBgColor,
+            color: resolvedTextColor,
+            ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+          } as React.CSSProperties
+        }
       >
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 @5xl:grid-cols-2 @5xl:gap-16">
-          <div className="space-y-5 @2xl:space-y-6">
-            {badge ? (
+        <div
+          className={`mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 ${
+            isImageVisible ? '@5xl:grid-cols-2 @5xl:gap-16' : 'max-w-3xl'
+          }`}
+        >
+          <div className={`space-y-5 @2xl:space-y-6 ${textAlignClass} ${textOrderClass}`}>
+            {isBadgeVisible && badge ? (
               <span
                 className="inline-flex items-center px-3.5 py-1 text-xs font-semibold tracking-wider uppercase"
                 style={{
@@ -168,119 +209,157 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                 <EditableText blockId={id} path="props.badge" value={badge} />
               </span>
             ) : null}
-            <h1
-              className="text-3xl leading-[1.18] @2xl:text-5xl"
-              style={{
-                fontFamily: 'var(--cms-font-heading)',
-                fontWeight: 'var(--cms-heading-weight)',
-                letterSpacing: 'var(--cms-heading-tracking)',
-                color: 'var(--cms-text)',
-              }}
-            >
-              <EditableText blockId={id} path="props.title" value={title} />
-            </h1>
-            <p
-              className="max-w-xl text-sm leading-relaxed @2xl:text-lg"
-              style={{ color: 'var(--cms-muted)' }}
-            >
-              <EditableText blockId={id} path="props.subtitle" value={subtitle} multiline />
-            </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <EditableLink
-                blockId={id}
-                href={safeHref}
-                hrefPath="props.ctaHref"
-                className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            {isTitleVisible ? (
+              <h1
+                className="text-3xl leading-[1.18] @2xl:text-5xl"
                 style={{
-                  backgroundColor: 'var(--cms-primary)',
-                  borderRadius: 'var(--cms-radius-btn)',
+                  fontFamily: 'var(--cms-font-heading)',
+                  fontWeight: 'var(--cms-heading-weight)',
+                  letterSpacing: 'var(--cms-heading-tracking)',
+                  color: resolvedTextColor,
                 }}
               >
-                <EditableText blockId={id} path="props.ctaText" value={ctaText} />
-                <ArrowRight className="h-4 w-4" />
-              </EditableLink>
-            </div>
+                <EditableText blockId={id} path="props.title" value={title} />
+              </h1>
+            ) : null}
+            {isSubtitleVisible ? (
+              <p
+                className={`max-w-xl text-sm leading-relaxed @2xl:text-lg ${subtitleAlignClass}`}
+                style={{
+                  color: bgColor ? 'inherit' : 'var(--cms-muted)',
+                  opacity: bgColor ? 0.8 : 1,
+                }}
+              >
+                <EditableText blockId={id} path="props.subtitle" value={subtitle} multiline />
+              </p>
+            ) : null}
+            {isCtaVisible ? (
+              <div className={`flex flex-wrap items-center gap-4 pt-2 ${ctaJustifyClass}`}>
+                <EditableLink
+                  blockId={id}
+                  href={safeHref}
+                  hrefPath="props.ctaHref"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold transition-opacity hover:opacity-90"
+                  style={{
+                    backgroundColor: resolvedCtaBg,
+                    color: resolvedCtaColor,
+                    borderRadius: 'var(--cms-radius-btn)',
+                  }}
+                >
+                  <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+                  <ArrowRight className="h-4 w-4" />
+                </EditableLink>
+              </div>
+            ) : null}
           </div>
 
-          <div
-            className="relative aspect-[4/3] w-full overflow-hidden border"
-            style={{
-              backgroundColor: 'var(--cms-surface)',
-              borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
-              borderRadius: 'var(--cms-radius-card)',
-            }}
-          >
-            <EditableImage blockId={id} path="props.imageUrl" src={imageUrl} alt={title}>
-              <div
-                className="flex h-full w-full items-center justify-center p-8 text-sm"
-                style={{
-                  background:
-                    'linear-gradient(135deg, var(--cms-surface), color-mix(in srgb, var(--cms-primary) 12%, var(--cms-surface)))',
-                  color: 'var(--cms-muted)',
-                }}
-              >
-                品牌形象主視覺（點擊上傳圖片）
-              </div>
-            </EditableImage>
-          </div>
+          {isImageVisible ? (
+            <div
+              className={`relative aspect-[4/3] w-full overflow-hidden border ${imageOrderClass}`}
+              style={{
+                backgroundColor: 'var(--cms-surface)',
+                borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
+                borderRadius: 'var(--cms-radius-card)',
+              }}
+            >
+              <EditableImage blockId={id} path="props.imageUrl" src={imageUrl} alt={title}>
+                <div
+                  className="flex h-full w-full items-center justify-center p-8 text-sm"
+                  style={{
+                    background:
+                      'linear-gradient(135deg, var(--cms-surface), color-mix(in srgb, var(--cms-primary) 12%, var(--cms-surface)))',
+                    color: 'var(--cms-muted)',
+                  }}
+                >
+                  品牌形象主視覺（點擊或於設定上傳圖片）
+                </div>
+              </EditableImage>
+            </div>
+          ) : null}
         </div>
       </section>
     );
   }
 
   // centered-minimal
+  const resolvedTextAlign = textAlign ?? 'center';
+  const alignItemsClass =
+    resolvedTextAlign === 'left'
+      ? 'items-start text-left'
+      : resolvedTextAlign === 'right'
+        ? 'items-end text-right'
+        : 'items-center text-center';
+  const resolvedBgColor = bgColor ?? 'var(--cms-bg)';
+  const resolvedTextColor = bgColor ? getContrastTextColor(bgColor) : 'var(--cms-text)';
+  const resolvedCtaBg = ctaBgColor ?? 'var(--cms-primary)';
+  const resolvedCtaColor = ctaBgColor ? getContrastTextColor(ctaBgColor) : '#ffffff';
+
   return (
     <section
       id={id}
       className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-32"
-      style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
+      style={
+        {
+          backgroundColor: resolvedBgColor,
+          color: resolvedTextColor,
+          ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+        } as React.CSSProperties
+      }
     >
-      <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
-        {badge ? (
+      <div className={`mx-auto flex w-full max-w-4xl flex-col ${alignItemsClass}`}>
+        {isBadgeVisible && badge ? (
           <span
             className="mb-5 inline-flex items-center border px-4 py-1.5 text-xs font-medium tracking-[0.2em] uppercase @2xl:mb-6"
             style={{
-              borderColor: 'color-mix(in srgb, var(--cms-text) 18%, transparent)',
-              color: 'var(--cms-muted)',
+              borderColor: 'color-mix(in srgb, currentColor 22%, transparent)',
+              color: bgColor ? 'inherit' : 'var(--cms-muted)',
+              opacity: bgColor ? 0.8 : 1,
               borderRadius: 'var(--cms-radius-badge)',
             }}
           >
             <EditableText blockId={id} path="props.badge" value={badge} />
           </span>
         ) : null}
-        <h1
-          className="text-3xl leading-[1.18] @2xl:text-5xl @5xl:text-6xl"
-          style={{
-            fontFamily: 'var(--cms-font-heading)',
-            fontWeight: 'var(--cms-heading-weight)',
-            letterSpacing: 'var(--cms-heading-tracking)',
-            color: 'var(--cms-text)',
-          }}
-        >
-          <EditableText blockId={id} path="props.title" value={title} />
-        </h1>
-        <p
-          className="mt-5 max-w-2xl text-sm leading-relaxed @2xl:mt-6 @2xl:text-lg"
-          style={{ color: 'var(--cms-muted)' }}
-        >
-          <EditableText blockId={id} path="props.subtitle" value={subtitle} multiline />
-        </p>
-        <div className="mt-7 @2xl:mt-9">
-          <EditableLink
-            blockId={id}
-            href={safeHref}
-            hrefPath="props.ctaHref"
-            className="inline-flex items-center gap-2 px-7 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 @2xl:px-8 @2xl:py-3.5 @2xl:text-base"
+        {isTitleVisible ? (
+          <h1
+            className="text-3xl leading-[1.18] @2xl:text-5xl @5xl:text-6xl"
             style={{
-              backgroundColor: 'var(--cms-primary)',
-              borderRadius: 'var(--cms-radius-btn)',
+              fontFamily: 'var(--cms-font-heading)',
+              fontWeight: 'var(--cms-heading-weight)',
+              letterSpacing: 'var(--cms-heading-tracking)',
+              color: resolvedTextColor,
             }}
           >
-            <EditableText blockId={id} path="props.ctaText" value={ctaText} />
-            <ArrowRight className="h-4 w-4" />
-          </EditableLink>
-        </div>
-        {imageUrl ? (
+            <EditableText blockId={id} path="props.title" value={title} />
+          </h1>
+        ) : null}
+        {isSubtitleVisible ? (
+          <p
+            className="mt-5 max-w-2xl text-sm leading-relaxed @2xl:mt-6 @2xl:text-lg"
+            style={{ color: bgColor ? 'inherit' : 'var(--cms-muted)', opacity: bgColor ? 0.8 : 1 }}
+          >
+            <EditableText blockId={id} path="props.subtitle" value={subtitle} multiline />
+          </p>
+        ) : null}
+        {isCtaVisible ? (
+          <div className="mt-7 @2xl:mt-9">
+            <EditableLink
+              blockId={id}
+              href={safeHref}
+              hrefPath="props.ctaHref"
+              className="inline-flex items-center gap-2 px-7 py-3 text-sm font-semibold transition-transform hover:-translate-y-0.5 @2xl:px-8 @2xl:py-3.5 @2xl:text-base"
+              style={{
+                backgroundColor: resolvedCtaBg,
+                color: resolvedCtaColor,
+                borderRadius: 'var(--cms-radius-btn)',
+              }}
+            >
+              <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+              <ArrowRight className="h-4 w-4" />
+            </EditableLink>
+          </div>
+        ) : null}
+        {isImageVisible && imageUrl ? (
           <div
             className="mt-14 aspect-[16/9] w-full max-w-5xl overflow-hidden border"
             style={{
@@ -290,17 +369,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
           >
             <EditableImage blockId={id} path="props.imageUrl" src={imageUrl} alt={title} />
           </div>
-        ) : (
-          <EditableImage
-            blockId={id}
-            path="props.imageUrl"
-            src={imageUrl}
-            alt={title}
-            mode="overlay-button"
-            hint="新增主視覺圖片"
-            buttonClassName="mt-6"
-          />
-        )}
+        ) : null}
       </div>
     </section>
   );

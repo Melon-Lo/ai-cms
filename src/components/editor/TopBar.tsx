@@ -231,7 +231,7 @@ export function TopBar({
             type="button"
             onClick={onToggleLibrary}
             aria-pressed={isLibraryOpen}
-            title="開啟／關閉區塊庫（拖曳加入區塊）"
+            title="開啟／關閉元件面板（元件庫與元件設定）"
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition-colors ${
               isLibraryOpen
                 ? 'border-indigo-500 bg-indigo-600 text-white'
@@ -239,7 +239,7 @@ export function TopBar({
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">區塊庫</span>
+            <span className="hidden md:inline">元件</span>
           </button>
         )}
 

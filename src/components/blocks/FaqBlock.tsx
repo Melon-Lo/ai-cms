@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 
 import { Minus, Plus } from 'lucide-react';
 
 import type { FaqBlock as FaqBlockType } from '@/lib/schemas/blocks';
+import { getContrastTextColor } from '@/lib/utils/theme-vars';
 
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 
@@ -18,11 +19,33 @@ type FaqBlockProps = Pick<FaqBlockType, 'id' | 'variant' | 'props'>;
 export function FaqBlock({ id, variant, props }: FaqBlockProps) {
   const {
     heading,
+    showHeading,
     description = '若還有其他問題，歡迎隨時透過下方聯絡資訊與我們聊聊。',
+    showDescription,
+    headerAlign,
+    bgColor,
+    accentColor,
+    cardRadius,
     items,
   } = props;
   const [openIndex, setOpenIndex] = useState<number>(0);
   const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
+
+  const isHeadingVisible = showHeading !== false;
+  const isDescriptionVisible = showDescription !== false;
+  const sectionVars = {
+    ...(bgColor
+      ? {
+          backgroundColor: bgColor,
+          color: getContrastTextColor(bgColor),
+          '--cms-bg': bgColor,
+          '--cms-text': getContrastTextColor(bgColor),
+          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+        }
+      : {}),
+    ...(accentColor ? { '--cms-accent': accentColor } : {}),
+    ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+  } as CSSProperties;
 
   const renderList = () => (
     <div className="space-y-3">
@@ -105,55 +128,81 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
   );
 
   if (variant === 'two-column-split') {
+    const align = headerAlign ?? 'left';
+    const headerTextClass =
+      align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
     return (
       <section
         id={id}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-        style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
+        style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
         <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 @5xl:grid-cols-12 @5xl:gap-10">
-          <div className="@5xl:col-span-4">
-            <h2
-              className="text-2xl leading-tight @2xl:text-4xl"
-              style={{
-                fontFamily: 'var(--cms-font-heading)',
-                fontWeight: 'var(--cms-heading-weight)',
-                letterSpacing: 'var(--cms-heading-tracking)',
-              }}
-            >
-              <EditableText blockId={id} path="props.heading" value={heading} />
-            </h2>
-            <p
-              className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-base"
-              style={{ color: 'var(--cms-muted)' }}
-            >
-              <EditableText blockId={id} path="props.description" value={description} multiline />
-            </p>
+          {isHeadingVisible || isDescriptionVisible ? (
+            <div className={`@5xl:col-span-4 ${headerTextClass}`}>
+              {isHeadingVisible ? (
+                <h2
+                  className="text-2xl leading-tight @2xl:text-4xl"
+                  style={{
+                    fontFamily: 'var(--cms-font-heading)',
+                    fontWeight: 'var(--cms-heading-weight)',
+                    letterSpacing: 'var(--cms-heading-tracking)',
+                  }}
+                >
+                  <EditableText blockId={id} path="props.heading" value={heading} />
+                </h2>
+              ) : null}
+              {isDescriptionVisible ? (
+                <p
+                  className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-base"
+                  style={{ color: 'var(--cms-muted)' }}
+                >
+                  <EditableText
+                    blockId={id}
+                    path="props.description"
+                    value={description}
+                    multiline
+                  />
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          <div
+            className={
+              isHeadingVisible || isDescriptionVisible ? '@5xl:col-span-8' : '@5xl:col-span-12'
+            }
+          >
+            {renderList()}
           </div>
-          <div className="@5xl:col-span-8">{renderList()}</div>
         </div>
       </section>
     );
   }
 
   // single-column
+  const singleAlign = headerAlign ?? 'center';
+  const singleHeaderTextClass =
+    singleAlign === 'left' ? 'text-left' : singleAlign === 'right' ? 'text-right' : 'text-center';
+
   return (
     <section
       id={id}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-      style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
+      style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >
       <div className="mx-auto w-full max-w-3xl">
-        <h2
-          className="mb-8 text-center text-2xl @2xl:mb-10 @2xl:text-4xl"
-          style={{
-            fontFamily: 'var(--cms-font-heading)',
-            fontWeight: 'var(--cms-heading-weight)',
-            letterSpacing: 'var(--cms-heading-tracking)',
-          }}
-        >
-          <EditableText blockId={id} path="props.heading" value={heading} />
-        </h2>
+        {isHeadingVisible ? (
+          <h2
+            className={`mb-8 text-2xl @2xl:mb-10 @2xl:text-4xl ${singleHeaderTextClass}`}
+            style={{
+              fontFamily: 'var(--cms-font-heading)',
+              fontWeight: 'var(--cms-heading-weight)',
+              letterSpacing: 'var(--cms-heading-tracking)',
+            }}
+          >
+            <EditableText blockId={id} path="props.heading" value={heading} />
+          </h2>
+        ) : null}
         {renderList()}
       </div>
     </section>

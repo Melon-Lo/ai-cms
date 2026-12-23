@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 
 import { ChevronDown } from 'lucide-react';
 
 import type { ServicesBlock as ServicesBlockType } from '@/lib/schemas/blocks';
+import { getContrastTextColor } from '@/lib/utils/theme-vars';
 
 import { EditableIcon } from './EditableIcon';
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
@@ -18,40 +19,85 @@ const NEW_SERVICE_ITEM = {
 type ServicesBlockProps = Pick<ServicesBlockType, 'id' | 'variant' | 'props'>;
 
 export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
-  const { heading, subheading, items } = props;
+  const {
+    heading,
+    showHeading,
+    subheading,
+    showSubheading,
+    showIcons,
+    headerAlign,
+    columns,
+    bgColor,
+    accentColor,
+    cardRadius,
+    items,
+  } = props;
   const [openIndex, setOpenIndex] = useState<number>(0);
   const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
+
+  const isHeadingVisible = showHeading !== false;
+  const isSubheadingVisible = showSubheading !== false && Boolean(subheading);
+  const isIconsVisible = showIcons !== false;
+
+  const sectionVars = {
+    ...(bgColor
+      ? {
+          backgroundColor: bgColor,
+          color: getContrastTextColor(bgColor),
+          '--cms-bg': bgColor,
+          '--cms-text': getContrastTextColor(bgColor),
+          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+        }
+      : {}),
+    ...(accentColor ? { '--cms-accent': accentColor } : {}),
+    ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+  } as CSSProperties;
+
+  const align = headerAlign ?? 'left';
+  const headerTextClass =
+    align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
+  const headerBoxClass = align === 'center' ? 'mx-auto' : align === 'right' ? 'ml-auto' : '';
+  const gridColsClass =
+    columns === 2
+      ? 'grid-cols-1 @3xl:grid-cols-2'
+      : columns === 4
+        ? 'grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-4'
+        : 'grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-3';
 
   if (variant === 'card-grid-3') {
     return (
       <section
         id={id}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-        style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
+        style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
         <div className="mx-auto w-full max-w-6xl">
-          <div className="mb-10 max-w-2xl @2xl:mb-12">
-            <h2
-              className="text-2xl leading-tight @2xl:text-4xl"
-              style={{
-                fontFamily: 'var(--cms-font-heading)',
-                fontWeight: 'var(--cms-heading-weight)',
-                letterSpacing: 'var(--cms-heading-tracking)',
-              }}
-            >
-              <EditableText blockId={id} path="props.heading" value={heading} />
-            </h2>
-            {subheading ? (
-              <p
-                className="mt-3 text-sm leading-relaxed @2xl:text-base"
-                style={{ color: 'var(--cms-muted)' }}
-              >
-                <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
-              </p>
-            ) : null}
-          </div>
+          {isHeadingVisible || isSubheadingVisible ? (
+            <div className={`mb-10 max-w-2xl @2xl:mb-12 ${headerBoxClass} ${headerTextClass}`}>
+              {isHeadingVisible ? (
+                <h2
+                  className="text-2xl leading-tight @2xl:text-4xl"
+                  style={{
+                    fontFamily: 'var(--cms-font-heading)',
+                    fontWeight: 'var(--cms-heading-weight)',
+                    letterSpacing: 'var(--cms-heading-tracking)',
+                  }}
+                >
+                  <EditableText blockId={id} path="props.heading" value={heading} />
+                </h2>
+              ) : null}
+              {isSubheadingVisible && subheading ? (
+                <p
+                  className="mt-3 text-sm leading-relaxed @2xl:text-base"
+                  style={{ color: 'var(--cms-muted)' }}
+                >
+                  <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
-          <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-2 @5xl:grid-cols-3 @2xl:gap-6">
+          <div className={`grid gap-5 @2xl:gap-6 ${gridColsClass}`}>
             {items.map((item, idx) => (
               <article
                 key={`${item.title}-${idx}`}
@@ -70,19 +116,21 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                   label="刪除此服務卡片"
                   className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
-                <div className="mb-5">
-                  <EditableIcon
-                    blockId={id}
-                    path={`props.items.${idx}.icon`}
-                    value={item.icon}
-                    className="flex h-11 w-11 items-center justify-center"
-                    style={{
-                      backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
-                      color: 'var(--cms-accent)',
-                      borderRadius: 'var(--cms-radius-btn)',
-                    }}
-                  />
-                </div>
+                {isIconsVisible ? (
+                  <div className="mb-5">
+                    <EditableIcon
+                      blockId={id}
+                      path={`props.items.${idx}.icon`}
+                      value={item.icon}
+                      className="flex h-11 w-11 items-center justify-center"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
+                        color: 'var(--cms-accent)',
+                        borderRadius: 'var(--cms-radius-btn)',
+                      }}
+                    />
+                  </div>
+                ) : null}
                 <h3
                   className="text-lg font-semibold"
                   style={{ fontFamily: 'var(--cms-font-heading)' }}
@@ -117,29 +165,33 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
       <section
         id={id}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-        style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
+        style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
       >
         <div className="mx-auto w-full max-w-6xl">
-          <div className="mb-10 flex flex-col gap-3 @3xl:mb-12 @3xl:flex-row @3xl:items-end @3xl:justify-between">
-            <h2
-              className="text-2xl leading-tight @2xl:text-4xl"
-              style={{
-                fontFamily: 'var(--cms-font-heading)',
-                fontWeight: 'var(--cms-heading-weight)',
-                letterSpacing: 'var(--cms-heading-tracking)',
-              }}
-            >
-              <EditableText blockId={id} path="props.heading" value={heading} />
-            </h2>
-            {subheading ? (
-              <p
-                className="max-w-md text-sm leading-relaxed @2xl:text-base"
-                style={{ color: 'var(--cms-muted)' }}
-              >
-                <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
-              </p>
-            ) : null}
-          </div>
+          {isHeadingVisible || isSubheadingVisible ? (
+            <div className={`mb-10 flex flex-col gap-3 @3xl:mb-12 ${headerTextClass}`}>
+              {isHeadingVisible ? (
+                <h2
+                  className="text-2xl leading-tight @2xl:text-4xl"
+                  style={{
+                    fontFamily: 'var(--cms-font-heading)',
+                    fontWeight: 'var(--cms-heading-weight)',
+                    letterSpacing: 'var(--cms-heading-tracking)',
+                  }}
+                >
+                  <EditableText blockId={id} path="props.heading" value={heading} />
+                </h2>
+              ) : null}
+              {isSubheadingVisible && subheading ? (
+                <p
+                  className={`max-w-md text-sm leading-relaxed @2xl:text-base ${headerBoxClass}`}
+                  style={{ color: 'var(--cms-muted)' }}
+                >
+                  <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-6 @2xl:gap-5">
             {items.map((item, idx) => {
@@ -170,19 +222,23 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                     className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                   />
                   <div className="flex items-center justify-between gap-4">
-                    <EditableIcon
-                      blockId={id}
-                      path={`props.items.${idx}.icon`}
-                      value={item.icon}
-                      className="flex h-10 w-10 items-center justify-center"
-                      style={{
-                        backgroundColor: isFeatured
-                          ? 'rgba(255,255,255,0.16)'
-                          : 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
-                        color: isFeatured ? '#ffffff' : 'var(--cms-accent)',
-                        borderRadius: 'var(--cms-radius-btn)',
-                      }}
-                    />
+                    {isIconsVisible ? (
+                      <EditableIcon
+                        blockId={id}
+                        path={`props.items.${idx}.icon`}
+                        value={item.icon}
+                        className="flex h-10 w-10 items-center justify-center"
+                        style={{
+                          backgroundColor: isFeatured
+                            ? 'rgba(255,255,255,0.16)'
+                            : 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
+                          color: isFeatured ? '#ffffff' : 'var(--cms-accent)',
+                          borderRadius: 'var(--cms-radius-btn)',
+                        }}
+                      />
+                    ) : (
+                      <span />
+                    )}
                     <span className="text-xs font-medium tracking-widest opacity-60">
                       0{idx + 1}
                     </span>
@@ -235,32 +291,38 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     <section
       id={id}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-      style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)' }}
+      style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 @5xl:grid-cols-12 @5xl:gap-10">
-        <div className="@5xl:col-span-5">
-          <h2
-            className="text-2xl leading-tight @2xl:text-4xl"
-            style={{
-              fontFamily: 'var(--cms-font-heading)',
-              fontWeight: 'var(--cms-heading-weight)',
-              letterSpacing: 'var(--cms-heading-tracking)',
-            }}
-          >
-            <EditableText blockId={id} path="props.heading" value={heading} />
-          </h2>
-          {subheading ? (
-            <p
-              className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-base"
-              style={{ color: 'var(--cms-muted)' }}
-            >
-              <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
-            </p>
-          ) : null}
-        </div>
+        {isHeadingVisible || isSubheadingVisible ? (
+          <div className={`@5xl:col-span-5 ${headerTextClass}`}>
+            {isHeadingVisible ? (
+              <h2
+                className="text-2xl leading-tight @2xl:text-4xl"
+                style={{
+                  fontFamily: 'var(--cms-font-heading)',
+                  fontWeight: 'var(--cms-heading-weight)',
+                  letterSpacing: 'var(--cms-heading-tracking)',
+                }}
+              >
+                <EditableText blockId={id} path="props.heading" value={heading} />
+              </h2>
+            ) : null}
+            {isSubheadingVisible && subheading ? (
+              <p
+                className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-base"
+                style={{ color: 'var(--cms-muted)' }}
+              >
+                <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <div
-          className="divide-y border-y @5xl:col-span-7"
+          className={`divide-y border-y ${
+            isHeadingVisible || isSubheadingVisible ? '@5xl:col-span-7' : '@5xl:col-span-12'
+          }`}
           style={{
             borderColor: 'color-mix(in srgb, var(--cms-text) 14%, transparent)',
           }}

@@ -91,8 +91,8 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'hero',
     blockType: 'hero',
     variant: 'split-right',
-    title: '左文右圖首屏',
-    description: '左側品牌主張文案、右側形象主視覺',
+    title: '圖文雙欄首屏',
+    description: '品牌主張文案與形象主視覺雙欄搭配，可自訂左右與上下順序',
   },
   {
     kind: 'block',

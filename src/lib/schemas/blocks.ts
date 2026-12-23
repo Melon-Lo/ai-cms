@@ -42,6 +42,11 @@ export const SafeHexColorSchema = z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F
   message: '顏色格式須為有效的 HEX 色碼（例：#C07A3E）',
 });
 
+const AlignSchema = z.enum(['left', 'center', 'right']);
+const ColumnsSchema = z.union([z.literal(2), z.literal(3), z.literal(4)]);
+const CardRadiusSchema = z.number().min(0).max(48);
+const MobileOrderSchema = z.enum(['text-first', 'media-first']);
+
 export const HeroBlockSchema = z.object({
   id: z.string(),
   type: z.literal('hero'),
@@ -56,10 +61,14 @@ export const HeroBlockSchema = z.object({
     ctaText: z.string(),
     ctaHref: SafeHrefSchema.default('#contact'),
     showCta: z.boolean().optional(),
+    showImage: z.boolean().optional(),
+    imagePosition: z.enum(['left', 'right']).optional(),
+    mobileOrder: MobileOrderSchema.optional(),
     ctaBgColor: SafeHexColorSchema.optional(),
     bgColor: SafeHexColorSchema.optional(),
-    contentPosition: z.enum(['left', 'center', 'right']).optional(),
-    textAlign: z.enum(['left', 'center', 'right']).optional(),
+    cardRadius: CardRadiusSchema.optional(),
+    contentPosition: AlignSchema.optional(),
+    textAlign: AlignSchema.optional(),
     showOverlay: z.boolean().optional(),
     overlayColor: SafeHexColorSchema.optional(),
     overlayOpacity: z.number().min(0).max(100).optional(),
@@ -74,7 +83,15 @@ export const AboutBlockSchema = z.object({
   variant: z.enum(['story-timeline', 'image-text-alternating', 'statement-large']),
   props: z.object({
     heading: z.string(),
+    showHeading: z.boolean().optional(),
     description: z.string(),
+    showDescription: z.boolean().optional(),
+    showItems: z.boolean().optional(),
+    headerAlign: AlignSchema.optional(),
+    mobileOrder: MobileOrderSchema.optional(),
+    bgColor: SafeHexColorSchema.optional(),
+    accentColor: SafeHexColorSchema.optional(),
+    cardRadius: CardRadiusSchema.optional(),
     items: z
       .array(
         z.object({
@@ -94,7 +111,15 @@ export const ServicesBlockSchema = z.object({
   variant: z.enum(['card-grid-3', 'bento-grid', 'accordion-list']),
   props: z.object({
     heading: z.string(),
+    showHeading: z.boolean().optional(),
     subheading: z.string().optional(),
+    showSubheading: z.boolean().optional(),
+    showIcons: z.boolean().optional(),
+    headerAlign: AlignSchema.optional(),
+    columns: ColumnsSchema.optional(),
+    bgColor: SafeHexColorSchema.optional(),
+    accentColor: SafeHexColorSchema.optional(),
+    cardRadius: CardRadiusSchema.optional(),
     items: z.array(
       z.object({
         title: z.string(),
@@ -112,6 +137,13 @@ export const StatsBlockSchema = z.object({
   variant: z.enum(['horizontal-bar', 'with-description']),
   props: z.object({
     heading: z.string().optional(),
+    showHeading: z.boolean().optional(),
+    showDescription: z.boolean().optional(),
+    headerAlign: AlignSchema.optional(),
+    columns: ColumnsSchema.optional(),
+    bgColor: SafeHexColorSchema.optional(),
+    accentColor: SafeHexColorSchema.optional(),
+    cardRadius: CardRadiusSchema.optional(),
     items: z.array(
       z.object({
         value: z.string(),
@@ -128,7 +160,16 @@ export const PortfolioBlockSchema = z.object({
   variant: z.enum(['masonry-gallery', 'featured-slider']),
   props: z.object({
     heading: z.string(),
+    showHeading: z.boolean().optional(),
     subheading: z.string().optional(),
+    showSubheading: z.boolean().optional(),
+    showCategory: z.boolean().optional(),
+    showSummary: z.boolean().optional(),
+    headerAlign: AlignSchema.optional(),
+    columns: z.union([z.literal(2), z.literal(3)]).optional(),
+    bgColor: SafeHexColorSchema.optional(),
+    accentColor: SafeHexColorSchema.optional(),
+    cardRadius: CardRadiusSchema.optional(),
     items: z.array(
       z.object({
         title: z.string(),
@@ -147,6 +188,14 @@ export const TestimonialsBlockSchema = z.object({
   variant: z.enum(['quote-cards', 'logo-marquee']),
   props: z.object({
     heading: z.string(),
+    showHeading: z.boolean().optional(),
+    showIcons: z.boolean().optional(),
+    showRole: z.boolean().optional(),
+    headerAlign: AlignSchema.optional(),
+    columns: z.union([z.literal(2), z.literal(3)]).optional(),
+    bgColor: SafeHexColorSchema.optional(),
+    accentColor: SafeHexColorSchema.optional(),
+    cardRadius: CardRadiusSchema.optional(),
     items: z.array(
       z.object({
         quote: z.string().optional(),
@@ -165,7 +214,13 @@ export const FaqBlockSchema = z.object({
   variant: z.enum(['single-column', 'two-column-split']),
   props: z.object({
     heading: z.string(),
+    showHeading: z.boolean().optional(),
     description: z.string().optional(),
+    showDescription: z.boolean().optional(),
+    headerAlign: AlignSchema.optional(),
+    bgColor: SafeHexColorSchema.optional(),
+    accentColor: SafeHexColorSchema.optional(),
+    cardRadius: CardRadiusSchema.optional(),
     items: z.array(
       z.object({
         question: z.string(),
@@ -181,7 +236,16 @@ export const ContactBlockSchema = z.object({
   variant: z.enum(['form-with-info', 'centered-cta']),
   props: z.object({
     heading: z.string(),
+    showHeading: z.boolean().optional(),
     description: z.string(),
+    showDescription: z.boolean().optional(),
+    showContactInfo: z.boolean().optional(),
+    showCta: z.boolean().optional(),
+    headerAlign: AlignSchema.optional(),
+    ctaBgColor: SafeHexColorSchema.optional(),
+    bgColor: SafeHexColorSchema.optional(),
+    accentColor: SafeHexColorSchema.optional(),
+    cardRadius: CardRadiusSchema.optional(),
     email: z.string().optional(),
     emailIcon: z.string().optional(),
     phone: z.string().optional(),

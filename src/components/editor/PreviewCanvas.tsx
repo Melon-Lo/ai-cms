@@ -40,9 +40,15 @@ import { PreviewToolbar } from './PreviewToolbar';
 
 export interface PreviewCanvasProps {
   onAddBlockToChat?: (blockId: string) => void;
+  onOpenBlockSettings?: (blockId: string) => void;
+  activeSettingsBlockId?: string | null;
 }
 
-export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
+export function PreviewCanvas({
+  onAddBlockToChat,
+  onOpenBlockSettings,
+  activeSettingsBlockId,
+}: PreviewCanvasProps = {}) {
   const site = useEditorStore((s) => s.site);
   const activePageSlug = useEditorStore((s) => s.activePageSlug);
   const previewPatch = useEditorStore((s) => s.previewPatch);
@@ -541,7 +547,9 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
                       !previewPatch &&
                       (() => {
                         const canConfigure = hasBlockSettings(block);
-                        const isSettingsOpen = settingsBlockId === block.id;
+                        const isSettingsOpen = onOpenBlockSettings
+                          ? activeSettingsBlockId === block.id
+                          : settingsBlockId === block.id;
                         if (!isSelected && !canConfigure) return null;
                         return (
                           <div
@@ -558,9 +566,13 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
                                   type="button"
                                   onClick={() => {
                                     setSelectedBlockId(block.id);
-                                    setSettingsBlockId((prev) =>
-                                      prev === block.id ? null : block.id,
-                                    );
+                                    if (onOpenBlockSettings) {
+                                      onOpenBlockSettings(block.id);
+                                    } else {
+                                      setSettingsBlockId((prev) =>
+                                        prev === block.id ? null : block.id,
+                                      );
+                                    }
                                   }}
                                   title="區塊細調設定"
                                   aria-label="區塊細調設定"
@@ -631,14 +643,17 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
                         );
                       })()}
 
-                    {settingsBlockId === block.id && !previewPatch && !isPreviewTarget && (
-                      <BlockSettingsPopover
-                        block={block}
-                        palette={resolved.theme.palette}
-                        onUpdate={(updater) => applyBlockUpdate(block.id, updater)}
-                        onClose={() => setSettingsBlockId(null)}
-                      />
-                    )}
+                    {!onOpenBlockSettings &&
+                      settingsBlockId === block.id &&
+                      !previewPatch &&
+                      !isPreviewTarget && (
+                        <BlockSettingsPopover
+                          block={block}
+                          palette={resolved.theme.palette}
+                          onUpdate={(updater) => applyBlockUpdate(block.id, updater)}
+                          onClose={() => setSettingsBlockId(null)}
+                        />
+                      )}
 
                     <InlineEditProvider
                       enabled={!isPreviewTarget && !previewPatch}

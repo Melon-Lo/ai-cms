@@ -42,7 +42,7 @@ const RADIUS_MAP: Record<
   },
   md: {
     base: '12px',
-    card: '16px',
+    card: '20px',
     button: '10px',
     badge: '9999px',
   },

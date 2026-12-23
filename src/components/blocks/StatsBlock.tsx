@@ -1,6 +1,9 @@
 'use client';
 
+import type { CSSProperties } from 'react';
+
 import type { StatsBlock as StatsBlockType } from '@/lib/schemas/blocks';
+import { getContrastTextColor } from '@/lib/utils/theme-vars';
 
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 
@@ -13,23 +16,61 @@ const NEW_STAT_ITEM = {
 type StatsBlockProps = Pick<StatsBlockType, 'id' | 'variant' | 'props'>;
 
 export function StatsBlock({ id, variant, props }: StatsBlockProps) {
-  const { heading, items } = props;
+  const {
+    heading,
+    showHeading,
+    showDescription,
+    headerAlign,
+    columns,
+    bgColor,
+    accentColor,
+    cardRadius,
+    items,
+  } = props;
   const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
 
+  const isHeadingVisible = showHeading !== false && Boolean(heading);
+  const isDescriptionVisible = showDescription !== false;
+  const align = headerAlign ?? 'center';
+  const headerTextClass =
+    align === 'left' ? 'text-left' : align === 'right' ? 'text-right' : 'text-center';
+  const gridColsClass =
+    columns === 2
+      ? 'grid-cols-1 @2xl:grid-cols-2'
+      : columns === 3
+        ? 'grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3'
+        : 'grid-cols-2 @3xl:grid-cols-4';
+  const sectionVars = {
+    ...(bgColor
+      ? {
+          backgroundColor: bgColor,
+          color: getContrastTextColor(bgColor),
+          '--cms-bg': bgColor,
+          '--cms-text': getContrastTextColor(bgColor),
+          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+        }
+      : {}),
+    ...(accentColor ? { '--cms-accent': accentColor } : {}),
+    ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+  } as CSSProperties;
+
   if (variant === 'horizontal-bar') {
+    const resolvedBarText = bgColor ? getContrastTextColor(bgColor) : '#ffffff';
     return (
       <section
         id={id}
         className="w-full px-5 py-12 @2xl:px-10 @2xl:py-16 @5xl:px-16 @5xl:py-20"
-        style={{ backgroundColor: 'var(--cms-primary)', color: '#ffffff' }}
+        style={{ backgroundColor: 'var(--cms-primary)', color: resolvedBarText, ...sectionVars }}
       >
         <div className="mx-auto w-full max-w-6xl">
-          {heading ? (
-            <p className="mb-8 text-center text-xs font-semibold tracking-[0.22em] text-white/75 uppercase @2xl:mb-10">
+          {isHeadingVisible && heading ? (
+            <p
+              className={`mb-8 text-xs font-semibold tracking-[0.22em] opacity-75 uppercase @2xl:mb-10 ${headerTextClass}`}
+            >
               <EditableText blockId={id} path="props.heading" value={heading} />
             </p>
           ) : null}
-          <div className="grid grid-cols-2 gap-6 text-center @3xl:grid-cols-4 @2xl:gap-8">
+          <div className={`grid gap-6 text-center @2xl:gap-8 ${gridColsClass}`}>
             {items.map((item, idx) => (
               <div
                 key={`${item.label}-${idx}`}
@@ -53,7 +94,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
                 >
                   <EditableText blockId={id} path={`props.items.${idx}.value`} value={item.value} />
                 </p>
-                <p className="text-xs font-medium text-white/90 @2xl:text-base">
+                <p className="text-xs font-medium opacity-90 @2xl:text-base">
                   <EditableText blockId={id} path={`props.items.${idx}.label`} value={item.label} />
                 </p>
               </div>
@@ -74,16 +115,23 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
   }
 
   // with-description
+  const cardGridColsClass =
+    columns === 2
+      ? 'grid-cols-1 @2xl:grid-cols-2'
+      : columns === 3
+        ? 'grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3'
+        : 'grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-4';
+
   return (
     <section
       id={id}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-      style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
+      style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >
       <div className="mx-auto w-full max-w-6xl">
-        {heading ? (
+        {isHeadingVisible && heading ? (
           <h2
-            className="mb-10 text-center text-2xl @2xl:mb-12 @2xl:text-4xl"
+            className={`mb-10 text-2xl @2xl:mb-12 @2xl:text-4xl ${headerTextClass}`}
             style={{
               fontFamily: 'var(--cms-font-heading)',
               fontWeight: 'var(--cms-heading-weight)',
@@ -93,7 +141,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
             <EditableText blockId={id} path="props.heading" value={heading} />
           </h2>
         ) : null}
-        <div className="grid grid-cols-1 gap-5 @2xl:grid-cols-2 @5xl:grid-cols-4 @2xl:gap-6">
+        <div className={`grid gap-5 @2xl:gap-6 ${cardGridColsClass}`}>
           {items.map((item, idx) => (
             <div
               key={`${item.label}-${idx}`}
@@ -125,7 +173,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
               <p className="mt-2 text-base font-semibold">
                 <EditableText blockId={id} path={`props.items.${idx}.label`} value={item.label} />
               </p>
-              {item.description ? (
+              {isDescriptionVisible && item.description ? (
                 <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--cms-muted)' }}>
                   <EditableText
                     blockId={id}

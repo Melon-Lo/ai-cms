@@ -24,7 +24,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
 
 export const VARIANT_LABELS: Record<string, string> = {
   'full-bg': '滿版大圖',
-  'split-right': '左文右圖',
+  'split-right': '圖文雙欄',
   'centered-minimal': '極簡置中',
   'story-timeline': '里程碑時間軸',
   'image-text-alternating': '圖文交錯',

@@ -20,9 +20,11 @@ import {
   RotateCcw,
   Search,
   Settings,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 
+import { BLOCK_LABELS, getVariantLabel } from '@/lib/editor/block-meta';
 import {
   BLOCK_TEMPLATES,
   type BlockTemplateItem,
@@ -103,11 +105,15 @@ const CATEGORY_TAB_STYLES: Record<TemplateCategory, { active: string; inactive: 
   },
 };
 
+export type LibraryPanelTab = 'library' | 'settings';
+
 export interface BlockLibraryDrawerProps {
   open: boolean;
   onClose: () => void;
   onInserted?: (label: string) => void;
   isStacked?: boolean;
+  activeTab?: LibraryPanelTab;
+  onTabChange?: (tab: LibraryPanelTab) => void;
   onDockDragMove?: (clientX: number, clientY: number) => void;
   onDockDragEnd?: (clientX: number, clientY: number) => boolean;
 }
@@ -384,9 +390,17 @@ export function BlockLibraryDrawer({
   onClose,
   onInserted,
   isStacked = false,
+  activeTab,
+  onTabChange,
   onDockDragMove,
   onDockDragEnd,
 }: BlockLibraryDrawerProps) {
+  const [internalTab, setInternalTab] = useState<LibraryPanelTab>('library');
+  const currentTab = activeTab ?? internalTab;
+  const setCurrentTab = (next: LibraryPanelTab) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
   const [category, setCategory] = useState<TemplateCategory>('all');
   const [query, setQuery] = useState('');
   const [isMinimized, setIsMinimized] = useState(false);
@@ -399,7 +413,13 @@ export function BlockLibraryDrawer({
 
   const insertBlockAt = useEditorStore((s) => s.insertBlockAt);
   const updateNavbar = useEditorStore((s) => s.updateNavbar);
-  const palette = useEditorStore((s) => s.site.theme.palette);
+  const site = useEditorStore((s) => s.site);
+  const activePageSlug = useEditorStore((s) => s.activePageSlug);
+  const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
+  const applyBlockUpdate = useEditorStore((s) => s.applyBlockUpdate);
+  const palette = site.theme.palette;
+  const activePage = site.pages.find((p) => p.slug === activePageSlug) ?? site.pages[0];
+  const selectedBlock = activePage?.blocks.find((b) => b.id === selectedBlockId) ?? null;
   const libraryDockMode = useEditorStore((s) => s.libraryDockMode);
   const libraryWidth = useEditorStore((s) => s.libraryWidth);
   const setLibraryDockMode = useEditorStore((s) => s.setLibraryDockMode);
@@ -655,7 +675,7 @@ export function BlockLibraryDrawer({
           ) : (
             <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
           )}
-          <h2 className="truncate text-base font-semibold text-zinc-900">區塊庫</h2>
+          <h2 className="truncate text-base font-semibold text-zinc-900">元件</h2>
         </div>
 
         <div className="flex items-center gap-1">
@@ -732,110 +752,174 @@ export function BlockLibraryDrawer({
 
       {!isMinimized && (
         <>
-          {/* Search */}
-          <div className="border-b border-zinc-100 px-3 py-2.5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="搜尋導覽列、首頁大圖、卡片..."
-                className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-sm text-zinc-900 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
-              />
+          {/* Tab Switcher: 元件庫 ｜ 元件設定 */}
+          <div className="shrink-0 border-b border-zinc-200 bg-zinc-50 px-2.5 py-1.5">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-zinc-200/70 p-0.5">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('library')}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-1.5 text-sm font-semibold transition-all ${
+                  currentTab === 'library'
+                    ? 'bg-white text-zinc-900 shadow-xs'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span>元件庫</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentTab('settings')}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md py-1.5 text-sm font-semibold transition-all ${
+                  currentTab === 'settings'
+                    ? 'bg-white text-zinc-900 shadow-xs'
+                    : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>元件設定</span>
+                {selectedBlock ? (
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-blue-500" />
+                ) : null}
+              </button>
             </div>
           </div>
 
-          {/* Category Filter Pills */}
-          <div className="flex gap-1.5 overflow-x-auto border-b border-zinc-100 px-3 py-2">
-            {TEMPLATE_CATEGORIES.map((cat) => {
-              const active = category === cat.id;
-              const style = CATEGORY_TAB_STYLES[cat.id];
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategory(cat.id)}
-                  className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-sm font-medium transition-colors ${
-                    active ? style.active : style.inactive
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Template Cards */}
-          <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
-            {filteredTemplates.length === 0 ? (
-              <p className="py-10 text-center text-sm text-zinc-400">找不到符合的區塊樣式</p>
+          {currentTab === 'settings' ? (
+            !selectedBlock ? (
+              <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400">
+                  <SlidersHorizontal className="h-5 w-5" />
+                </div>
+                <p className="text-[15px] font-semibold text-zinc-800">尚未選取元件</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-zinc-500">
+                  在畫布點選任一區塊，或點擊區塊右上角的齒輪按鈕，即可在此即時細調。
+                </p>
+              </div>
             ) : (
-              filteredTemplates.map((item) => (
-                <div
-                  key={item.id}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, item)}
-                  className="group cursor-grab rounded-xl border border-zinc-200 bg-white p-2.5 transition-all hover:border-indigo-400 hover:shadow-sm active:cursor-grabbing"
-                >
-                  <TemplateWireframe item={item} />
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1">
-                        <GripVertical className="h-3 w-3 shrink-0 text-zinc-300 group-hover:text-indigo-500" />
-                        <p className="truncate text-[15px] font-semibold text-zinc-900">
-                          {item.title}
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className="shrink-0 border-b border-zinc-100 px-3.5 py-2.5">
+                  <p className="truncate text-[15px] font-semibold text-zinc-900">
+                    {BLOCK_LABELS[selectedBlock.type]} · {getVariantLabel(selectedBlock.variant)}
+                  </p>
+                  <p className="mt-0.5 text-sm text-zinc-500">調整結果將即時反映在畫布上</p>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
+                  <BlockSettingsBody
+                    block={selectedBlock}
+                    palette={palette}
+                    unconstrained
+                    onUpdate={(updater) => applyBlockUpdate(selectedBlock.id, updater)}
+                  />
+                </div>
+              </div>
+            )
+          ) : (
+            <>
+              {/* Search */}
+              <div className="border-b border-zinc-100 px-3 py-2.5">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="搜尋導覽列、首頁大圖、卡片..."
+                    className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-sm text-zinc-900 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* Category Filter Pills */}
+              <div className="flex gap-1.5 overflow-x-auto border-b border-zinc-100 px-3 py-2">
+                {TEMPLATE_CATEGORIES.map((cat) => {
+                  const active = category === cat.id;
+                  const style = CATEGORY_TAB_STYLES[cat.id];
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCategory(cat.id)}
+                      className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-sm font-medium transition-colors ${
+                        active ? style.active : style.inactive
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Template Cards */}
+              <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
+                {filteredTemplates.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-zinc-400">找不到符合的區塊樣式</p>
+                ) : (
+                  filteredTemplates.map((item) => (
+                    <div
+                      key={item.id}
+                      draggable
+                      onDragStart={(e) => handleDragStart(e, item)}
+                      className="group cursor-grab rounded-xl border border-zinc-200 bg-white p-2.5 transition-all hover:border-indigo-400 hover:shadow-sm active:cursor-grabbing"
+                    >
+                      <TemplateWireframe item={item} />
+                      <div className="mt-2.5">
+                        <div className="flex items-center gap-1">
+                          <GripVertical className="h-3.5 w-3.5 shrink-0 text-zinc-300 group-hover:text-indigo-500" />
+                          <p className="text-[15px] font-semibold text-zinc-900">{item.title}</p>
+                        </div>
+                        <p className="mt-1 pl-4 text-sm leading-snug text-zinc-500">
+                          {item.description}
                         </p>
                       </div>
-                      <p className="mt-0.5 line-clamp-2 pl-4 text-sm leading-snug text-zinc-500">
-                        {item.description}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      {item.kind === 'block' &&
-                      hasBlockTypeSettings(item.blockType, item.variant) ? (
+                      <div className="mt-2.5 flex items-center justify-end gap-1.5 border-t border-zinc-100 pt-2">
+                        {item.kind === 'block' &&
+                        hasBlockTypeSettings(item.blockType, item.variant) ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSettingsTemplateId((prev) => (prev === item.id ? null : item.id));
+                            }}
+                            title="設定此區塊預設樣式"
+                            aria-label={`設定 ${item.title} 預設樣式`}
+                            className={`relative inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-lg border px-2.5 text-sm font-medium transition-colors ${
+                              settingsTemplateId === item.id
+                                ? 'border-blue-600 bg-blue-600 text-white'
+                                : templatePresets[item.id]
+                                  ? 'border-blue-200 bg-blue-50 text-blue-600 hover:border-blue-300 hover:bg-blue-100'
+                                  : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-900 hover:bg-zinc-900 hover:text-white'
+                            }`}
+                          >
+                            <Settings className="h-3.5 w-3.5" />
+                            <span>設定</span>
+                            {templatePresets[item.id] && settingsTemplateId !== item.id ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-white"
+                              />
+                            ) : null}
+                          </button>
+                        ) : null}
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSettingsTemplateId((prev) => (prev === item.id ? null : item.id));
-                          }}
-                          title="設定此區塊預設樣式"
-                          aria-label={`設定 ${item.title} 預設樣式`}
-                          className={`relative inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
-                            settingsTemplateId === item.id
-                              ? 'border-blue-600 bg-blue-600 text-white'
-                              : templatePresets[item.id]
-                                ? 'border-blue-200 bg-blue-50 text-blue-600 hover:border-blue-300 hover:bg-blue-100'
-                                : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-900 hover:bg-zinc-900 hover:text-white'
-                          }`}
+                          onClick={() => handleQuickInsert(item)}
+                          title={item.kind === 'navbar' ? '套用此導覽列' : '加到頁面底部'}
+                          aria-label={
+                            item.kind === 'navbar' ? `套用 ${item.title}` : `加入 ${item.title}`
+                          }
+                          className="inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
                         >
-                          <Settings className="h-3.5 w-3.5" />
-                          {templatePresets[item.id] && settingsTemplateId !== item.id ? (
-                            <span
-                              aria-hidden="true"
-                              className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-white"
-                            />
-                          ) : null}
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>{item.kind === 'navbar' ? '套用' : '加入'}</span>
                         </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => handleQuickInsert(item)}
-                        title={item.kind === 'navbar' ? '套用此導覽列' : '加到頁面底部'}
-                        aria-label={
-                          item.kind === 'navbar' ? `套用 ${item.title}` : `加入 ${item.title}`
-                        }
-                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-colors hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+                  ))
+                )}
+              </div>
+            </>
+          )}
         </>
       )}
 

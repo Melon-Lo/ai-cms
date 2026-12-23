@@ -26,19 +26,17 @@ export interface BlockSettingsPopoverProps {
 }
 
 /**
- * 判斷指定區塊目前是否有提供細調設定項目（後續擴充其他區塊時在此加入）。
+ * 所有區塊皆已支援細調設定。
  */
-export function hasBlockSettings(block: Block): boolean {
-  if (block.type === 'hero' && block.variant === 'full-bg') return true;
-  return false;
+export function hasBlockSettings(_block: Block): boolean {
+  return true;
 }
 
 /**
- * 判斷指定區塊型別與樣式是否有提供細調設定項目（供區塊庫使用）。
+ * 供區塊庫判斷指定區塊型別與樣式是否有提供細調設定項目。
  */
-export function hasBlockTypeSettings(blockType: Block['type'], variant: string): boolean {
-  if (blockType === 'hero' && variant === 'full-bg') return true;
-  return false;
+export function hasBlockTypeSettings(_blockType: Block['type'], _variant: string): boolean {
+  return true;
 }
 
 function normalizeHex(input: string): string | null {
@@ -52,6 +50,23 @@ function normalizeHex(input: string): string | null {
     return `#${expanded.toUpperCase()}`;
   }
   return null;
+}
+
+function patchProps<T extends Block>(
+  block: T,
+  patch: Record<string, unknown>,
+  onUpdate: (updater: (current: Block) => Block) => void,
+) {
+  onUpdate((current) => {
+    if (current.type !== block.type) return current;
+    const nextProps = { ...current.props, ...patch } as Record<string, unknown>;
+    for (const key of Object.keys(patch)) {
+      if (patch[key] === undefined) {
+        delete nextProps[key];
+      }
+    }
+    return { ...current, props: nextProps } as Block;
+  });
 }
 
 interface ToggleRowProps {
@@ -135,6 +150,98 @@ function AlignmentControl({
   );
 }
 
+function SegmentedControl<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Array<{ value: T; label: string }>;
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <span className="block text-sm font-medium text-zinc-600">{label}</span>
+      <div
+        className="grid gap-1 rounded-lg bg-zinc-100 p-0.5"
+        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      >
+        {options.map((opt) => {
+          const active = value === opt.value;
+          return (
+            <button
+              key={String(opt.value)}
+              type="button"
+              onClick={() => onChange(opt.value)}
+              className={`cursor-pointer rounded-md py-1.5 text-sm font-medium transition-all ${
+                active ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const RADIUS_PRESETS: Array<{ value: number; label: string }> = [
+  { value: 0, label: '直角' },
+  { value: 8, label: '微圓' },
+  { value: 20, label: '圓角' },
+];
+
+function RadiusSliderField({
+  label = '倒角程度',
+  value,
+  onChange,
+}: {
+  label?: string;
+  value?: number;
+  onChange: (next: number | undefined) => void;
+}) {
+  const effectiveValue = value ?? 20;
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-sm">
+        <span className="font-medium text-zinc-600">{label}</span>
+        {effectiveValue !== 20 ? (
+          <button
+            type="button"
+            onClick={() => onChange(undefined)}
+            className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>重設</span>
+          </button>
+        ) : (
+          <span className="text-sm text-zinc-400">預設</span>
+        )}
+      </div>
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 p-0.5">
+        {RADIUS_PRESETS.map((opt) => {
+          const active = effectiveValue === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => onChange(opt.value === 20 ? undefined : opt.value)}
+              className={`cursor-pointer rounded-md py-1.5 text-sm font-medium transition-all ${
+                active ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 interface ColorFieldProps {
   label: string;
   value?: string;
@@ -156,8 +263,8 @@ function ColorField({ label, value, fallbackHex, onChange }: ColorFieldProps) {
             onClick={() => onChange(undefined)}
             className="inline-flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
           >
-            <RotateCcw className="h-2.5 w-2.5" />
-            <span>重設主題色</span>
+            <RotateCcw className="h-3 w-3" />
+            <span>重設</span>
           </button>
         ) : (
           <span className="text-sm text-zinc-400">跟隨主題</span>
@@ -190,55 +297,20 @@ function ColorField({ label, value, fallbackHex, onChange }: ColorFieldProps) {
   );
 }
 
-function HeroFullBgSettings({
-  block,
-  palette,
-  onUpdate,
+function ImageUploadField({
+  imageUrl,
+  label = '圖片',
+  onUpload,
+  onRemove,
 }: {
-  block: HeroBlock;
-  palette: ThemePalette;
-  onUpdate: (updater: (current: Block) => Block) => void;
+  imageUrl?: string;
+  label?: string;
+  onUpload: (url: string) => void;
+  onRemove: () => void;
 }) {
-  const {
-    badge,
-    showBadge,
-    showTitle,
-    showSubtitle,
-    showCta,
-    ctaBgColor,
-    bgColor,
-    contentPosition,
-    textAlign,
-    showOverlay,
-    overlayColor,
-    overlayOpacity,
-    imageUrl,
-  } = block.props;
-
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-
-  const isBadgeVisible = showBadge !== false && Boolean(badge && badge.trim());
-  const isTitleVisible = showTitle !== false;
-  const isSubtitleVisible = showSubtitle !== false;
-  const isCtaVisible = showCta !== false;
-  const isOverlayVisible = showOverlay !== false;
-  const resolvedOverlayOpacity = Math.min(Math.max(overlayOpacity ?? 60, 0), 100);
-
-  const patchHeroProps = (patch: Partial<HeroBlock['props']>) => {
-    onUpdate((current) => {
-      if (current.type !== 'hero') return current;
-      const nextProps = { ...current.props, ...patch };
-      // 清除為 undefined 的可選欄位，避免留下無效空字串通過 Schema 驗證
-      for (const key of Object.keys(patch) as Array<keyof HeroBlock['props']>) {
-        if (patch[key] === undefined) {
-          delete nextProps[key];
-        }
-      }
-      return { ...current, props: nextProps };
-    });
-  };
 
   const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -283,13 +355,126 @@ function HeroFullBgSettings({
         return;
       }
 
-      patchHeroProps({ imageUrl: data.url });
+      onUpload(data.url);
     } catch {
       setUploadError('上傳連線失敗，請檢查網路狀態');
     } finally {
       setIsUploading(false);
     }
   };
+
+  return (
+    <div className="space-y-2">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+        className="hidden"
+        onChange={(e) => void handleImageFileChange(e)}
+      />
+
+      {imageUrl ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2">
+          <div className="flex min-w-0 items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imageUrl}
+              alt={`目前${label}縮圖`}
+              className="h-9 w-12 shrink-0 rounded object-cover ring-1 ring-black/10"
+            />
+            <span className="truncate text-sm font-medium text-zinc-700">已設定{label}</span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
+            >
+              {isUploading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ImagePlus className="h-3.5 w-3.5" />
+              )}
+              <span>更換</span>
+            </button>
+            <button
+              type="button"
+              onClick={onRemove}
+              title={`移除${label}`}
+              aria-label={`移除${label}`}
+              className="inline-flex cursor-pointer items-center justify-center rounded-md border border-rose-200 bg-white p-1.5 text-rose-600 transition-colors hover:bg-rose-50"
+            >
+              <ImageOff className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={isUploading}
+          onClick={() => fileInputRef.current?.click()}
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-700 disabled:cursor-wait disabled:opacity-60"
+        >
+          {isUploading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <ImagePlus className="h-4 w-4" />
+          )}
+          <span>{isUploading ? '上傳中...' : `上傳${label}`}</span>
+        </button>
+      )}
+
+      {uploadError ? (
+        <p className="rounded-md bg-rose-50 px-2 py-1 text-sm font-medium text-rose-600">
+          {uploadError}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function HeroSettings({
+  block,
+  palette,
+  onUpdate,
+}: {
+  block: HeroBlock;
+  palette: ThemePalette;
+  onUpdate: (updater: (current: Block) => Block) => void;
+}) {
+  const {
+    badge,
+    showBadge,
+    showTitle,
+    showSubtitle,
+    showCta,
+    showImage,
+    imagePosition,
+    mobileOrder,
+    ctaBgColor,
+    bgColor,
+    cardRadius,
+    contentPosition,
+    textAlign,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
+    imageUrl,
+  } = block.props;
+
+  const isFullBg = block.variant === 'full-bg';
+  const isSplitRight = block.variant === 'split-right';
+  const isCenteredMinimal = block.variant === 'centered-minimal';
+
+  const isBadgeVisible = showBadge !== false && Boolean(badge && badge.trim());
+  const isTitleVisible = showTitle !== false;
+  const isSubtitleVisible = showSubtitle !== false;
+  const isCtaVisible = showCta !== false;
+  const isImageVisible = showImage !== false;
+  const isOverlayVisible = showOverlay !== false;
+  const resolvedOverlayOpacity = Math.min(Math.max(overlayOpacity ?? 60, 0), 100);
+  const update = (patch: Partial<HeroBlock['props']>) => patchProps(block, patch, onUpdate);
 
   return (
     <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
@@ -301,12 +486,12 @@ function HeroFullBgSettings({
           checked={isBadgeVisible}
           onChange={(checked) => {
             if (checked) {
-              patchHeroProps({
+              update({
                 showBadge: true,
                 badge: badge && badge.trim() ? badge : 'BRAND STUDIO',
               });
             } else {
-              patchHeroProps({ showBadge: false });
+              update({ showBadge: false });
             }
           }}
         />
@@ -314,35 +499,74 @@ function HeroFullBgSettings({
           label="主標題"
           description="區塊核心大標題文字"
           checked={isTitleVisible}
-          onChange={(checked) => patchHeroProps({ showTitle: checked })}
+          onChange={(checked) => update({ showTitle: checked })}
         />
         <ToggleRow
           label="副標題"
           description="主標題下方的說明文字"
           checked={isSubtitleVisible}
-          onChange={(checked) => patchHeroProps({ showSubtitle: checked })}
+          onChange={(checked) => update({ showSubtitle: checked })}
         />
         <ToggleRow
           label="行動按鈕"
           description="區塊下方的 CTA 按鈕"
           checked={isCtaVisible}
-          onChange={(checked) => patchHeroProps({ showCta: checked })}
+          onChange={(checked) => update({ showCta: checked })}
         />
+        {!isFullBg ? (
+          <ToggleRow
+            label="主視覺圖片"
+            description="顯示或隱藏搭配圖片"
+            checked={isImageVisible}
+            onChange={(checked) => update({ showImage: checked })}
+          />
+        ) : null}
       </div>
 
       <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-        <p className="text-[15px] font-semibold text-zinc-700">文字排版</p>
-        <AlignmentControl
-          label="區塊位置"
-          value={contentPosition ?? 'left'}
-          onChange={(next) => patchHeroProps({ contentPosition: next })}
-        />
+        <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+        {isFullBg ? (
+          <AlignmentControl
+            label="區塊位置"
+            value={contentPosition ?? 'left'}
+            onChange={(next) => update({ contentPosition: next })}
+          />
+        ) : null}
+        {isSplitRight && isImageVisible ? (
+          <>
+            <SegmentedControl
+              label="桌面版圖文順序"
+              value={imagePosition ?? 'right'}
+              options={[
+                { value: 'right', label: '左文右圖' },
+                { value: 'left', label: '左圖右文' },
+              ]}
+              onChange={(next) => update({ imagePosition: next })}
+            />
+            <SegmentedControl
+              label="手機版圖文順序"
+              value={mobileOrder ?? 'text-first'}
+              options={[
+                { value: 'text-first', label: '上文下圖' },
+                { value: 'media-first', label: '上圖下文' },
+              ]}
+              onChange={(next) => update({ mobileOrder: next })}
+            />
+          </>
+        ) : null}
         <AlignmentControl
           label="文字對齊"
-          value={textAlign ?? 'left'}
+          value={textAlign ?? (isCenteredMinimal ? 'center' : 'left')}
           showIcons
-          onChange={(next) => patchHeroProps({ textAlign: next })}
+          onChange={(next) => update({ textAlign: next })}
         />
+        {!isFullBg && isImageVisible ? (
+          <RadiusSliderField
+            label="圖片倒角程度"
+            value={cardRadius}
+            onChange={(next) => update({ cardRadius: next })}
+          />
+        ) : null}
       </div>
 
       {isCtaVisible ? (
@@ -350,8 +574,8 @@ function HeroFullBgSettings({
           <ColorField
             label="按鈕顏色"
             value={ctaBgColor}
-            fallbackHex={palette.accent}
-            onChange={(nextHex) => patchHeroProps({ ctaBgColor: nextHex })}
+            fallbackHex={isFullBg ? palette.accent : palette.primary}
+            onChange={(nextHex) => update({ ctaBgColor: nextHex })}
           />
         </div>
       ) : null}
@@ -361,112 +585,55 @@ function HeroFullBgSettings({
         <ColorField
           label="背景顏色"
           value={bgColor}
-          fallbackHex={palette.primary}
-          onChange={(nextHex) => patchHeroProps({ bgColor: nextHex })}
+          fallbackHex={isFullBg ? palette.primary : palette.background}
+          onChange={(nextHex) => update({ bgColor: nextHex })}
         />
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-          className="hidden"
-          onChange={(e) => void handleImageFileChange(e)}
-        />
+        {isFullBg || isImageVisible ? (
+          <ImageUploadField
+            imageUrl={imageUrl}
+            label={isFullBg ? '背景圖片' : '主視覺圖片'}
+            onUpload={(url) => update({ imageUrl: url })}
+            onRemove={() => update({ imageUrl: undefined })}
+          />
+        ) : null}
 
-        {imageUrl ? (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2">
-              <div className="flex min-w-0 items-center gap-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={imageUrl}
-                  alt="目前背景圖縮圖"
-                  className="h-9 w-12 shrink-0 rounded object-cover ring-1 ring-black/10"
+        {isFullBg && imageUrl ? (
+          <div className="space-y-2 rounded-lg border border-zinc-200/80 bg-zinc-50/60 p-2.5">
+            <ToggleRow
+              label="圖片遮罩"
+              description="提升背景圖上的文字閱讀對比"
+              checked={isOverlayVisible}
+              onChange={(checked) => update({ showOverlay: checked })}
+            />
+
+            {isOverlayVisible ? (
+              <div className="space-y-2.5 pt-1">
+                <ColorField
+                  label="遮罩顏色"
+                  value={overlayColor}
+                  fallbackHex={bgColor ?? palette.primary}
+                  onChange={(nextHex) => update({ overlayColor: nextHex })}
                 />
-                <span className="truncate text-sm font-medium text-zinc-700">已設定背景圖</span>
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  disabled={isUploading}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
-                >
-                  {isUploading ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <ImagePlus className="h-3 w-3" />
-                  )}
-                  <span>更換</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => patchHeroProps({ imageUrl: undefined })}
-                  title="移除背景圖片"
-                  aria-label="移除背景圖片"
-                  className="inline-flex cursor-pointer items-center justify-center rounded-md border border-rose-200 bg-white p-1 text-rose-600 transition-colors hover:bg-rose-50"
-                >
-                  <ImageOff className="h-3 w-3" />
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2 rounded-lg border border-zinc-200/80 bg-zinc-50/60 p-2.5">
-              <ToggleRow
-                label="圖片遮罩"
-                description="提升背景圖上的文字閱讀對比"
-                checked={isOverlayVisible}
-                onChange={(checked) => patchHeroProps({ showOverlay: checked })}
-              />
-
-              {isOverlayVisible ? (
-                <div className="space-y-2.5 pt-1">
-                  <ColorField
-                    label="遮罩顏色"
-                    value={overlayColor}
-                    fallbackHex={bgColor ?? palette.primary}
-                    onChange={(nextHex) => patchHeroProps({ overlayColor: nextHex })}
-                  />
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-zinc-600">遮罩透明度</span>
-                      <span className="font-mono text-zinc-500">{resolvedOverlayOpacity}%</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={resolvedOverlayOpacity}
-                      onChange={(e) => patchHeroProps({ overlayOpacity: Number(e.target.value) })}
-                      aria-label="遮罩透明度"
-                      className="h-1.5 w-full cursor-pointer accent-blue-600"
-                    />
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-zinc-600">遮罩透明度</span>
+                    <span className="font-mono text-zinc-500">{resolvedOverlayOpacity}%</span>
                   </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={resolvedOverlayOpacity}
+                    onChange={(e) => update({ overlayOpacity: Number(e.target.value) })}
+                    aria-label="遮罩透明度"
+                    className="h-1.5 w-full cursor-pointer accent-blue-600"
+                  />
                 </div>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
           </div>
-        ) : (
-          <button
-            type="button"
-            disabled={isUploading}
-            onClick={() => fileInputRef.current?.click()}
-            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-700 disabled:cursor-wait disabled:opacity-60"
-          >
-            {isUploading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <ImagePlus className="h-3.5 w-3.5" />
-            )}
-            <span>{isUploading ? '上傳中...' : '上傳背景圖片'}</span>
-          </button>
-        )}
-
-        {uploadError ? (
-          <p className="rounded-md bg-rose-50 px-2 py-1 text-sm font-medium text-rose-600">
-            {uploadError}
-          </p>
         ) : null}
       </div>
     </div>
@@ -476,16 +643,503 @@ function HeroFullBgSettings({
 export function BlockSettingsBody({
   block,
   palette,
+  unconstrained = false,
+  onUpdate,
+}: {
+  block: Block;
+  palette: ThemePalette;
+  unconstrained?: boolean;
+  onUpdate: (updater: (current: Block) => Block) => void;
+}) {
+  const content = <BlockSettingsFields block={block} palette={palette} onUpdate={onUpdate} />;
+  return unconstrained ? (
+    <div className="[&>div]:max-h-none [&>div]:overflow-visible [&>div]:pr-0">{content}</div>
+  ) : (
+    content
+  );
+}
+
+function BlockSettingsFields({
+  block,
+  palette,
   onUpdate,
 }: {
   block: Block;
   palette: ThemePalette;
   onUpdate: (updater: (current: Block) => Block) => void;
 }) {
-  if (block.type === 'hero' && block.variant === 'full-bg') {
-    return <HeroFullBgSettings block={block} palette={palette} onUpdate={onUpdate} />;
+  if (block.type === 'hero') {
+    return <HeroSettings block={block} palette={palette} onUpdate={onUpdate} />;
   }
-  return <p className="text-sm text-zinc-500">此區塊尚未開放細調設定。</p>;
+
+  if (block.type === 'about') {
+    const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
+    const defaultAlign: AlignValue = block.variant === 'image-text-alternating' ? 'center' : 'left';
+    return (
+      <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
+        <div className="space-y-1.5">
+          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+          <ToggleRow
+            label="區塊標題"
+            checked={block.props.showHeading !== false}
+            onChange={(checked) => update({ showHeading: checked })}
+          />
+          <ToggleRow
+            label="說明文字"
+            checked={block.props.showDescription !== false}
+            onChange={(checked) => update({ showDescription: checked })}
+          />
+          <ToggleRow
+            label="內容項目清單"
+            checked={block.props.showItems !== false}
+            onChange={(checked) => update({ showItems: checked })}
+          />
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+          <AlignmentControl
+            label="標題對齊"
+            value={block.props.headerAlign ?? defaultAlign}
+            showIcons
+            onChange={(next) => update({ headerAlign: next })}
+          />
+          {block.variant === 'image-text-alternating' ? (
+            <>
+              <SegmentedControl
+                label="手機版圖文順序"
+                value={block.props.mobileOrder ?? 'media-first'}
+                options={[
+                  { value: 'text-first', label: '上文下圖' },
+                  { value: 'media-first', label: '上圖下文' },
+                ]}
+                onChange={(next) => update({ mobileOrder: next })}
+              />
+              <RadiusSliderField
+                label="圖片倒角程度"
+                value={block.props.cardRadius}
+                onChange={(next) => update({ cardRadius: next })}
+              />
+            </>
+          ) : null}
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+          <ColorField
+            label="背景顏色"
+            value={block.props.bgColor}
+            fallbackHex={block.variant === 'story-timeline' ? palette.surface : palette.background}
+            onChange={(nextHex) => update({ bgColor: nextHex })}
+          />
+          <ColorField
+            label="強調色"
+            value={block.props.accentColor}
+            fallbackHex={palette.accent}
+            onChange={(nextHex) => update({ accentColor: nextHex })}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'services') {
+    const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
+    return (
+      <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
+        <div className="space-y-1.5">
+          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+          <ToggleRow
+            label="區塊標題"
+            checked={block.props.showHeading !== false}
+            onChange={(checked) => update({ showHeading: checked })}
+          />
+          <ToggleRow
+            label="副標題"
+            checked={block.props.showSubheading !== false}
+            onChange={(checked) => update({ showSubheading: checked })}
+          />
+          {block.variant !== 'accordion-list' ? (
+            <ToggleRow
+              label="服務圖示"
+              checked={block.props.showIcons !== false}
+              onChange={(checked) => update({ showIcons: checked })}
+            />
+          ) : null}
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+          <AlignmentControl
+            label="標題對齊"
+            value={block.props.headerAlign ?? 'left'}
+            showIcons
+            onChange={(next) => update({ headerAlign: next })}
+          />
+          {block.variant === 'card-grid-3' ? (
+            <SegmentedControl
+              label="每列欄數"
+              value={block.props.columns ?? 3}
+              options={[
+                { value: 2, label: '2 欄' },
+                { value: 3, label: '3 欄' },
+                { value: 4, label: '4 欄' },
+              ]}
+              onChange={(next) => update({ columns: next })}
+            />
+          ) : null}
+          {block.variant !== 'accordion-list' ? (
+            <RadiusSliderField
+              label="卡片倒角程度"
+              value={block.props.cardRadius}
+              onChange={(next) => update({ cardRadius: next })}
+            />
+          ) : null}
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+          <ColorField
+            label="背景顏色"
+            value={block.props.bgColor}
+            fallbackHex={block.variant === 'bento-grid' ? palette.surface : palette.background}
+            onChange={(nextHex) => update({ bgColor: nextHex })}
+          />
+          <ColorField
+            label="強調色"
+            value={block.props.accentColor}
+            fallbackHex={palette.accent}
+            onChange={(nextHex) => update({ accentColor: nextHex })}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'stats') {
+    const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
+    return (
+      <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
+        <div className="space-y-1.5">
+          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+          <ToggleRow
+            label="區塊標題"
+            checked={block.props.showHeading !== false}
+            onChange={(checked) => update({ showHeading: checked })}
+          />
+          {block.variant === 'with-description' ? (
+            <ToggleRow
+              label="項目說明文字"
+              checked={block.props.showDescription !== false}
+              onChange={(checked) => update({ showDescription: checked })}
+            />
+          ) : null}
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+          <AlignmentControl
+            label="標題對齊"
+            value={block.props.headerAlign ?? 'center'}
+            showIcons
+            onChange={(next) => update({ headerAlign: next })}
+          />
+          <SegmentedControl
+            label="每列欄數"
+            value={block.props.columns ?? 4}
+            options={[
+              { value: 2, label: '2 欄' },
+              { value: 3, label: '3 欄' },
+              { value: 4, label: '4 欄' },
+            ]}
+            onChange={(next) => update({ columns: next })}
+          />
+          {block.variant === 'with-description' ? (
+            <RadiusSliderField
+              label="卡片倒角程度"
+              value={block.props.cardRadius}
+              onChange={(next) => update({ cardRadius: next })}
+            />
+          ) : null}
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+          <ColorField
+            label="背景顏色"
+            value={block.props.bgColor}
+            fallbackHex={block.variant === 'horizontal-bar' ? palette.primary : palette.surface}
+            onChange={(nextHex) => update({ bgColor: nextHex })}
+          />
+          <ColorField
+            label="數字強調色"
+            value={block.props.accentColor}
+            fallbackHex={palette.accent}
+            onChange={(nextHex) => update({ accentColor: nextHex })}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'portfolio') {
+    const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
+    return (
+      <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
+        <div className="space-y-1.5">
+          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+          <ToggleRow
+            label="區塊標題"
+            checked={block.props.showHeading !== false}
+            onChange={(checked) => update({ showHeading: checked })}
+          />
+          {block.variant === 'masonry-gallery' ? (
+            <ToggleRow
+              label="副標題"
+              checked={block.props.showSubheading !== false}
+              onChange={(checked) => update({ showSubheading: checked })}
+            />
+          ) : null}
+          <ToggleRow
+            label="分類標籤"
+            checked={block.props.showCategory !== false}
+            onChange={(checked) => update({ showCategory: checked })}
+          />
+          <ToggleRow
+            label="作品摘要"
+            checked={block.props.showSummary !== false}
+            onChange={(checked) => update({ showSummary: checked })}
+          />
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+          <AlignmentControl
+            label="標題對齊"
+            value={block.props.headerAlign ?? 'left'}
+            showIcons
+            onChange={(next) => update({ headerAlign: next })}
+          />
+          {block.variant === 'masonry-gallery' ? (
+            <SegmentedControl
+              label="圖牆欄數"
+              value={block.props.columns ?? 3}
+              options={[
+                { value: 2, label: '2 欄' },
+                { value: 3, label: '3 欄' },
+              ]}
+              onChange={(next) => update({ columns: next })}
+            />
+          ) : null}
+          <RadiusSliderField
+            label="卡片與圖片倒角程度"
+            value={block.props.cardRadius}
+            onChange={(next) => update({ cardRadius: next })}
+          />
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+          <ColorField
+            label="背景顏色"
+            value={block.props.bgColor}
+            fallbackHex={block.variant === 'featured-slider' ? palette.surface : palette.background}
+            onChange={(nextHex) => update({ bgColor: nextHex })}
+          />
+          <ColorField
+            label="強調色"
+            value={block.props.accentColor}
+            fallbackHex={palette.accent}
+            onChange={(nextHex) => update({ accentColor: nextHex })}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'testimonials') {
+    const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
+    return (
+      <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
+        <div className="space-y-1.5">
+          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+          <ToggleRow
+            label="區塊標題"
+            checked={block.props.showHeading !== false}
+            onChange={(checked) => update({ showHeading: checked })}
+          />
+          {block.variant === 'quote-cards' ? (
+            <ToggleRow
+              label="引號圖示"
+              checked={block.props.showIcons !== false}
+              onChange={(checked) => update({ showIcons: checked })}
+            />
+          ) : null}
+          <ToggleRow
+            label="職稱／副標"
+            checked={block.props.showRole !== false}
+            onChange={(checked) => update({ showRole: checked })}
+          />
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+          <AlignmentControl
+            label="標題對齊"
+            value={block.props.headerAlign ?? 'center'}
+            showIcons
+            onChange={(next) => update({ headerAlign: next })}
+          />
+          {block.variant === 'quote-cards' ? (
+            <SegmentedControl
+              label="每列欄數"
+              value={block.props.columns ?? 3}
+              options={[
+                { value: 2, label: '2 欄' },
+                { value: 3, label: '3 欄' },
+              ]}
+              onChange={(next) => update({ columns: next })}
+            />
+          ) : null}
+          <RadiusSliderField
+            label="卡片倒角程度"
+            value={block.props.cardRadius}
+            onChange={(next) => update({ cardRadius: next })}
+          />
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+          <ColorField
+            label="背景顏色"
+            value={block.props.bgColor}
+            fallbackHex={block.variant === 'quote-cards' ? palette.surface : palette.background}
+            onChange={(nextHex) => update({ bgColor: nextHex })}
+          />
+          <ColorField
+            label="強調色"
+            value={block.props.accentColor}
+            fallbackHex={palette.accent}
+            onChange={(nextHex) => update({ accentColor: nextHex })}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (block.type === 'faq') {
+    const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
+    const defaultAlign: AlignValue = block.variant === 'single-column' ? 'center' : 'left';
+    return (
+      <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
+        <div className="space-y-1.5">
+          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+          <ToggleRow
+            label="區塊標題"
+            checked={block.props.showHeading !== false}
+            onChange={(checked) => update({ showHeading: checked })}
+          />
+          {block.variant === 'two-column-split' ? (
+            <ToggleRow
+              label="說明文字"
+              checked={block.props.showDescription !== false}
+              onChange={(checked) => update({ showDescription: checked })}
+            />
+          ) : null}
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+          <AlignmentControl
+            label="標題對齊"
+            value={block.props.headerAlign ?? defaultAlign}
+            showIcons
+            onChange={(next) => update({ headerAlign: next })}
+          />
+          <RadiusSliderField
+            label="問答卡片倒角程度"
+            value={block.props.cardRadius}
+            onChange={(next) => update({ cardRadius: next })}
+          />
+        </div>
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+          <ColorField
+            label="背景顏色"
+            value={block.props.bgColor}
+            fallbackHex={palette.background}
+            onChange={(nextHex) => update({ bgColor: nextHex })}
+          />
+          <ColorField
+            label="強調色"
+            value={block.props.accentColor}
+            fallbackHex={palette.accent}
+            onChange={(nextHex) => update({ accentColor: nextHex })}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // contact
+  const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
+  const isCenteredCta = block.variant === 'centered-cta';
+  return (
+    <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
+      <div className="space-y-1.5">
+        <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+        <ToggleRow
+          label="區塊標題"
+          checked={block.props.showHeading !== false}
+          onChange={(checked) => update({ showHeading: checked })}
+        />
+        <ToggleRow
+          label="說明文字"
+          checked={block.props.showDescription !== false}
+          onChange={(checked) => update({ showDescription: checked })}
+        />
+        <ToggleRow
+          label="聯絡資訊"
+          description="Email、電話與地址"
+          checked={block.props.showContactInfo !== false}
+          onChange={(checked) => update({ showContactInfo: checked })}
+        />
+        {isCenteredCta ? (
+          <ToggleRow
+            label="行動按鈕"
+            checked={block.props.showCta !== false}
+            onChange={(checked) => update({ showCta: checked })}
+          />
+        ) : null}
+      </div>
+      <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+        <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+        <AlignmentControl
+          label="文字對齊"
+          value={block.props.headerAlign ?? (isCenteredCta ? 'center' : 'left')}
+          showIcons
+          onChange={(next) => update({ headerAlign: next })}
+        />
+        {!isCenteredCta ? (
+          <RadiusSliderField
+            label="表單卡片倒角程度"
+            value={block.props.cardRadius}
+            onChange={(next) => update({ cardRadius: next })}
+          />
+        ) : null}
+      </div>
+      <div className="space-y-2.5 border-t border-zinc-100 pt-3">
+        <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+        <ColorField
+          label="按鈕顏色"
+          value={block.props.ctaBgColor}
+          fallbackHex={isCenteredCta ? palette.accent : palette.primary}
+          onChange={(nextHex) => update({ ctaBgColor: nextHex })}
+        />
+        <ColorField
+          label="背景顏色"
+          value={block.props.bgColor}
+          fallbackHex={isCenteredCta ? palette.primary : palette.surface}
+          onChange={(nextHex) => update({ bgColor: nextHex })}
+        />
+        <ColorField
+          label="強調色"
+          value={block.props.accentColor}
+          fallbackHex={palette.accent}
+          onChange={(nextHex) => update({ accentColor: nextHex })}
+        />
+      </div>
+    </div>
+  );
 }
 
 export function BlockSettingsPopover({
@@ -554,7 +1208,7 @@ export function BlockSettingsPopover({
             onClick={onReset}
             className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcw className="h-3.5 w-3.5" />
             <span>恢復預設設定</span>
           </button>
         </div>

@@ -1,11 +1,11 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { type CSSProperties, type FormEvent, useState } from 'react';
 
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 import type { ContactBlock as ContactBlockType } from '@/lib/schemas/blocks';
-import { getSafeHref } from '@/lib/utils/theme-vars';
+import { getContrastTextColor, getSafeHref } from '@/lib/utils/theme-vars';
 
 import { EditableIcon } from './EditableIcon';
 import { EditableLink, EditableText, useInlineEdit } from './EditableText';
@@ -15,7 +15,16 @@ type ContactBlockProps = Pick<ContactBlockType, 'id' | 'variant' | 'props'>;
 export function ContactBlock({ id, variant, props }: ContactBlockProps) {
   const {
     heading,
+    showHeading,
     description,
+    showDescription,
+    showContactInfo,
+    showCta,
+    headerAlign,
+    ctaBgColor,
+    bgColor,
+    accentColor,
+    cardRadius,
     email,
     emailIcon,
     phone,
@@ -30,6 +39,25 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
   const [submitted, setSubmitted] = useState(false);
   const { enabled: isEditing } = useInlineEdit();
 
+  const isHeadingVisible = showHeading !== false;
+  const isDescriptionVisible = showDescription !== false;
+  const isContactInfoVisible = showContactInfo !== false;
+  const isCtaVisible = showCta !== false;
+
+  const sectionVars = {
+    ...(bgColor
+      ? {
+          backgroundColor: bgColor,
+          color: getContrastTextColor(bgColor),
+          '--cms-bg': bgColor,
+          '--cms-text': getContrastTextColor(bgColor),
+          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+        }
+      : {}),
+    ...(accentColor ? { '--cms-accent': accentColor } : {}),
+    ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+  } as CSSProperties;
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isEditing) return;
@@ -38,43 +66,65 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
 
   if (variant === 'centered-cta') {
     const ctaHref = getSafeHref(props.ctaHref || (email ? `mailto:${email}` : '#contact'));
+    const align = headerAlign ?? 'center';
+    const alignClass =
+      align === 'left'
+        ? 'items-start text-left'
+        : align === 'right'
+          ? 'items-end text-right'
+          : 'items-center text-center';
+    const justifyClass =
+      align === 'left' ? 'justify-start' : align === 'right' ? 'justify-end' : 'justify-center';
+    const resolvedTextColor = bgColor ? getContrastTextColor(bgColor) : '#ffffff';
+    const resolvedCtaBg = ctaBgColor ?? 'var(--cms-accent)';
+    const resolvedCtaColor = ctaBgColor ? getContrastTextColor(ctaBgColor) : '#ffffff';
+
     return (
       <section
         id={id}
         className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-28"
-        style={{ backgroundColor: 'var(--cms-primary)', color: '#ffffff' }}
+        style={{ backgroundColor: 'var(--cms-primary)', color: resolvedTextColor, ...sectionVars }}
       >
-        <div className="mx-auto flex w-full max-w-3xl flex-col items-center text-center">
-          <h2
-            className="text-2xl leading-tight @2xl:text-4xl @5xl:text-5xl"
-            style={{
-              fontFamily: 'var(--cms-font-heading)',
-              fontWeight: 'var(--cms-heading-weight)',
-              letterSpacing: 'var(--cms-heading-tracking)',
-            }}
-          >
-            <EditableText blockId={id} path="props.heading" value={heading} />
-          </h2>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 @2xl:mt-5 @2xl:text-lg">
-            <EditableText blockId={id} path="props.description" value={description} multiline />
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-4 @2xl:mt-9">
-            <EditableLink
-              blockId={id}
-              href={ctaHref}
-              hrefPath="props.ctaHref"
-              className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 @2xl:px-8 @2xl:py-4 @2xl:text-base"
+        <div className={`mx-auto flex w-full max-w-3xl flex-col ${alignClass}`}>
+          {isHeadingVisible ? (
+            <h2
+              className="text-2xl leading-tight @2xl:text-4xl @5xl:text-5xl"
               style={{
-                backgroundColor: 'var(--cms-accent)',
-                borderRadius: 'var(--cms-radius-btn)',
+                fontFamily: 'var(--cms-font-heading)',
+                fontWeight: 'var(--cms-heading-weight)',
+                letterSpacing: 'var(--cms-heading-tracking)',
               }}
             >
-              <EditableText blockId={id} path="props.ctaText" value={ctaText} />
-              <ArrowRight className="h-4 w-4" />
-            </EditableLink>
-          </div>
-          {email || phone || address ? (
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 text-sm text-white/75 @2xl:mt-10 @2xl:flex-row @2xl:flex-wrap @2xl:gap-6">
+              <EditableText blockId={id} path="props.heading" value={heading} />
+            </h2>
+          ) : null}
+          {isDescriptionVisible ? (
+            <p className="mt-4 max-w-xl text-sm leading-relaxed opacity-80 @2xl:mt-5 @2xl:text-lg">
+              <EditableText blockId={id} path="props.description" value={description} multiline />
+            </p>
+          ) : null}
+          {isCtaVisible ? (
+            <div className={`mt-7 flex flex-wrap items-center gap-4 @2xl:mt-9 ${justifyClass}`}>
+              <EditableLink
+                blockId={id}
+                href={ctaHref}
+                hrefPath="props.ctaHref"
+                className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-semibold transition-transform hover:-translate-y-0.5 @2xl:px-8 @2xl:py-4 @2xl:text-base"
+                style={{
+                  backgroundColor: resolvedCtaBg,
+                  color: resolvedCtaColor,
+                  borderRadius: 'var(--cms-radius-btn)',
+                }}
+              >
+                <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+                <ArrowRight className="h-4 w-4" />
+              </EditableLink>
+            </div>
+          ) : null}
+          {isContactInfoVisible && (email || phone || address) ? (
+            <div
+              className={`mt-8 flex flex-col gap-3 text-sm opacity-75 @2xl:mt-10 @2xl:flex-row @2xl:flex-wrap @2xl:gap-6 ${alignClass} ${justifyClass}`}
+            >
               {email ? (
                 <span className="break-all">
                   <EditableText blockId={id} path="props.email" value={email} />
@@ -98,107 +148,119 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
   }
 
   // form-with-info
+  const infoAlign = headerAlign ?? 'left';
+  const infoTextClass =
+    infoAlign === 'center' ? 'text-center' : infoAlign === 'right' ? 'text-right' : 'text-left';
+  const resolvedSubmitBg = ctaBgColor ?? 'var(--cms-primary)';
+  const resolvedSubmitColor = ctaBgColor ? getContrastTextColor(ctaBgColor) : '#ffffff';
+
   return (
     <section
       id={id}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-      style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)' }}
+      style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 @5xl:grid-cols-12 @5xl:gap-12">
-        <div className="space-y-5 @5xl:col-span-5 @2xl:space-y-6">
-          <h2
-            className="text-2xl leading-tight @2xl:text-4xl"
-            style={{
-              fontFamily: 'var(--cms-font-heading)',
-              fontWeight: 'var(--cms-heading-weight)',
-              letterSpacing: 'var(--cms-heading-tracking)',
-            }}
-          >
-            <EditableText blockId={id} path="props.heading" value={heading} />
-          </h2>
-          <p
-            className="text-sm leading-relaxed @2xl:text-base"
-            style={{ color: 'var(--cms-muted)' }}
-          >
-            <EditableText blockId={id} path="props.description" value={description} multiline />
-          </p>
+        <div className={`space-y-5 @5xl:col-span-5 @2xl:space-y-6 ${infoTextClass}`}>
+          {isHeadingVisible ? (
+            <h2
+              className="text-2xl leading-tight @2xl:text-4xl"
+              style={{
+                fontFamily: 'var(--cms-font-heading)',
+                fontWeight: 'var(--cms-heading-weight)',
+                letterSpacing: 'var(--cms-heading-tracking)',
+              }}
+            >
+              <EditableText blockId={id} path="props.heading" value={heading} />
+            </h2>
+          ) : null}
+          {isDescriptionVisible ? (
+            <p
+              className="text-sm leading-relaxed @2xl:text-base"
+              style={{ color: 'var(--cms-muted)' }}
+            >
+              <EditableText blockId={id} path="props.description" value={description} multiline />
+            </p>
+          ) : null}
 
-          <div className="space-y-3.5 pt-2 text-sm @2xl:space-y-4 @2xl:text-base">
-            {email ? (
-              <div className="flex items-center gap-3">
-                <EditableIcon
-                  blockId={id}
-                  path="props.emailIcon"
-                  value={emailIcon}
-                  defaultIcon="mail"
-                  iconClassName="h-4 w-4"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center"
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
-                    color: 'var(--cms-accent)',
-                    borderRadius: 'var(--cms-radius-btn)',
-                  }}
-                />
-                <EditableLink
-                  blockId={id}
-                  href={getSafeHref(`mailto:${email}`)}
-                  hrefPath="props.email"
-                  valueMode="email"
-                  className="break-all hover:underline"
-                >
-                  <EditableText blockId={id} path="props.email" value={email} />
-                </EditableLink>
-              </div>
-            ) : null}
+          {isContactInfoVisible ? (
+            <div className="space-y-3.5 pt-2 text-sm @2xl:space-y-4 @2xl:text-base">
+              {email ? (
+                <div className="flex items-center gap-3">
+                  <EditableIcon
+                    blockId={id}
+                    path="props.emailIcon"
+                    value={emailIcon}
+                    defaultIcon="mail"
+                    iconClassName="h-4 w-4"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
+                      color: 'var(--cms-accent)',
+                      borderRadius: 'var(--cms-radius-btn)',
+                    }}
+                  />
+                  <EditableLink
+                    blockId={id}
+                    href={getSafeHref(`mailto:${email}`)}
+                    hrefPath="props.email"
+                    valueMode="email"
+                    className="break-all hover:underline"
+                  >
+                    <EditableText blockId={id} path="props.email" value={email} />
+                  </EditableLink>
+                </div>
+              ) : null}
 
-            {phone ? (
-              <div className="flex items-center gap-3">
-                <EditableIcon
-                  blockId={id}
-                  path="props.phoneIcon"
-                  value={phoneIcon}
-                  defaultIcon="phone"
-                  iconClassName="h-4 w-4"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center"
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
-                    color: 'var(--cms-accent)',
-                    borderRadius: 'var(--cms-radius-btn)',
-                  }}
-                />
-                <EditableLink
-                  blockId={id}
-                  href={getSafeHref(`tel:${phone}`)}
-                  hrefPath="props.phone"
-                  valueMode="phone"
-                  className="hover:underline"
-                >
-                  <EditableText blockId={id} path="props.phone" value={phone} />
-                </EditableLink>
-              </div>
-            ) : null}
+              {phone ? (
+                <div className="flex items-center gap-3">
+                  <EditableIcon
+                    blockId={id}
+                    path="props.phoneIcon"
+                    value={phoneIcon}
+                    defaultIcon="phone"
+                    iconClassName="h-4 w-4"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
+                      color: 'var(--cms-accent)',
+                      borderRadius: 'var(--cms-radius-btn)',
+                    }}
+                  />
+                  <EditableLink
+                    blockId={id}
+                    href={getSafeHref(`tel:${phone}`)}
+                    hrefPath="props.phone"
+                    valueMode="phone"
+                    className="hover:underline"
+                  >
+                    <EditableText blockId={id} path="props.phone" value={phone} />
+                  </EditableLink>
+                </div>
+              ) : null}
 
-            {address ? (
-              <div className="flex items-start gap-3">
-                <EditableIcon
-                  blockId={id}
-                  path="props.addressIcon"
-                  value={addressIcon}
-                  defaultIcon="map-pin"
-                  iconClassName="h-4 w-4"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center"
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
-                    color: 'var(--cms-accent)',
-                    borderRadius: 'var(--cms-radius-btn)',
-                  }}
-                />
-                <span className="pt-1">
-                  <EditableText blockId={id} path="props.address" value={address} />
-                </span>
-              </div>
-            ) : null}
-          </div>
+              {address ? (
+                <div className="flex items-start gap-3">
+                  <EditableIcon
+                    blockId={id}
+                    path="props.addressIcon"
+                    value={addressIcon}
+                    defaultIcon="map-pin"
+                    iconClassName="h-4 w-4"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
+                      color: 'var(--cms-accent)',
+                      borderRadius: 'var(--cms-radius-btn)',
+                    }}
+                  />
+                  <span className="pt-1">
+                    <EditableText blockId={id} path="props.address" value={address} />
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div
@@ -280,9 +342,10 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
               <button
                 type={isEditing ? 'button' : 'submit'}
                 onClick={isEditing ? (e) => e.preventDefault() : undefined}
-                className="inline-flex w-full items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 @2xl:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold transition-opacity hover:opacity-90 @2xl:w-auto"
                 style={{
-                  backgroundColor: 'var(--cms-primary)',
+                  backgroundColor: resolvedSubmitBg,
+                  color: resolvedSubmitColor,
                   borderRadius: 'var(--cms-radius-btn)',
                 }}
               >

@@ -7,7 +7,7 @@ import { SAMPLE_SITE } from '@/lib/mock/sample-site';
 import type { Site } from '@/lib/schemas';
 import { type PanelDockMode, useEditorStore } from '@/store/useEditorStore';
 
-import { BlockLibraryDrawer } from './BlockLibraryDrawer';
+import { BlockLibraryDrawer, type LibraryPanelTab } from './BlockLibraryDrawer';
 import { ChatPanel } from './ChatPanel';
 import { PreviewCanvas } from './PreviewCanvas';
 import { TopBar } from './TopBar';
@@ -59,7 +59,9 @@ export function EditorWorkspace({
 
   const [resizeAxis, setResizeAxis] = useState<'col' | 'row' | null>(null);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [libraryTab, setLibraryTab] = useState<LibraryPanelTab>('library');
   const [isChatOpen, setIsChatOpen] = useState(true);
+  const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
   const [chatAttachRequest, setChatAttachRequest] = useState<{
     blockId: string;
     nonce: number;
@@ -322,6 +324,12 @@ export function EditorWorkspace({
     setChatAttachRequest({ blockId, nonce: Date.now() });
   };
 
+  const handleOpenBlockSettings = (blockId: string) => {
+    setSelectedBlockId(blockId);
+    setIsLibraryOpen(true);
+    setLibraryTab('settings');
+  };
+
   const renderPanelElement = (panel: ResizablePanel, isStacked: boolean) => {
     if (panel === 'chat') {
       return (
@@ -340,6 +348,8 @@ export function EditorWorkspace({
         key="panel-library"
         open={isLibraryOpen}
         isStacked={isStacked}
+        activeTab={libraryTab}
+        onTabChange={setLibraryTab}
         onClose={() => setIsLibraryOpen(false)}
         onDockDragMove={(x, y) => handleDockDragMove('library', x, y)}
         onDockDragEnd={(x, y) => handleDockDragEnd('library', x, y)}
@@ -464,7 +474,13 @@ export function EditorWorkspace({
         {renderDockedColumn('left')}
 
         {/* Center Preview Canvas */}
-        <PreviewCanvas onAddBlockToChat={handleAddBlockToChat} />
+        <PreviewCanvas
+          onAddBlockToChat={handleAddBlockToChat}
+          onOpenBlockSettings={handleOpenBlockSettings}
+          activeSettingsBlockId={
+            isLibraryOpen && libraryTab === 'settings' ? selectedBlockId : null
+          }
+        />
 
         {/* Right Docked Column (max 2 stacked panels) */}
         {renderDockedColumn('right')}
