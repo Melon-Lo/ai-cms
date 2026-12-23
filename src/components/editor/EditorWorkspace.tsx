@@ -444,7 +444,7 @@ export function EditorWorkspace({
                   : 'bottom-3 h-[calc(50%-44px)]'
             }`}
           >
-            <span className="rounded-full bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow">
+            <span className="rounded-full bg-indigo-600 px-2.5 py-1 text-sm font-semibold text-white shadow">
               {dockSnapPreview.side === 'left'
                 ? dockSnapPreview.slot === 'top'
                   ? '停靠左上'

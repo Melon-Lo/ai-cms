@@ -71,10 +71,8 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
       className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-200/80 bg-zinc-50/60 px-2.5 py-2 text-left transition-colors hover:border-zinc-300 hover:bg-zinc-50"
     >
       <span className="min-w-0">
-        <span className="block text-xs font-medium text-zinc-800">{label}</span>
-        {description ? (
-          <span className="block text-[10px] text-zinc-500">{description}</span>
-        ) : null}
+        <span className="block text-[15px] font-medium text-zinc-900">{label}</span>
+        {description ? <span className="block text-sm text-zinc-500">{description}</span> : null}
       </span>
       <span
         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
@@ -112,7 +110,7 @@ function AlignmentControl({
 }) {
   return (
     <div className="space-y-1.5">
-      <span className="block text-[11px] font-medium text-zinc-600">{label}</span>
+      <span className="block text-sm font-medium text-zinc-600">{label}</span>
       <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 p-0.5">
         {ALIGN_OPTIONS.map((opt) => {
           const active = value === opt.value;
@@ -123,7 +121,7 @@ function AlignmentControl({
               key={opt.value}
               type="button"
               onClick={() => onChange(opt.value)}
-              className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-medium transition-all ${
+              className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-md py-1.5 text-sm font-medium transition-all ${
                 active ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
               }`}
             >
@@ -151,18 +149,18 @@ function ColorField({ label, value, fallbackHex, onChange }: ColorFieldProps) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-zinc-600">{label}</span>
+        <span className="text-sm font-medium text-zinc-600">{label}</span>
         {value ? (
           <button
             type="button"
             onClick={() => onChange(undefined)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-[10px] font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
+            className="inline-flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
           >
             <RotateCcw className="h-2.5 w-2.5" />
             <span>重設主題色</span>
           </button>
         ) : (
-          <span className="text-[10px] text-zinc-400">跟隨主題</span>
+          <span className="text-sm text-zinc-400">跟隨主題</span>
         )}
       </div>
       <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5 focus-within:border-blue-500 focus-within:bg-white">
@@ -173,7 +171,7 @@ function ColorField({ label, value, fallbackHex, onChange }: ColorFieldProps) {
           aria-label={`選擇${label}`}
           className="h-6 w-6 shrink-0 cursor-pointer rounded border border-black/10 bg-transparent p-0"
         />
-        <span className="select-none font-mono text-xs text-zinc-400">#</span>
+        <span className="select-none font-mono text-sm text-zinc-400">#</span>
         <input
           type="text"
           maxLength={6}
@@ -185,7 +183,7 @@ function ColorField({ label, value, fallbackHex, onChange }: ColorFieldProps) {
             }
           }}
           aria-label={`${label}色碼`}
-          className="min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-zinc-800 outline-none"
+          className="min-w-0 flex-1 bg-transparent font-mono text-sm uppercase text-zinc-800 outline-none"
         />
       </div>
     </div>
@@ -296,7 +294,7 @@ function HeroFullBgSettings({
   return (
     <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
       <div className="space-y-1.5">
-        <p className="text-[11px] font-semibold text-zinc-500">顯示項目</p>
+        <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
         <ToggleRow
           label="標籤徽章"
           description="主標題上方的膠囊標籤"
@@ -333,7 +331,7 @@ function HeroFullBgSettings({
       </div>
 
       <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-        <p className="text-[11px] font-semibold text-zinc-500">文字排版</p>
+        <p className="text-[15px] font-semibold text-zinc-700">文字排版</p>
         <AlignmentControl
           label="區塊位置"
           value={contentPosition ?? 'left'}
@@ -359,7 +357,7 @@ function HeroFullBgSettings({
       ) : null}
 
       <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-        <p className="text-[11px] font-semibold text-zinc-500">背景設定</p>
+        <p className="text-[15px] font-semibold text-zinc-700">背景設定</p>
         <ColorField
           label="背景顏色"
           value={bgColor}
@@ -385,14 +383,14 @@ function HeroFullBgSettings({
                   alt="目前背景圖縮圖"
                   className="h-9 w-12 shrink-0 rounded object-cover ring-1 ring-black/10"
                 />
-                <span className="truncate text-[11px] font-medium text-zinc-700">已設定背景圖</span>
+                <span className="truncate text-sm font-medium text-zinc-700">已設定背景圖</span>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   disabled={isUploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-[10px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
                 >
                   {isUploading ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -430,7 +428,7 @@ function HeroFullBgSettings({
                     onChange={(nextHex) => patchHeroProps({ overlayColor: nextHex })}
                   />
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-sm">
                       <span className="font-medium text-zinc-600">遮罩透明度</span>
                       <span className="font-mono text-zinc-500">{resolvedOverlayOpacity}%</span>
                     </div>
@@ -454,7 +452,7 @@ function HeroFullBgSettings({
             type="button"
             disabled={isUploading}
             onClick={() => fileInputRef.current?.click()}
-            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-700 disabled:cursor-wait disabled:opacity-60"
+            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-700 disabled:cursor-wait disabled:opacity-60"
           >
             {isUploading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -466,7 +464,7 @@ function HeroFullBgSettings({
         )}
 
         {uploadError ? (
-          <p className="rounded-md bg-rose-50 px-2 py-1 text-[10px] font-medium text-rose-600">
+          <p className="rounded-md bg-rose-50 px-2 py-1 text-sm font-medium text-rose-600">
             {uploadError}
           </p>
         ) : null}
@@ -487,7 +485,7 @@ export function BlockSettingsBody({
   if (block.type === 'hero' && block.variant === 'full-bg') {
     return <HeroFullBgSettings block={block} palette={palette} onUpdate={onUpdate} />;
   }
-  return <p className="text-xs text-zinc-500">此區塊尚未開放細調設定。</p>;
+  return <p className="text-sm text-zinc-500">此區塊尚未開放細調設定。</p>;
 }
 
 export function BlockSettingsPopover({
@@ -527,14 +525,14 @@ export function BlockSettingsPopover({
       aria-label={`${BLOCK_LABELS[block.type]}區塊設定`}
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      className="absolute right-3 top-12 z-40 w-72 cursor-default rounded-xl border border-zinc-200 bg-white p-3.5 text-zinc-900 shadow-2xl"
+      className="absolute right-3 top-12 z-40 w-[340px] cursor-default rounded-xl border border-zinc-200 bg-white p-3.5 text-zinc-900 shadow-2xl"
     >
       <div className="mb-3 flex items-center justify-between border-b border-zinc-100 pb-2">
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-zinc-900">
+          <p className="truncate text-base font-semibold text-zinc-900">
             {BLOCK_LABELS[block.type]} · {getVariantLabel(block.variant)}
           </p>
-          <p className="text-[10px] text-zinc-500">區塊細調設定</p>
+          <p className="text-sm text-zinc-500">區塊細調設定</p>
         </div>
         <button
           type="button"
@@ -554,7 +552,7 @@ export function BlockSettingsPopover({
             type="button"
             disabled={!canReset}
             onClick={onReset}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <RotateCcw className="h-3 w-3" />
             <span>恢復預設設定</span>

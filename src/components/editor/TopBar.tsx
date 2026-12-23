@@ -197,12 +197,14 @@ export function TopBar({
         </Link>
         <div className="min-w-0 leading-tight">
           <div className="flex items-center gap-2">
-            <h1 className="truncate text-sm font-semibold text-zinc-900">{site.theme.brandName}</h1>
-            <span className="hidden rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline">
+            <h1 className="truncate text-base font-semibold text-zinc-900">
+              {site.theme.brandName}
+            </h1>
+            <span className="hidden rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-sm text-zinc-500 sm:inline">
               {siteId}
             </span>
           </div>
-          <p className="truncate text-[11px] text-zinc-500">
+          <p className="truncate text-sm text-zinc-500">
             {hasPreview ? (
               <span className="font-medium text-amber-600">預覽暫存態中 · 尚未寫入草稿</span>
             ) : statusMessage ? (
@@ -230,7 +232,7 @@ export function TopBar({
             onClick={onToggleLibrary}
             aria-pressed={isLibraryOpen}
             title="開啟／關閉區塊庫（拖曳加入區塊）"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition-colors ${
               isLibraryOpen
                 ? 'border-indigo-500 bg-indigo-600 text-white'
                 : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
@@ -247,7 +249,7 @@ export function TopBar({
             onClick={onToggleChat}
             aria-pressed={isChatOpen}
             title="開啟／關閉 AI 聊天室"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition-colors ${
               isChatOpen
                 ? 'border-zinc-900 bg-zinc-900 text-white'
                 : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
@@ -265,14 +267,12 @@ export function TopBar({
             disabled={pastCount === 0}
             title="復原 (Ctrl/Cmd + Z)"
             aria-label="復原"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-white hover:shadow-xs disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-zinc-700 transition-colors hover:bg-white hover:shadow-xs disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
           >
             <Undo2 className="h-3.5 w-3.5" />
             <span className="hidden md:inline">Undo</span>
             {pastCount > 0 && (
-              <span className="rounded bg-zinc-200/80 px-1 text-[10px] text-zinc-600">
-                {pastCount}
-              </span>
+              <span className="rounded bg-zinc-200/80 px-1 text-sm text-zinc-600">{pastCount}</span>
             )}
           </button>
           <button
@@ -281,12 +281,12 @@ export function TopBar({
             disabled={futureCount === 0}
             title="重做 (Ctrl/Cmd + Shift + Z)"
             aria-label="重做"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-white hover:shadow-xs disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-zinc-700 transition-colors hover:bg-white hover:shadow-xs disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
           >
             <Redo2 className="h-3.5 w-3.5" />
             <span className="hidden md:inline">Redo</span>
             {futureCount > 0 && (
-              <span className="rounded bg-zinc-200/80 px-1 text-[10px] text-zinc-600">
+              <span className="rounded bg-zinc-200/80 px-1 text-sm text-zinc-600">
                 {futureCount}
               </span>
             )}
@@ -302,12 +302,12 @@ export function TopBar({
             onClick={() => setIsViewportMenuOpen((prev) => !prev)}
             aria-expanded={isViewportMenuOpen}
             aria-haspopup="listbox"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-white"
             title="切換預覽螢幕寬度"
           >
             {renderCategoryIcon(activePreset.category)}
             <span className="hidden sm:inline">{activePreset.label}</span>
-            <span className="rounded bg-zinc-200/80 px-1 font-mono text-[10px] text-zinc-600">
+            <span className="rounded bg-zinc-200/80 px-1 font-mono text-sm text-zinc-600">
               {activePreset.shortLabel}
             </span>
             <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
@@ -331,7 +331,7 @@ export function TopBar({
                       setViewport(preset.id);
                       setIsViewportMenuOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
                       isActive
                         ? 'bg-zinc-900 font-semibold text-white'
                         : 'text-zinc-700 hover:bg-zinc-100'
@@ -342,7 +342,7 @@ export function TopBar({
                       <span>{preset.label}</span>
                     </span>
                     <span
-                      className={`font-mono text-[10px] ${
+                      className={`font-mono text-sm ${
                         isActive ? 'text-zinc-300' : 'text-zinc-400'
                       }`}
                     >
@@ -362,18 +362,18 @@ export function TopBar({
             onClick={() => setIsZoomMenuOpen((prev) => !prev)}
             aria-expanded={isZoomMenuOpen}
             aria-haspopup="listbox"
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-white"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-white"
             title={
               autoFitZoom
                 ? '目前為自動縮放模式（空間不足時會自動縮小以顯示完整畫面）'
                 : '手動縮放比例'
             }
           >
-            <span className="font-mono text-[11px] font-semibold">
+            <span className="font-mono text-sm font-semibold">
               {Math.round(effectiveZoom * 100)}%
             </span>
             {autoFitZoom && effectiveZoom < 0.99 && (
-              <span className="hidden rounded bg-indigo-100 px-1 text-[10px] font-medium text-indigo-700 sm:inline">
+              <span className="hidden rounded bg-indigo-100 px-1 text-sm font-medium text-indigo-700 sm:inline">
                 自動
               </span>
             )}
@@ -394,7 +394,7 @@ export function TopBar({
                   setAutoFitZoom(true);
                   setIsZoomMenuOpen(false);
                 }}
-                className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${
                   autoFitZoom
                     ? 'bg-zinc-900 font-semibold text-white'
                     : 'text-zinc-700 hover:bg-zinc-100'
@@ -402,7 +402,7 @@ export function TopBar({
               >
                 <span>自動適應</span>
                 {autoFitZoom && (
-                  <span className="font-mono text-[10px] text-zinc-300">
+                  <span className="font-mono text-sm text-zinc-300">
                     {Math.round(effectiveZoom * 100)}%
                   </span>
                 )}
@@ -420,7 +420,7 @@ export function TopBar({
                       setCanvasZoom(scale);
                       setIsZoomMenuOpen(false);
                     }}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-mono transition-colors ${
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm font-mono transition-colors ${
                       isActive
                         ? 'bg-zinc-900 font-semibold text-white'
                         : 'text-zinc-700 hover:bg-zinc-100'
@@ -440,7 +440,7 @@ export function TopBar({
         <button
           type="button"
           onClick={handlePreviewSite}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50"
           title="開新分頁預覽網站"
         >
           <Eye className="h-3.5 w-3.5" />
@@ -451,7 +451,7 @@ export function TopBar({
           type="button"
           onClick={() => void handleSaveDraft()}
           disabled={isSaving || isPublishing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSaving ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -467,7 +467,7 @@ export function TopBar({
           type="button"
           onClick={() => void handlePublish()}
           disabled={isPublishing || isSaving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isPublishing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -480,7 +480,7 @@ export function TopBar({
         {user && (
           <div className="ml-1 hidden items-center gap-1.5 border-l border-zinc-200 pl-2 sm:flex">
             <span
-              className="max-w-[110px] truncate text-xs font-medium text-zinc-600"
+              className="max-w-[110px] truncate text-sm font-medium text-zinc-600"
               title={user.email}
             >
               {user.name}

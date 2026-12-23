@@ -274,7 +274,7 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
         }`}
       >
         {isFixedWidth && (
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-zinc-300/80 bg-white/90 px-3 py-1 text-[11px] font-medium text-zinc-600 shadow-xs backdrop-blur-sm">
+          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-zinc-300/80 bg-white/90 px-3 py-1 text-sm font-medium text-zinc-600 shadow-xs backdrop-blur-sm">
             <span>{activePreset.label}</span>
             <span className="font-mono text-zinc-400">{activePreset.width}px</span>
             {effectiveScale < 0.99 && (
@@ -354,7 +354,7 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
               }`}
             >
               <div
-                className={`pointer-events-none absolute left-1/2 top-1.5 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-medium shadow-sm transition-opacity ${
+                className={`pointer-events-none absolute left-1/2 top-1.5 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium shadow-sm transition-opacity ${
                   isEditingNavbar
                     ? 'bg-blue-600 text-white opacity-100'
                     : 'bg-zinc-900/80 text-white opacity-0 group-hover/nav:opacity-100'
@@ -403,7 +403,7 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
               >
                 <MousePointerClick className="mb-3 h-8 w-8 text-zinc-400" />
                 <p className="text-sm font-medium">拖曳左側區塊到這裡，或透過 AI 對話生成</p>
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-sm text-zinc-400">
                   點擊上方「區塊庫」即可瀏覽導覽列、首頁大圖與各種排列樣式。
                 </p>
               </div>
@@ -493,14 +493,14 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
 
                     {isDropBefore && (
                       <div className="pointer-events-none absolute inset-x-0 top-0 z-40 h-1.5 bg-blue-500 shadow-md">
-                        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600 px-3 py-0.5 text-[10px] font-semibold text-white shadow ring-2 ring-white">
+                        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600 px-3 py-0.5 text-sm font-semibold text-white shadow ring-2 ring-white">
                           {dropLabel}
                         </span>
                       </div>
                     )}
                     {isDropAfter && (
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-1.5 bg-blue-500 shadow-md">
-                        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600 px-3 py-0.5 text-[10px] font-semibold text-white shadow ring-2 ring-white">
+                        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600 px-3 py-0.5 text-sm font-semibold text-white shadow ring-2 ring-white">
                           {dropLabel}
                         </span>
                       </div>
@@ -524,7 +524,7 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
                     {!isPreviewTarget && (
                       <div
                         title="按住此區塊可上下拖曳排序"
-                        className={`absolute left-3 top-3 z-30 flex cursor-grab items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium shadow-lg backdrop-blur-sm transition-opacity active:cursor-grabbing ${
+                        className={`absolute left-3 top-3 z-30 flex cursor-grab items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium shadow-lg backdrop-blur-sm transition-opacity active:cursor-grabbing ${
                           isSelected
                             ? 'bg-blue-600 text-white opacity-100 ring-2 ring-white/90'
                             : 'bg-zinc-900/85 text-white opacity-0 group-hover:opacity-100'
@@ -687,7 +687,7 @@ export function PreviewCanvas({ onAddBlockToChat }: PreviewCanvasProps = {}) {
                   handleTemplateDropAt(e, resolved.blocks.length);
                 }
               }}
-              className={`border-t px-5 py-6 text-center text-xs transition-colors @2xl:px-10 @2xl:py-8 ${
+              className={`border-t px-5 py-6 text-center text-sm transition-colors @2xl:px-10 @2xl:py-8 ${
                 dropTargetIndex === resolved.blocks.length && resolved.blocks.length > 0
                   ? 'border-t-4 border-t-blue-500'
                   : ''

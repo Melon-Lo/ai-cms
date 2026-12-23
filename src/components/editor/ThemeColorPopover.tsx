@@ -251,7 +251,7 @@ export function ThemeColorPopover() {
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         title="切換全站顏色風格或自訂配色"
-        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors ${
           isOpen
             ? 'border-zinc-900 bg-zinc-900 text-white'
             : 'border-zinc-200 bg-zinc-50 text-zinc-800 hover:bg-white'
@@ -276,9 +276,9 @@ export function ThemeColorPopover() {
         <div
           role="dialog"
           aria-label="全站顏色風格設定"
-          className="absolute right-0 top-full z-50 mt-1.5 w-80 rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 shadow-xl"
+          className="absolute right-0 top-full z-50 mt-1.5 w-[380px] rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 shadow-xl"
         >
-          <p className="mb-2 text-[11px] font-semibold text-zinc-500">精選配色方案</p>
+          <p className="mb-2 text-[15px] font-semibold text-zinc-700">精選配色方案</p>
           <div className="grid grid-cols-2 gap-1.5">
             {PALETTE_PRESETS.map((preset) => {
               const active = resolvedActivePresetId === preset.id;
@@ -294,7 +294,9 @@ export function ThemeColorPopover() {
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-zinc-800">{preset.label}</p>
+                    <p className="truncate text-[15px] font-semibold text-zinc-900">
+                      {preset.label}
+                    </p>
                     <div className="mt-1 flex items-center gap-1">
                       <span
                         className="h-3 w-3 rounded-full border border-black/10"
@@ -322,7 +324,7 @@ export function ThemeColorPopover() {
 
           {customPresets.length > 0 && (
             <div className="mt-3 border-t border-zinc-100 pt-2.5">
-              <p className="mb-2 text-[11px] font-semibold text-zinc-500">我的配色方案</p>
+              <p className="mb-2 text-[15px] font-semibold text-zinc-700">我的配色方案</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {customPresets.map((preset) => {
                   const active = resolvedActivePresetId === preset.id;
@@ -340,7 +342,7 @@ export function ThemeColorPopover() {
                         onClick={() => handleApplyPreset(preset)}
                         className="min-w-0 flex-1 cursor-pointer text-left"
                       >
-                        <p className="truncate text-xs font-semibold text-zinc-800">
+                        <p className="truncate text-[15px] font-semibold text-zinc-900">
                           {preset.label}
                         </p>
                         <div className="mt-1 flex items-center gap-1">
@@ -379,7 +381,7 @@ export function ThemeColorPopover() {
           )}
 
           <div className="mt-3 border-t border-zinc-100 pt-3">
-            <p className="mb-2 text-[11px] font-semibold text-zinc-500">自訂全站顏色</p>
+            <p className="mb-2 text-[15px] font-semibold text-zinc-700">自訂全站顏色</p>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2">
               {PALETTE_FIELDS.map(({ key, label }) => {
                 const value = draft[key];
@@ -387,7 +389,7 @@ export function ThemeColorPopover() {
                 const pickerValue = /^[0-9a-fA-F]{6}$/.test(hexBody) ? `#${hexBody}` : '#000000';
                 return (
                   <label key={key} className="flex flex-col gap-1">
-                    <span className="text-[10px] font-medium text-zinc-500">{label}</span>
+                    <span className="text-sm font-medium text-zinc-500">{label}</span>
                     <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-1 focus-within:border-blue-500 focus-within:bg-white">
                       <input
                         type="color"
@@ -396,7 +398,7 @@ export function ThemeColorPopover() {
                         aria-label={`選擇${label}`}
                         className="h-5 w-5 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
                       />
-                      <span className="select-none font-mono text-[11px] text-zinc-400">#</span>
+                      <span className="select-none font-mono text-sm text-zinc-400">#</span>
                       <input
                         type="text"
                         maxLength={6}
@@ -406,7 +408,7 @@ export function ThemeColorPopover() {
                           handleDraftChange(key, `#${cleaned}`);
                         }}
                         aria-label={`${label}色碼`}
-                        className="min-w-0 flex-1 bg-transparent font-mono text-[11px] uppercase text-zinc-800 outline-none"
+                        className="min-w-0 flex-1 bg-transparent font-mono text-sm uppercase text-zinc-800 outline-none"
                       />
                     </div>
                   </label>
@@ -427,12 +429,12 @@ export function ThemeColorPopover() {
                 }}
                 placeholder="輸入方案名稱（例：品牌春季）"
                 aria-label="自訂配色方案名稱"
-                className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-800 outline-none transition-colors focus:border-blue-500 focus:bg-white"
+                className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm text-zinc-800 outline-none transition-colors focus:border-blue-500 focus:bg-white"
               />
               <button
                 type="button"
                 onClick={handleSaveAsPreset}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>存成方案</span>
@@ -444,7 +446,7 @@ export function ThemeColorPopover() {
                 <button
                   type="button"
                   onClick={handleUpdateCustomPreset}
-                  className="mr-auto inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-500"
+                  className="mr-auto inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>儲存「{activeCustomPreset.label}」</span>
@@ -453,7 +455,7 @@ export function ThemeColorPopover() {
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="cursor-pointer rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
+                className="cursor-pointer rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
               >
                 關閉
               </button>
@@ -461,7 +463,7 @@ export function ThemeColorPopover() {
                 type="button"
                 disabled={!hasCustomChanges}
                 onClick={handleApplyCustom}
-                className="cursor-pointer rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                className="cursor-pointer rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 套用自訂配色
               </button>

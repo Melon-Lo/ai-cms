@@ -259,7 +259,7 @@ export function ThemeFontPopover() {
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         title="切換全站字體風格或自訂字體組合"
-        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors ${
           isOpen
             ? 'border-zinc-900 bg-zinc-900 text-white'
             : 'border-zinc-200 bg-zinc-50 text-zinc-800 hover:bg-white'
@@ -274,9 +274,9 @@ export function ThemeFontPopover() {
         <div
           role="dialog"
           aria-label="全站字體風格設定"
-          className="absolute right-0 top-full z-50 mt-1.5 max-h-[80vh] w-80 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 shadow-xl"
+          className="absolute right-0 top-full z-50 mt-1.5 max-h-[80vh] w-[380px] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 shadow-xl"
         >
-          <p className="mb-2 text-[11px] font-semibold text-zinc-500">精選字體組合</p>
+          <p className="mb-2 text-[15px] font-semibold text-zinc-700">精選字體組合</p>
           <div className="space-y-1.5">
             {BUILTIN_FONT_PRESETS.map((preset) => {
               const active = resolvedActivePresetId === preset.id;
@@ -303,7 +303,7 @@ export function ThemeFontPopover() {
                       Aa 永字 · {preset.label}
                     </p>
                     <p
-                      className="mt-0.5 text-[11px] leading-snug text-zinc-500"
+                      className="mt-0.5 text-sm leading-snug text-zinc-500"
                       style={{ fontFamily: FONT_FAMILY_STACK_MAP[preset.config.bodyFont] }}
                     >
                       {preset.description}
@@ -317,7 +317,7 @@ export function ThemeFontPopover() {
 
           {customPresets.length > 0 && (
             <div className="mt-3 border-t border-zinc-100 pt-2.5">
-              <p className="mb-2 text-[11px] font-semibold text-zinc-500">我的字體方案</p>
+              <p className="mb-2 text-[15px] font-semibold text-zinc-700">我的字體方案</p>
               <div className="space-y-1.5">
                 {customPresets.map((preset) => {
                   const active = resolvedActivePresetId === preset.id;
@@ -363,7 +363,7 @@ export function ThemeFontPopover() {
           )}
 
           <div className="mt-3 border-t border-zinc-100 pt-3">
-            <p className="mb-2 text-[11px] font-semibold text-zinc-500">自訂字體組合</p>
+            <p className="mb-2 text-[15px] font-semibold text-zinc-700">自訂字體組合</p>
 
             {/* Live preview */}
             <div className="mb-2.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
@@ -378,7 +378,7 @@ export function ThemeFontPopover() {
                 標題預覽 Heading Style
               </p>
               <p
-                className="mt-0.5 text-[11px] text-zinc-600"
+                className="mt-0.5 text-sm text-zinc-600"
                 style={{
                   fontFamily: FONT_FAMILY_STACK_MAP[draft.bodyFont],
                   fontWeight: Number(draft.bodyWeight ?? '400'),
@@ -392,12 +392,12 @@ export function ThemeFontPopover() {
             <div className="space-y-2.5">
               {/* 標題設定區塊 */}
               <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-2.5">
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
+                <p className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-zinc-600">
                   標題
                 </p>
                 <div className="space-y-2">
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10px] font-medium text-zinc-500">字體</span>
+                    <span className="text-sm font-medium text-zinc-500">字體</span>
                     <select
                       value={draft.headingFont}
                       onChange={(e) =>
@@ -406,7 +406,7 @@ export function ThemeFontPopover() {
                           headingFont: e.target.value as FontFamilyKey,
                         }))
                       }
-                      className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-800 outline-none focus:border-blue-500"
+                      className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
                     >
                       {FONT_FAMILY_OPTIONS.map((opt) => (
                         <option key={opt.key} value={opt.key}>
@@ -417,7 +417,7 @@ export function ThemeFontPopover() {
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10px] font-medium text-zinc-500">字重</span>
+                      <span className="text-sm font-medium text-zinc-500">字重</span>
                       <select
                         value={draft.headingWeight}
                         onChange={(e) =>
@@ -426,7 +426,7 @@ export function ThemeFontPopover() {
                             headingWeight: e.target.value as CustomTypography['headingWeight'],
                           }))
                         }
-                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-800 outline-none focus:border-blue-500"
+                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
                       >
                         {WEIGHT_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -436,7 +436,7 @@ export function ThemeFontPopover() {
                       </select>
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10px] font-medium text-zinc-500">字距</span>
+                      <span className="text-sm font-medium text-zinc-500">字距</span>
                       <select
                         value={draft.headingTracking}
                         onChange={(e) =>
@@ -445,7 +445,7 @@ export function ThemeFontPopover() {
                             headingTracking: e.target.value as CustomTypography['headingTracking'],
                           }))
                         }
-                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-800 outline-none focus:border-blue-500"
+                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
                       >
                         {TRACKING_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -460,12 +460,12 @@ export function ThemeFontPopover() {
 
               {/* 內文設定區塊 */}
               <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-2.5">
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
+                <p className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-zinc-600">
                   內文
                 </p>
                 <div className="space-y-2">
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10px] font-medium text-zinc-500">字體</span>
+                    <span className="text-sm font-medium text-zinc-500">字體</span>
                     <select
                       value={draft.bodyFont}
                       onChange={(e) =>
@@ -474,7 +474,7 @@ export function ThemeFontPopover() {
                           bodyFont: e.target.value as FontFamilyKey,
                         }))
                       }
-                      className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-800 outline-none focus:border-blue-500"
+                      className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
                     >
                       {FONT_FAMILY_OPTIONS.map((opt) => (
                         <option key={opt.key} value={opt.key}>
@@ -485,7 +485,7 @@ export function ThemeFontPopover() {
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10px] font-medium text-zinc-500">字重</span>
+                      <span className="text-sm font-medium text-zinc-500">字重</span>
                       <select
                         value={draft.bodyWeight ?? '400'}
                         onChange={(e) =>
@@ -494,7 +494,7 @@ export function ThemeFontPopover() {
                             bodyWeight: e.target.value as CustomTypography['bodyWeight'],
                           }))
                         }
-                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-800 outline-none focus:border-blue-500"
+                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
                       >
                         {WEIGHT_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -504,7 +504,7 @@ export function ThemeFontPopover() {
                       </select>
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10px] font-medium text-zinc-500">字距</span>
+                      <span className="text-sm font-medium text-zinc-500">字距</span>
                       <select
                         value={draft.bodyTracking ?? '0em'}
                         onChange={(e) =>
@@ -513,7 +513,7 @@ export function ThemeFontPopover() {
                             bodyTracking: e.target.value as CustomTypography['bodyTracking'],
                           }))
                         }
-                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-800 outline-none focus:border-blue-500"
+                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
                       >
                         {TRACKING_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -540,12 +540,12 @@ export function ThemeFontPopover() {
                 }}
                 placeholder="輸入方案名稱（例：雜誌明體）"
                 aria-label="自訂字體方案名稱"
-                className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-800 outline-none transition-colors focus:border-blue-500 focus:bg-white"
+                className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm text-zinc-800 outline-none transition-colors focus:border-blue-500 focus:bg-white"
               />
               <button
                 type="button"
                 onClick={handleSaveAsPreset}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>存成方案</span>
@@ -557,7 +557,7 @@ export function ThemeFontPopover() {
                 <button
                   type="button"
                   onClick={handleUpdateCustomPreset}
-                  className="mr-auto inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-500"
+                  className="mr-auto inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>儲存「{activeCustomPreset.label}」</span>
@@ -566,7 +566,7 @@ export function ThemeFontPopover() {
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="cursor-pointer rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
+                className="cursor-pointer rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
               >
                 關閉
               </button>
@@ -574,7 +574,7 @@ export function ThemeFontPopover() {
                 type="button"
                 disabled={!hasCustomChanges}
                 onClick={handleApplyCustom}
-                className="cursor-pointer rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                className="cursor-pointer rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 套用自訂字體
               </button>

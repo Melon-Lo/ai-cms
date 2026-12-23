@@ -26,13 +26,13 @@ export function PreviewToolbar({
       role="toolbar"
       aria-label="預覽暫存態操作列"
       onClick={(e) => e.stopPropagation()}
-      className="flex flex-wrap items-center gap-1.5 rounded-full border border-indigo-400/50 bg-zinc-950/92 px-3 py-1.5 text-xs text-white shadow-xl backdrop-blur-md"
+      className="flex flex-wrap items-center gap-1.5 rounded-full border border-indigo-400/50 bg-zinc-950/92 px-3 py-1.5 text-sm text-white shadow-xl backdrop-blur-md"
     >
       <span className="inline-flex items-center gap-1 pr-1 font-medium text-indigo-300">
         <Sparkles className="h-3.5 w-3.5" />
         <span>{label}</span>
         {activeIndex !== null && candidateCount > 1 && (
-          <span className="ml-0.5 rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px] text-white">
+          <span className="ml-0.5 rounded bg-white/15 px-1.5 py-0.5 font-mono text-sm text-white">
             {activeIndex + 1}/{candidateCount}
           </span>
         )}

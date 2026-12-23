@@ -605,7 +605,7 @@ export function ChatPanel({
         className="flex h-10 shrink-0 cursor-grab items-center justify-between border-b border-zinc-200 bg-white px-3 active:cursor-grabbing"
         title="拖曳標題列可自由移動，拖至畫布最左／最右側可停靠"
       >
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-800">
+        <div className="flex items-center gap-1.5 text-base font-semibold text-zinc-900">
           {isFloating ? (
             <GripHorizontal className="h-3.5 w-3.5 text-zinc-400" />
           ) : (
@@ -613,7 +613,7 @@ export function ChatPanel({
           )}
           <span>AI 聊天室</span>
           {isFloating && (
-            <span className="hidden text-[10px] font-normal text-zinc-400 sm:inline">可拖曳</span>
+            <span className="hidden text-sm font-normal text-zinc-400 sm:inline">可拖曳</span>
           )}
         </div>
 
@@ -707,7 +707,7 @@ export function ChatPanel({
                   onClick={() => setIsQuickMenuOpen((prev) => !prev)}
                   aria-expanded={isQuickMenuOpen}
                   aria-haspopup="menu"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-700 disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-800 shadow-2xs transition-colors hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-700 disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
                   <span>快捷指令</span>
@@ -724,7 +724,7 @@ export function ChatPanel({
                     aria-label="快捷指令靈感選單"
                     className="absolute left-0 top-full z-50 mt-1.5 max-h-[380px] w-72 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl sm:w-80"
                   >
-                    <p className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                    <p className="px-2 pb-1 pt-1.5 text-sm font-semibold uppercase tracking-wider text-zinc-400">
                       配色風格靈感
                     </p>
                     {[
@@ -764,7 +764,7 @@ export function ChatPanel({
                         type="button"
                         role="menuitem"
                         onClick={() => fillPrompt(item.prompt)}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
                       >
                         {item.icon}
                         <span>{item.label}</span>
@@ -772,7 +772,7 @@ export function ChatPanel({
                     ))}
 
                     <div className="my-1 border-t border-zinc-100" />
-                    <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                    <p className="px-2 pb-1 pt-1 text-sm font-semibold uppercase tracking-wider text-zinc-400">
                       字體與圓角
                     </p>
                     {[
@@ -802,7 +802,7 @@ export function ChatPanel({
                         type="button"
                         role="menuitem"
                         onClick={() => fillPrompt(item.prompt)}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
                       >
                         {item.icon}
                         <span>{item.label}</span>
@@ -816,7 +816,7 @@ export function ChatPanel({
                 <button
                   type="button"
                   onClick={cancelPreviewPatch}
-                  className="text-[11px] font-medium text-rose-600 hover:underline"
+                  className="text-sm font-medium text-rose-600 hover:underline"
                 >
                   取消目前預覽
                 </button>
@@ -843,7 +843,7 @@ export function ChatPanel({
                     className={`flex max-w-[92%] items-start gap-2 ${isUser ? 'flex-row-reverse' : ''}`}
                   >
                     <span
-                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm ${
                         isUser ? 'bg-zinc-900 text-white' : 'bg-indigo-100 text-indigo-700'
                       }`}
                     >
@@ -851,7 +851,7 @@ export function ChatPanel({
                     </span>
                     <div className="space-y-1">
                       <div
-                        className={`whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                        className={`whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                           isUser
                             ? 'rounded-tr-xs bg-zinc-900 text-white'
                             : 'rounded-tl-xs border border-zinc-200/80 bg-zinc-50 text-zinc-800'
@@ -860,7 +860,7 @@ export function ChatPanel({
                         {msg.text}
                       </div>
                       {!isUser && msg.mode && (
-                        <span className="inline-block pl-1 font-mono text-[10px] text-zinc-400">
+                        <span className="inline-block pl-1 font-mono text-sm text-zinc-400">
                           {msg.mode === 'live'
                             ? `LIVE · ${msg.provider ?? 'ai'}`
                             : 'DEMO · 未設定 API Key'}
@@ -898,7 +898,7 @@ export function ChatPanel({
                   {msg.imageResults && (
                     <div className="w-full pl-8">
                       <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5">
-                        <p className="mb-2 text-[11px] font-medium text-zinc-500">
+                        <p className="mb-2 text-sm font-medium text-zinc-500">
                           關鍵字：{msg.imageResults.keywords}（來源：{msg.imageResults.source}）
                         </p>
                         <div className="grid grid-cols-2 gap-2">
@@ -926,7 +926,7 @@ export function ChatPanel({
                                 alt={img.alt}
                                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                               />
-                              <span className="absolute inset-x-0 bottom-0 bg-zinc-950/70 px-1.5 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                              <span className="absolute inset-x-0 bottom-0 bg-zinc-950/70 px-1.5 py-0.5 text-sm font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
                                 點擊套用圖片
                               </span>
                             </button>
@@ -940,7 +940,7 @@ export function ChatPanel({
             })}
 
             {isLoading && (
-              <div className="flex items-center gap-2 text-xs text-zinc-500">
+              <div className="flex items-center gap-2 text-sm text-zinc-500">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 </span>
@@ -952,12 +952,10 @@ export function ChatPanel({
 
           {/* Bottom Composer with Web Speech API */}
           <div className="border-t border-zinc-200 bg-white px-4 py-3">
-            {voiceError && (
-              <p className="mb-2 text-[11px] font-medium text-rose-600">{voiceError}</p>
-            )}
+            {voiceError && <p className="mb-2 text-sm font-medium text-rose-600">{voiceError}</p>}
 
             {isListening && (
-              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-rose-600">
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-rose-600">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
                 正在聆聽語音（繁體中文）... 說完可確認草稿再送出
               </p>
@@ -965,7 +963,7 @@ export function ChatPanel({
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-2">
               {attachedBlock && (
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-[11px] text-indigo-800">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-sm text-indigo-800">
                   <span className="flex min-w-0 items-center gap-1.5 font-medium">
                     <Layers className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
                     <span className="truncate">
@@ -998,7 +996,7 @@ export function ChatPanel({
                   }
                 }}
                 placeholder="輸入想要的網站樣式（例：溫暖咖啡館配色、極簡科技風、襯線字體、圓角改大）..."
-                className="w-full resize-none rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
+                className="w-full resize-none rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
               />
 
               <div className="flex items-center justify-between gap-2">
@@ -1021,7 +1019,7 @@ export function ChatPanel({
 
                     return (
                       <div
-                        className="flex min-w-0 flex-col gap-0.5 text-[10px] leading-tight"
+                        className="flex min-w-0 flex-col gap-0.5 text-sm leading-tight"
                         title={`今日已用 ${quota.tokensUsed.toLocaleString()} / ${quota.tokensLimit.toLocaleString()} tokens（輸入 ${quota.inputTokens.toLocaleString()}、輸出 ${quota.outputTokens.toLocaleString()}）`}
                       >
                         <div className="flex items-center gap-1.5">
@@ -1057,7 +1055,7 @@ export function ChatPanel({
                     title={isListening ? '停止語音辨識' : '開始語音輸入（Web Speech API）'}
                     aria-label={isListening ? '停止語音輸入' : '開始語音輸入'}
                     aria-pressed={isListening}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors ${
                       isListening
                         ? 'border-rose-500 bg-rose-500 text-white hover:bg-rose-600'
                         : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900'
@@ -1077,7 +1075,7 @@ export function ChatPanel({
                       !input.trim() || isLoading || Boolean(quota && quota.tokensRemaining <= 0)
                     }
                     aria-label="送出訊息"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zinc-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {isLoading ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />

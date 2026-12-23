@@ -78,7 +78,7 @@ export function MiniPreviewCard({
 
         {/* Hover overlay cue */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-zinc-950/0 transition-colors group-hover:bg-zinc-950/15">
-          <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900/85 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+          <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900/85 px-2.5 py-1 text-sm font-medium text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
             {isCommitted ? (
               <>
                 <Check className="h-3 w-3 text-emerald-400" />
@@ -97,15 +97,15 @@ export function MiniPreviewCard({
       {/* Card Footer Meta */}
       <div className="flex items-center justify-between gap-2 px-2.5 py-2">
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-zinc-900">
+          <p className="truncate text-sm font-semibold text-zinc-900">
             方案 {index + 1} · {getVariantLabel(block.variant)}
           </p>
-          <p className="truncate font-mono text-[10px] text-zinc-400">{block.variant}</p>
+          <p className="truncate font-mono text-sm text-zinc-400">{block.variant}</p>
         </div>
         <button
           type="button"
           onClick={onApply}
-          className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+          className={`shrink-0 rounded-md px-2 py-1 text-sm font-semibold transition-colors ${
             isCommitted
               ? 'bg-emerald-600 text-white'
               : isActive

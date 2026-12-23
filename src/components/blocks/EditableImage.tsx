@@ -117,7 +117,7 @@ export function EditableImage({
           onClick={openFilePicker}
           disabled={isUploading}
           title={hint ?? (src ? '點擊更換圖片' : '點擊上傳圖片')}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-zinc-900/80 px-3 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-sm transition-all hover:bg-zinc-900 disabled:cursor-wait disabled:opacity-75"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-zinc-900/80 px-3 py-1.5 text-sm font-medium text-white shadow-lg backdrop-blur-sm transition-all hover:bg-zinc-900 disabled:cursor-wait disabled:opacity-75"
         >
           {isUploading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -127,7 +127,7 @@ export function EditableImage({
           <span>{isUploading ? '上傳中...' : (hint ?? (src ? '更換背景圖' : '上傳背景圖'))}</span>
         </button>
         {errorMsg && (
-          <p className="mt-1.5 rounded-md bg-rose-600/95 px-2.5 py-1 text-[11px] font-medium text-white shadow">
+          <p className="mt-1.5 rounded-md bg-rose-600/95 px-2.5 py-1 text-sm font-medium text-white shadow">
             {errorMsg}
           </p>
         )}
@@ -185,16 +185,16 @@ export function EditableImage({
         {isUploading ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin" />
-            <span className="text-xs font-medium">上傳圖片中...</span>
+            <span className="text-sm font-medium">上傳圖片中...</span>
           </>
         ) : (
           <>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-zinc-900 shadow-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-sm font-semibold text-zinc-900 shadow-md">
               <Upload className="h-3.5 w-3.5" />
               {hint ?? (src ? '點擊更換圖片' : '點擊上傳圖片')}
             </span>
             {errorMsg && (
-              <span className="rounded bg-rose-600/95 px-2 py-0.5 text-[11px] font-medium text-white shadow">
+              <span className="rounded bg-rose-600/95 px-2 py-0.5 text-sm font-medium text-white shadow">
                 {errorMsg}
               </span>
             )}

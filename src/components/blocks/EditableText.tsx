@@ -381,7 +381,7 @@ export function ItemAddButton({
         onItemAdd?.(blockId, arrayPath, newItem);
         onAdded?.();
       }}
-      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-blue-400/70 bg-blue-500/5 px-4 py-2.5 text-xs font-semibold text-blue-600 transition-colors hover:border-blue-500 hover:bg-blue-500/10 hover:text-blue-700 ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-blue-400/70 bg-blue-500/5 px-4 py-2.5 text-sm font-semibold text-blue-600 transition-colors hover:border-blue-500 hover:bg-blue-500/10 hover:text-blue-700 ${className}`}
     >
       <Plus className="h-4 w-4" />
       <span>{label}</span>
@@ -658,7 +658,7 @@ export function EditableLink({
         }`}
       >
         {isEditingHref && hrefPath ? (
-          <span className="flex w-[300px] flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-2.5 text-zinc-900 shadow-xl">
+          <span className="flex w-[340px] flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-2.5 text-zinc-900 shadow-xl">
             <span className="grid grid-cols-4 gap-1 rounded-lg bg-zinc-100 p-0.5">
               {LINK_KIND_META.map((item) => {
                 const active = draftKind === item.id;
@@ -667,7 +667,7 @@ export function EditableLink({
                     key={item.id}
                     type="button"
                     onClick={() => handleSwitchKind(item.id)}
-                    className={`rounded-md py-1 text-[10px] font-semibold transition-colors ${
+                    className={`rounded-md py-1 text-sm font-semibold transition-colors ${
                       active
                         ? 'bg-white text-zinc-900 shadow-xs'
                         : 'text-zinc-500 hover:text-zinc-800'
@@ -683,7 +683,7 @@ export function EditableLink({
             <span className="flex items-stretch overflow-hidden rounded-lg border border-zinc-200 focus-within:border-blue-500">
               <span
                 aria-hidden="true"
-                className="flex shrink-0 select-none items-center border-r border-zinc-200 bg-zinc-100 px-2 font-mono text-[11px] text-zinc-500"
+                className="flex shrink-0 select-none items-center border-r border-zinc-200 bg-zinc-100 px-2 font-mono text-sm text-zinc-500"
               >
                 {activeKindMeta.prefix}
               </span>
@@ -702,7 +702,7 @@ export function EditableLink({
                   }
                 }}
                 placeholder={activeKindMeta.placeholder}
-                className="min-w-0 flex-1 bg-white px-2 py-1.5 font-mono text-[11px] outline-none"
+                className="min-w-0 flex-1 bg-white px-2 py-1.5 font-mono text-sm outline-none"
               />
             </span>
 
@@ -713,7 +713,7 @@ export function EditableLink({
                     key={anchor.val}
                     type="button"
                     onClick={() => setDraftBody(anchor.val)}
-                    className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                    className={`rounded-md border px-1.5 py-0.5 text-sm font-medium transition-colors ${
                       draftBody === anchor.val
                         ? 'border-blue-500 bg-blue-50 text-blue-700'
                         : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100'
@@ -729,7 +729,7 @@ export function EditableLink({
               <button
                 type="button"
                 onClick={() => setIsEditingHref(false)}
-                className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-[10px] font-medium text-zinc-600 hover:bg-zinc-50"
+                className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-50"
               >
                 <X className="h-3 w-3" />
                 取消
@@ -737,14 +737,14 @@ export function EditableLink({
               <button
                 type="button"
                 onClick={handleSaveHref}
-                className="rounded-md bg-blue-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-blue-700"
+                className="rounded-md bg-blue-600 px-2.5 py-1 text-sm font-semibold text-white hover:bg-blue-700"
               >
                 儲存
               </button>
             </span>
           </span>
         ) : (
-          <span className="flex max-w-[280px] items-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-900/95 px-2.5 py-1 text-[10px] font-medium text-white shadow-lg ring-1 ring-white/15 backdrop-blur-sm">
+          <span className="flex max-w-[360px] items-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-900/95 px-2.5 py-1 text-sm font-medium text-white shadow-lg ring-1 ring-white/15 backdrop-blur-sm">
             <Icon className="h-3 w-3 shrink-0 text-blue-300" />
             <span className="truncate">{info.label}</span>
             {hrefPath && (
@@ -755,7 +755,7 @@ export function EditableLink({
                   e.stopPropagation();
                   openEditor();
                 }}
-                className="ml-0.5 shrink-0 rounded-full bg-blue-500 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors hover:bg-blue-400"
+                className="ml-0.5 shrink-0 rounded-full bg-blue-500 px-2 py-0.5 text-sm font-semibold text-white transition-colors hover:bg-blue-400"
               >
                 編輯連結
               </button>

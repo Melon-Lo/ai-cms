@@ -655,7 +655,7 @@ export function BlockLibraryDrawer({
           ) : (
             <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
           )}
-          <h2 className="truncate text-xs font-semibold text-zinc-900">區塊庫</h2>
+          <h2 className="truncate text-base font-semibold text-zinc-900">區塊庫</h2>
         </div>
 
         <div className="flex items-center gap-1">
@@ -741,7 +741,7 @@ export function BlockLibraryDrawer({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="搜尋導覽列、首頁大圖、卡片..."
-                className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-xs text-zinc-900 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
+                className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-sm text-zinc-900 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
               />
             </div>
           </div>
@@ -756,7 +756,7 @@ export function BlockLibraryDrawer({
                   key={cat.id}
                   type="button"
                   onClick={() => setCategory(cat.id)}
-                  className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-sm font-medium transition-colors ${
                     active ? style.active : style.inactive
                   }`}
                 >
@@ -769,7 +769,7 @@ export function BlockLibraryDrawer({
           {/* Template Cards */}
           <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
             {filteredTemplates.length === 0 ? (
-              <p className="py-10 text-center text-xs text-zinc-400">找不到符合的區塊樣式</p>
+              <p className="py-10 text-center text-sm text-zinc-400">找不到符合的區塊樣式</p>
             ) : (
               filteredTemplates.map((item) => (
                 <div
@@ -783,9 +783,11 @@ export function BlockLibraryDrawer({
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
                         <GripVertical className="h-3 w-3 shrink-0 text-zinc-300 group-hover:text-indigo-500" />
-                        <p className="truncate text-xs font-semibold text-zinc-900">{item.title}</p>
+                        <p className="truncate text-[15px] font-semibold text-zinc-900">
+                          {item.title}
+                        </p>
                       </div>
-                      <p className="mt-0.5 line-clamp-2 pl-4 text-[11px] leading-snug text-zinc-500">
+                      <p className="mt-0.5 line-clamp-2 pl-4 text-sm leading-snug text-zinc-500">
                         {item.description}
                       </p>
                     </div>
@@ -860,14 +862,14 @@ export function BlockLibraryDrawer({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xs rounded-2xl border border-zinc-200 bg-white p-4 text-zinc-900 shadow-2xl"
+            className="w-full max-w-[360px] rounded-2xl border border-zinc-200 bg-white p-4 text-zinc-900 shadow-2xl"
           >
             <div className="mb-3 flex items-center justify-between border-b border-zinc-100 pb-2.5">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-zinc-900">
+                <p className="truncate text-base font-semibold text-zinc-900">
                   {activeSettingsItem.title}
                 </p>
-                <p className="text-[11px] text-zinc-500">新增區塊時的預設細調設定</p>
+                <p className="text-sm text-zinc-500">新增區塊時的預設細調設定</p>
               </div>
               <button
                 type="button"
@@ -890,7 +892,7 @@ export function BlockLibraryDrawer({
                 type="button"
                 disabled={!templatePresets[activeSettingsItem.id]}
                 onClick={() => handleResetTemplatePreset(activeSettingsItem.id)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>恢復預設</span>
@@ -898,7 +900,7 @@ export function BlockLibraryDrawer({
               <button
                 type="button"
                 onClick={() => setSettingsTemplateId(null)}
-                className="cursor-pointer rounded-lg bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800"
+                className="cursor-pointer rounded-lg bg-zinc-900 px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800"
               >
                 完成
               </button>
