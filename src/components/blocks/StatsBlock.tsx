@@ -25,6 +25,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
     headerAlign,
     justifyContent,
     columns,
+    mobileColumns,
     bgColor,
     bgImageUrl,
     showOverlay,
@@ -94,11 +95,111 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
     } as const;
     const resolvedGapX = itemGapX ?? itemGap ?? 48;
     const resolvedGapY = itemGapY ?? Math.min(itemGap ?? 32, 48);
-    const cols = columns ?? 4;
-    const itemRows: Array<Array<{ item: (typeof items)[number]; idx: number }>> = [];
-    for (let i = 0; i < items.length; i += cols) {
-      itemRows.push(items.slice(i, i + cols).map((item, offset) => ({ item, idx: i + offset })));
-    }
+    const desktopCols = columns ?? 4;
+    const mobileCols = mobileColumns ?? 2;
+
+    const renderHorizontalStatItem = (
+      item: (typeof items)[number],
+      idx: number,
+      options?: { style?: CSSProperties; className?: string },
+    ) => (
+      <ScrollReveal
+        key={`${item.label}-${idx}`}
+        enabled={Boolean(enableAnimation)}
+        animation={animationType}
+        delay={Math.min(idx * 80, 480)}
+        {...getDragProps(idx)}
+        style={options?.style}
+        className={`group/item relative space-y-1.5 rounded-lg px-2 py-1 ${options?.className ?? ''} ${getDragClassName(idx)}`}
+      >
+        <ItemRemoveButton
+          blockId={id}
+          arrayPath="props.items"
+          index={idx}
+          label="刪除此數據"
+          className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+        />
+        <p
+          data-cms-role="subheading"
+          className="text-2xl @2xl:text-4xl @5xl:text-5xl"
+          style={{
+            fontFamily: 'var(--cms-font-heading)',
+            fontWeight: 'var(--cms-heading-weight)',
+            color: 'var(--cms-accent)',
+          }}
+        >
+          <EditableText blockId={id} path={`props.items.${idx}.value`} value={item.value} />
+        </p>
+        <p className="text-xs font-medium opacity-90 @2xl:text-base">
+          <EditableText blockId={id} path={`props.items.${idx}.label`} value={item.label} />
+        </p>
+      </ScrollReveal>
+    );
+
+    const renderHorizontalRows = (cols: number, wrapperClassName: string) => {
+      const itemRows: Array<Array<{ item: (typeof items)[number]; idx: number }>> = [];
+      for (let i = 0; i < items.length; i += cols) {
+        itemRows.push(items.slice(i, i + cols).map((item, offset) => ({ item, idx: i + offset })));
+      }
+      return (
+        <div className={`flex-col ${wrapperClassName}`} style={{ rowGap: `${resolvedGapY}px` }}>
+          {itemRows.map((row, rowIdx) => {
+            const isSimpleAlign =
+              resolvedJustify === 'start' ||
+              resolvedJustify === 'center' ||
+              resolvedJustify === 'end';
+            if (isSimpleAlign) {
+              const isCenter = resolvedJustify === 'center';
+              const totalTracks = isCenter ? cols * 2 : cols;
+              const k = row.length;
+              const startTrack = isCenter
+                ? cols - k + 1
+                : resolvedJustify === 'end'
+                  ? cols - k + 1
+                  : 1;
+              return (
+                <div
+                  key={`row-${rowIdx}`}
+                  className="grid text-center"
+                  style={{
+                    gridTemplateColumns: `repeat(${totalTracks}, minmax(0, 1fr))`,
+                    columnGap: `${resolvedGapX}px`,
+                    rowGap: `${resolvedGapY}px`,
+                  }}
+                >
+                  {row.map(({ item, idx }, localIdx) => {
+                    const colStart = isCenter ? startTrack + localIdx * 2 : startTrack + localIdx;
+                    return renderHorizontalStatItem(item, idx, {
+                      style: {
+                        gridColumn: isCenter ? `${colStart} / span 2` : `${colStart} / span 1`,
+                      },
+                    });
+                  })}
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={`row-${rowIdx}`}
+                className={`flex flex-wrap text-center ${justifyClassMap[resolvedJustify]}`}
+                style={{
+                  columnGap: '16px',
+                  rowGap: `${resolvedGapY}px`,
+                }}
+              >
+                {row.map(({ item, idx }) =>
+                  renderHorizontalStatItem(item, idx, {
+                    className: 'shrink-0 grow-0 min-w-[112px] max-w-full',
+                  }),
+                )}
+              </div>
+            );
+          })}
+        </div>
+      );
+    };
+
     return (
       <section
         id={id}
@@ -116,134 +217,8 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
               <EditableText blockId={id} path="props.heading" value={heading} />
             </p>
           ) : null}
-          <div className="flex flex-col" style={{ rowGap: `${resolvedGapY}px` }}>
-            {itemRows.map((row, rowIdx) => {
-              const isSimpleAlign =
-                resolvedJustify === 'start' ||
-                resolvedJustify === 'center' ||
-                resolvedJustify === 'end';
-              if (isSimpleAlign) {
-                const isCenter = resolvedJustify === 'center';
-                const totalTracks = isCenter ? cols * 2 : cols;
-                const k = row.length;
-                const startTrack = isCenter
-                  ? cols - k + 1
-                  : resolvedJustify === 'end'
-                    ? cols - k + 1
-                    : 1;
-                return (
-                  <div
-                    key={`row-${rowIdx}`}
-                    className="grid text-center"
-                    style={{
-                      gridTemplateColumns: `repeat(${totalTracks}, minmax(0, 1fr))`,
-                      columnGap: `${resolvedGapX}px`,
-                      rowGap: `${resolvedGapY}px`,
-                    }}
-                  >
-                    {row.map(({ item, idx }, localIdx) => {
-                      const colStart = isCenter ? startTrack + localIdx * 2 : startTrack + localIdx;
-                      return (
-                        <ScrollReveal
-                          key={`${item.label}-${idx}`}
-                          enabled={Boolean(enableAnimation)}
-                          animation={animationType}
-                          delay={Math.min(idx * 80, 480)}
-                          {...getDragProps(idx)}
-                          style={{
-                            gridColumn: isCenter ? `${colStart} / span 2` : `${colStart} / span 1`,
-                          }}
-                          className={`group/item relative space-y-1.5 rounded-lg px-2 py-1 ${getDragClassName(idx)}`}
-                        >
-                          <ItemRemoveButton
-                            blockId={id}
-                            arrayPath="props.items"
-                            index={idx}
-                            label="刪除此數據"
-                            className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
-                          />
-                          <p
-                            data-cms-role="subheading"
-                            className="text-2xl @2xl:text-4xl @5xl:text-5xl"
-                            style={{
-                              fontFamily: 'var(--cms-font-heading)',
-                              fontWeight: 'var(--cms-heading-weight)',
-                              color: 'var(--cms-accent)',
-                            }}
-                          >
-                            <EditableText
-                              blockId={id}
-                              path={`props.items.${idx}.value`}
-                              value={item.value}
-                            />
-                          </p>
-                          <p className="text-xs font-medium opacity-90 @2xl:text-base">
-                            <EditableText
-                              blockId={id}
-                              path={`props.items.${idx}.label`}
-                              value={item.label}
-                            />
-                          </p>
-                        </ScrollReveal>
-                      );
-                    })}
-                  </div>
-                );
-              }
-
-              return (
-                <div
-                  key={`row-${rowIdx}`}
-                  className={`flex flex-wrap text-center ${justifyClassMap[resolvedJustify]}`}
-                  style={{
-                    columnGap: '16px',
-                    rowGap: `${resolvedGapY}px`,
-                  }}
-                >
-                  {row.map(({ item, idx }) => (
-                    <ScrollReveal
-                      key={`${item.label}-${idx}`}
-                      enabled={Boolean(enableAnimation)}
-                      animation={animationType}
-                      delay={Math.min(idx * 80, 480)}
-                      {...getDragProps(idx)}
-                      className={`group/item relative shrink-0 grow-0 min-w-[112px] max-w-full space-y-1.5 rounded-lg px-2 py-1 ${getDragClassName(idx)}`}
-                    >
-                      <ItemRemoveButton
-                        blockId={id}
-                        arrayPath="props.items"
-                        index={idx}
-                        label="刪除此數據"
-                        className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
-                      />
-                      <p
-                        data-cms-role="subheading"
-                        className="text-2xl @2xl:text-4xl @5xl:text-5xl"
-                        style={{
-                          fontFamily: 'var(--cms-font-heading)',
-                          fontWeight: 'var(--cms-heading-weight)',
-                          color: 'var(--cms-accent)',
-                        }}
-                      >
-                        <EditableText
-                          blockId={id}
-                          path={`props.items.${idx}.value`}
-                          value={item.value}
-                        />
-                      </p>
-                      <p className="text-xs font-medium opacity-90 @2xl:text-base">
-                        <EditableText
-                          blockId={id}
-                          path={`props.items.${idx}.label`}
-                          value={item.label}
-                        />
-                      </p>
-                    </ScrollReveal>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
+          {renderHorizontalRows(mobileCols, 'flex @2xl:hidden')}
+          {renderHorizontalRows(desktopCols, 'hidden @2xl:flex')}
           <div className="mt-8 flex justify-center">
             <ItemAddButton
               blockId={id}
@@ -259,12 +234,15 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
   }
 
   // with-description
+  const cardMobileColsClass = mobileColumns === 2 ? 'grid-cols-2' : 'grid-cols-1';
   const cardGridColsClass =
-    columns === 2
-      ? 'grid-cols-1 @2xl:grid-cols-2'
-      : columns === 3
-        ? 'grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3'
-        : 'grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-4';
+    columns === 1
+      ? cardMobileColsClass
+      : columns === 2
+        ? `${cardMobileColsClass} @2xl:grid-cols-2`
+        : columns === 3
+          ? `${cardMobileColsClass} @2xl:grid-cols-2 @5xl:grid-cols-3`
+          : `${cardMobileColsClass} @2xl:grid-cols-2 @5xl:grid-cols-4`;
 
   return (
     <section

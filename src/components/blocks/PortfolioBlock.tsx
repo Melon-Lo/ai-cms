@@ -40,6 +40,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
     showSummary,
     headerAlign,
     columns,
+    mobileColumns,
     imageAspectRatio,
     bgColor,
     bgImageUrl,
@@ -68,10 +69,11 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
   const align = headerAlign ?? 'left';
   const headerTextClass =
     align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
+  const mobileMasonryClass = mobileColumns === 2 ? 'columns-2' : 'columns-1';
   const masonryColsClass =
     columns === 2
-      ? `columns-1 gap-5 @2xl:columns-2 @2xl:gap-6 ${itemGap !== undefined ? 'space-y-0' : 'space-y-5 @2xl:space-y-6'}`
-      : `columns-1 gap-5 @2xl:columns-2 @2xl:gap-6 @5xl:columns-3 ${itemGap !== undefined ? 'space-y-0' : 'space-y-5 @2xl:space-y-6'}`;
+      ? `${mobileMasonryClass} gap-5 @2xl:columns-2 @2xl:gap-6 ${itemGap !== undefined ? 'space-y-0' : 'space-y-5 @2xl:space-y-6'}`
+      : `${mobileMasonryClass} gap-5 @2xl:columns-2 @2xl:gap-6 @5xl:columns-3 ${itemGap !== undefined ? 'space-y-0' : 'space-y-5 @2xl:space-y-6'}`;
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
   const bg = getBackgroundOverlayState({
     bgColor,

@@ -27,8 +27,11 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     subheading,
     showSubheading,
     showIcons,
+    showIndex,
+    highlightFirst,
     headerAlign,
     columns,
+    mobileColumns,
     bgColor,
     bgImageUrl,
     showOverlay,
@@ -50,6 +53,8 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
   const isHeadingVisible = showHeading !== false;
   const isSubheadingVisible = showSubheading !== false && Boolean(subheading);
   const isIconsVisible = showIcons !== false;
+  const isIndexVisible = showIndex !== false;
+  const isFirstHighlighted = highlightFirst !== false;
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
   const bg = getBackgroundOverlayState({
     bgColor,
@@ -87,12 +92,15 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
   const headerTextClass =
     align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
   const headerBoxClass = align === 'center' ? 'mx-auto' : align === 'right' ? 'ml-auto' : '';
+  const mobileColsClass = mobileColumns === 2 ? 'grid-cols-2' : 'grid-cols-1';
   const gridColsClass =
-    columns === 2
-      ? 'grid-cols-1 @3xl:grid-cols-2'
-      : columns === 4
-        ? 'grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-4'
-        : 'grid-cols-1 @3xl:grid-cols-2 @5xl:grid-cols-3';
+    columns === 1
+      ? mobileColsClass
+      : columns === 2
+        ? `${mobileColsClass} @3xl:grid-cols-2`
+        : columns === 4
+          ? `${mobileColsClass} @2xl:grid-cols-2 @5xl:grid-cols-4`
+          : `${mobileColsClass} @3xl:grid-cols-2 @5xl:grid-cols-3`;
 
   if (variant === 'card-grid-3') {
     return (
@@ -245,7 +253,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
           >
             {items.map((item, idx) => {
-              const isFeatured = idx === 0;
+              const isFeatured = idx === 0 && isFirstHighlighted;
               return (
                 <ScrollReveal
                   as="article"
@@ -255,7 +263,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                   delay={Math.min(idx * 80, 480)}
                   {...getDragProps(idx)}
                   className={`group/item relative flex flex-col justify-between border p-5 transition-all @2xl:p-7 ${
-                    isFeatured
+                    idx === 0
                       ? '@3xl:col-span-4 @3xl:min-h-[260px]'
                       : idx === 1
                         ? '@3xl:col-span-2 @3xl:min-h-[260px]'
@@ -275,30 +283,43 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                     label="刪除此項目"
                     className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                   />
-                  <div className="flex items-center justify-between gap-4">
-                    {isIconsVisible ? (
-                      <EditableIcon
-                        blockId={id}
-                        path={`props.items.${idx}.icon`}
-                        value={item.icon}
-                        className="flex h-10 w-10 items-center justify-center"
-                        style={{
-                          backgroundColor: isFeatured
-                            ? 'rgba(255,255,255,0.16)'
-                            : 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
-                          color: isFeatured ? '#ffffff' : 'var(--cms-accent)',
-                          borderRadius: 'var(--cms-radius-btn)',
-                        }}
-                      />
-                    ) : (
-                      <span />
-                    )}
-                    <span className="text-xs font-medium tracking-widest opacity-60">
-                      0{idx + 1}
-                    </span>
-                  </div>
+                  {isIconsVisible || isIndexVisible ? (
+                    <div className="flex items-center justify-between gap-4">
+                      {isIconsVisible ? (
+                        <EditableIcon
+                          blockId={id}
+                          path={`props.items.${idx}.icon`}
+                          value={item.icon}
+                          className="flex h-10 w-10 items-center justify-center"
+                          style={{
+                            backgroundColor: isFeatured
+                              ? 'rgba(255,255,255,0.16)'
+                              : 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
+                            color: isFeatured ? '#ffffff' : 'var(--cms-accent)',
+                            borderRadius: 'var(--cms-radius-btn)',
+                          }}
+                        />
+                      ) : (
+                        <span />
+                      )}
+                      {isIndexVisible ? (
+                        <span
+                          data-cms-role="badge"
+                          className="text-xs font-medium tracking-widest opacity-60"
+                          style={{
+                            marginRight:
+                              textStyles?.badge?.letterSpacing !== undefined
+                                ? `${-textStyles.badge.letterSpacing}em`
+                                : '-0.1em',
+                          }}
+                        >
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
 
-                  <div className="mt-8">
+                  <div className={isIconsVisible || isIndexVisible ? 'mt-8' : ''}>
                     <h3
                       className="text-lg font-semibold @2xl:text-2xl"
                       style={{ fontFamily: 'var(--cms-font-heading)' }}

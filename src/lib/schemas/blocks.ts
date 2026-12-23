@@ -47,7 +47,8 @@ export const SafeHexColorSchema = z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F
 const AlignSchema = z.enum(['left', 'center', 'right']);
 const JustifyContentSchema = z.enum(['start', 'center', 'end', 'between', 'around', 'evenly']);
 export type JustifyContentValue = z.infer<typeof JustifyContentSchema>;
-const ColumnsSchema = z.union([z.literal(2), z.literal(3), z.literal(4)]);
+const ColumnsSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]);
+const MobileColumnsSchema = z.union([z.literal(1), z.literal(2)]);
 const CardRadiusSchema = z.number().min(0).max(48);
 const ItemGapSchema = z.number().min(0).max(128);
 const LineHeightSchema = z.number().min(1).max(2.4);
@@ -174,8 +175,11 @@ export const ServicesBlockSchema = z.object({
     subheading: z.string().optional(),
     showSubheading: z.boolean().optional(),
     showIcons: z.boolean().optional(),
+    showIndex: z.boolean().optional(),
+    highlightFirst: z.boolean().optional(),
     headerAlign: AlignSchema.optional(),
     columns: ColumnsSchema.optional(),
+    mobileColumns: MobileColumnsSchema.optional(),
     bgColor: SafeHexColorSchema.optional(),
     bgImageUrl: SafeImageUrlSchema.optional(),
     showOverlay: z.boolean().optional(),
@@ -211,6 +215,7 @@ export const StatsBlockSchema = z.object({
     headerAlign: AlignSchema.optional(),
     justifyContent: JustifyContentSchema.optional(),
     columns: ColumnsSchema.optional(),
+    mobileColumns: MobileColumnsSchema.optional(),
     bgColor: SafeHexColorSchema.optional(),
     bgImageUrl: SafeImageUrlSchema.optional(),
     showOverlay: z.boolean().optional(),
@@ -249,6 +254,7 @@ export const PortfolioBlockSchema = z.object({
     showSummary: z.boolean().optional(),
     headerAlign: AlignSchema.optional(),
     columns: z.union([z.literal(2), z.literal(3)]).optional(),
+    mobileColumns: MobileColumnsSchema.optional(),
     imageAspectRatio: ImageAspectRatioSchema.optional(),
     bgColor: SafeHexColorSchema.optional(),
     bgImageUrl: SafeImageUrlSchema.optional(),
@@ -286,6 +292,7 @@ export const TestimonialsBlockSchema = z.object({
     showRole: z.boolean().optional(),
     headerAlign: AlignSchema.optional(),
     columns: z.union([z.literal(2), z.literal(3)]).optional(),
+    mobileColumns: MobileColumnsSchema.optional(),
     bgColor: SafeHexColorSchema.optional(),
     bgImageUrl: SafeImageUrlSchema.optional(),
     showOverlay: z.boolean().optional(),

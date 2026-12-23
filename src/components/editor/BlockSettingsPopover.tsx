@@ -387,6 +387,7 @@ type TextRoleKey = 'badge' | 'heading' | 'subheading' | 'body' | 'cta';
 interface TextRoleOption {
   key: TextRoleKey;
   label: string;
+  hideLineHeight?: boolean;
 }
 
 const FONT_FAMILY_OPTIONS: Array<{ key: FontFamilyKey; label: string }> = [
@@ -421,6 +422,7 @@ function TextSpacingSection({
   const currentRole: TextRoleKey = roles.some((r) => r.key === activeRole)
     ? activeRole
     : (roles[0]?.key ?? 'heading');
+  const currentRoleOption = roles.find((r) => r.key === currentRole);
   const meta = TEXT_ROLE_META[currentRole];
   const currentStyle: TextStyleOverride = textStyles?.[currentRole] ?? {};
 
@@ -520,16 +522,18 @@ function TextSpacingSection({
           formatValue={(v) => `${v}px`}
           onChange={(next) => updateRoleStyle({ fontSize: next })}
         />
-        <RangeSliderField
-          label="行高"
-          value={currentStyle.lineHeight}
-          fallbackValue={meta.fallbackLh}
-          min={1}
-          max={2.4}
-          step={0.05}
-          formatValue={(v) => v.toFixed(2)}
-          onChange={(next) => updateRoleStyle({ lineHeight: next })}
-        />
+        {!currentRoleOption?.hideLineHeight ? (
+          <RangeSliderField
+            label="行高"
+            value={currentStyle.lineHeight}
+            fallbackValue={meta.fallbackLh}
+            min={1}
+            max={2.4}
+            step={0.05}
+            formatValue={(v) => v.toFixed(2)}
+            onChange={(next) => updateRoleStyle({ lineHeight: next })}
+          />
+        ) : null}
         <RangeSliderField
           label="字距"
           value={currentStyle.letterSpacing}
@@ -1519,6 +1523,21 @@ function BlockSettingsFields({
               onChange={(checked) => update({ showIcons: checked })}
             />
           ) : null}
+          {block.variant === 'bento-grid' ? (
+            <>
+              <ToggleRow
+                label="右上角數字"
+                checked={block.props.showIndex !== false}
+                onChange={(checked) => update({ showIndex: checked })}
+              />
+              <ToggleRow
+                label="首卡強調樣式"
+                description="第一張卡片使用深色主題強調"
+                checked={block.props.highlightFirst !== false}
+                onChange={(checked) => update({ highlightFirst: checked })}
+              />
+            </>
+          ) : null}
         </CollapsibleSection>
         <CollapsibleSection title="排版設定">
           <AlignmentControl
@@ -1528,16 +1547,28 @@ function BlockSettingsFields({
             onChange={(next) => update({ headerAlign: next })}
           />
           {block.variant === 'card-grid-3' ? (
-            <SegmentedControl
-              label="每列欄數"
-              value={block.props.columns ?? 3}
-              options={[
-                { value: 2, label: '2 欄' },
-                { value: 3, label: '3 欄' },
-                { value: 4, label: '4 欄' },
-              ]}
-              onChange={(next) => update({ columns: next })}
-            />
+            <>
+              <SegmentedControl
+                label="桌面版欄數"
+                value={block.props.columns ?? 3}
+                options={[
+                  { value: 1, label: '1 欄' },
+                  { value: 2, label: '2 欄' },
+                  { value: 3, label: '3 欄' },
+                  { value: 4, label: '4 欄' },
+                ]}
+                onChange={(next) => update({ columns: next })}
+              />
+              <SegmentedControl
+                label="手機版欄數"
+                value={block.props.mobileColumns ?? 1}
+                options={[
+                  { value: 1, label: '1 欄' },
+                  { value: 2, label: '2 欄' },
+                ]}
+                onChange={(next) => update({ mobileColumns: next })}
+              />
+            </>
           ) : null}
           {block.variant !== 'accordion-list' ? (
             <>
@@ -1560,6 +1591,9 @@ function BlockSettingsFields({
           roles={[
             ...(block.props.showHeading !== false
               ? [{ key: 'heading' as const, label: '主標題' }]
+              : []),
+            ...(block.variant === 'bento-grid' && block.props.showIndex !== false
+              ? [{ key: 'badge' as const, label: '數字', hideLineHeight: true }]
               : []),
             { key: 'subheading' as const, label: '項目標題' },
             { key: 'body' as const, label: '說明' },
@@ -1646,14 +1680,24 @@ function BlockSettingsFields({
             </div>
           ) : null}
           <SegmentedControl
-            label="每列欄數"
+            label="桌面版欄數"
             value={block.props.columns ?? 4}
             options={[
+              { value: 1, label: '1 欄' },
               { value: 2, label: '2 欄' },
               { value: 3, label: '3 欄' },
               { value: 4, label: '4 欄' },
             ]}
             onChange={(next) => update({ columns: next })}
+          />
+          <SegmentedControl
+            label="手機版欄數"
+            value={block.props.mobileColumns ?? (block.variant === 'horizontal-bar' ? 2 : 1)}
+            options={[
+              { value: 1, label: '1 欄' },
+              { value: 2, label: '2 欄' },
+            ]}
+            onChange={(next) => update({ mobileColumns: next })}
           />
           {block.variant === 'with-description' ? (
             <RadiusSliderField
@@ -1769,15 +1813,26 @@ function BlockSettingsFields({
             onChange={(next) => update({ headerAlign: next })}
           />
           {block.variant === 'masonry-gallery' ? (
-            <SegmentedControl
-              label="圖牆欄數"
-              value={block.props.columns ?? 3}
-              options={[
-                { value: 2, label: '2 欄' },
-                { value: 3, label: '3 欄' },
-              ]}
-              onChange={(next) => update({ columns: next })}
-            />
+            <>
+              <SegmentedControl
+                label="桌面版圖牆欄數"
+                value={block.props.columns ?? 3}
+                options={[
+                  { value: 2, label: '2 欄' },
+                  { value: 3, label: '3 欄' },
+                ]}
+                onChange={(next) => update({ columns: next })}
+              />
+              <SegmentedControl
+                label="手機版圖牆欄數"
+                value={block.props.mobileColumns ?? 1}
+                options={[
+                  { value: 1, label: '1 欄' },
+                  { value: 2, label: '2 欄' },
+                ]}
+                onChange={(next) => update({ mobileColumns: next })}
+              />
+            </>
           ) : null}
           {block.variant === 'masonry-gallery' ? (
             <ItemGapField
@@ -1861,15 +1916,26 @@ function BlockSettingsFields({
             onChange={(next) => update({ headerAlign: next })}
           />
           {block.variant === 'quote-cards' ? (
-            <SegmentedControl
-              label="每列欄數"
-              value={block.props.columns ?? 3}
-              options={[
-                { value: 2, label: '2 欄' },
-                { value: 3, label: '3 欄' },
-              ]}
-              onChange={(next) => update({ columns: next })}
-            />
+            <>
+              <SegmentedControl
+                label="桌面版欄數"
+                value={block.props.columns ?? 3}
+                options={[
+                  { value: 2, label: '2 欄' },
+                  { value: 3, label: '3 欄' },
+                ]}
+                onChange={(next) => update({ columns: next })}
+              />
+              <SegmentedControl
+                label="手機版欄數"
+                value={block.props.mobileColumns ?? 1}
+                options={[
+                  { value: 1, label: '1 欄' },
+                  { value: 2, label: '2 欄' },
+                ]}
+                onChange={(next) => update({ mobileColumns: next })}
+              />
+            </>
           ) : null}
           <RadiusSliderField
             label="卡片倒角程度"

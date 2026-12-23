@@ -33,6 +33,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
     showRole,
     headerAlign,
     columns,
+    mobileColumns,
     bgColor,
     bgImageUrl,
     showOverlay,
@@ -57,8 +58,9 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
   const align = headerAlign ?? 'center';
   const headerTextClass =
     align === 'left' ? 'text-left' : align === 'right' ? 'text-right' : 'text-center';
+  const mobileColsClass = mobileColumns === 2 ? 'grid-cols-2' : 'grid-cols-1';
   const gridColsClass =
-    columns === 2 ? 'grid-cols-1 @3xl:grid-cols-2' : 'grid-cols-1 @3xl:grid-cols-3';
+    columns === 2 ? `${mobileColsClass} @3xl:grid-cols-2` : `${mobileColsClass} @3xl:grid-cols-3`;
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
   const bg = getBackgroundOverlayState({
     bgColor,
