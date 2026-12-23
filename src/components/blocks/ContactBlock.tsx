@@ -5,7 +5,7 @@ import { type CSSProperties, type FormEvent, useState } from 'react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 import type { ContactBlock as ContactBlockType } from '@/lib/schemas/blocks';
-import { getContrastTextColor, getSafeHref } from '@/lib/utils/theme-vars';
+import { getContrastTextColor, getSafeHref, getTextSpacingProps } from '@/lib/utils/theme-vars';
 
 import { EditableIcon } from './EditableIcon';
 import { EditableLink, EditableText, useInlineEdit } from './EditableText';
@@ -26,6 +26,9 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    lineHeight,
+    letterSpacing,
+    textStyles,
     enableAnimation,
     animationType,
     email,
@@ -46,6 +49,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
   const isDescriptionVisible = showDescription !== false;
   const isContactInfoVisible = showContactInfo !== false;
   const isCtaVisible = showCta !== false;
+  const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
 
   const sectionVars = {
     ...(bgColor
@@ -59,6 +63,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
     ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+    ...textSpacing.cssVars,
   } as CSSProperties;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -85,6 +90,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-28"
         style={{ backgroundColor: 'var(--cms-primary)', color: resolvedTextColor, ...sectionVars }}
       >
@@ -123,7 +129,9 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                   borderRadius: 'var(--cms-radius-btn)',
                 }}
               >
-                <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+                <span data-cms-role="cta">
+                  <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+                </span>
                 <ArrowRight className="h-4 w-4" />
               </EditableLink>
             </div>
@@ -164,6 +172,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
   return (
     <section
       id={id}
+      {...textSpacing.dataAttrs}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >

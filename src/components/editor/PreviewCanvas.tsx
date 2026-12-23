@@ -9,7 +9,6 @@ import {
   MessageSquarePlus,
   MousePointerClick,
   Pencil,
-  Settings,
   Trash2,
 } from 'lucide-react';
 
@@ -34,7 +33,7 @@ import { resolveNavbar } from '@/lib/schemas/site';
 import { themeToCssVars } from '@/lib/utils/theme-vars';
 import { resolvePreviewState, useEditorStore, VIEWPORT_PRESETS } from '@/store/useEditorStore';
 
-import { BlockSettingsPopover, hasBlockSettings } from './BlockSettingsPopover';
+import { BlockSettingsPopover } from './BlockSettingsPopover';
 import { NavbarEditorPopover } from './NavbarEditorPopover';
 import { PreviewToolbar } from './PreviewToolbar';
 
@@ -44,11 +43,7 @@ export interface PreviewCanvasProps {
   activeSettingsBlockId?: string | null;
 }
 
-export function PreviewCanvas({
-  onAddBlockToChat,
-  onOpenBlockSettings,
-  activeSettingsBlockId,
-}: PreviewCanvasProps = {}) {
+export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: PreviewCanvasProps = {}) {
   const site = useEditorStore((s) => s.site);
   const activePageSlug = useEditorStore((s) => s.activePageSlug);
   const previewPatch = useEditorStore((s) => s.previewPatch);
@@ -146,6 +141,37 @@ export function PreviewCanvas({
     }
     return 1;
   }, [autoFitZoom, canvasZoom, activePreset.width, availableWidth, isMobileFrame, isTabletFrame]);
+
+  const inverseScaleStyle = useMemo(() => {
+    if (effectiveScale === 1) return null;
+    const inv = 1 / effectiveScale;
+    const offset = `${Math.round(12 * inv)}px`;
+    const navOffset = `${Math.round(6 * inv)}px`;
+    return {
+      topLeft: {
+        top: offset,
+        left: offset,
+        transform: `scale(${inv})`,
+        transformOrigin: 'top left',
+      } as const,
+      topRight: {
+        top: offset,
+        right: offset,
+        transform: `scale(${inv})`,
+        transformOrigin: 'top right',
+      } as const,
+      topCenter: {
+        top: offset,
+        transform: `translateX(-50%) scale(${inv})`,
+        transformOrigin: 'top center',
+      } as const,
+      navCenter: {
+        top: navOffset,
+        transform: `translateX(-50%) scale(${inv})`,
+        transformOrigin: 'top center',
+      } as const,
+    };
+  }, [effectiveScale]);
 
   useEffect(() => {
     setEffectiveZoom(effectiveScale);
@@ -279,17 +305,6 @@ export function PreviewCanvas({
             : 'min-h-full w-full p-4 lg:p-6'
         }`}
       >
-        {isFixedWidth && (
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-zinc-300/80 bg-white/90 px-3 py-1 text-sm font-medium text-zinc-600 shadow-xs backdrop-blur-sm">
-            <span>{activePreset.label}</span>
-            <span className="font-mono text-zinc-400">{activePreset.width}px</span>
-            {effectiveScale < 0.99 && (
-              <span className="font-mono text-indigo-600">
-                · {Math.round(effectiveScale * 100)}%
-              </span>
-            )}
-          </div>
-        )}
         <div
           className="relative flex items-start justify-center"
           style={
@@ -360,6 +375,7 @@ export function PreviewCanvas({
               }`}
             >
               <div
+                style={inverseScaleStyle?.navCenter}
                 className={`pointer-events-none absolute left-1/2 top-1.5 z-30 inline-flex -translate-x-1/2 items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium shadow-sm transition-opacity ${
                   isEditingNavbar
                     ? 'bg-blue-600 text-white opacity-100'
@@ -477,6 +493,7 @@ export function PreviewCanvas({
                       }
                       if (!isPreviewTarget) {
                         setSelectedBlockId(block.id);
+                        onOpenBlockSettings?.(block.id);
                       }
                     }}
                     className={`group relative cursor-pointer transition-all ${
@@ -513,7 +530,10 @@ export function PreviewCanvas({
                     )}
                     {/* Floating Preview Toolbar on Proposed Block */}
                     {isPreviewTarget && previewPatch?.kind === 'block' && (
-                      <div className="absolute left-1/2 top-3 z-40 -translate-x-1/2 px-2">
+                      <div
+                        style={inverseScaleStyle?.topCenter}
+                        className="absolute left-1/2 top-3 z-40 -translate-x-1/2 px-2"
+                      >
                         <PreviewToolbar
                           label={resolved.previewActionLabel ?? '預覽中'}
                           activeIndex={resolved.activeCandidateIndex}
@@ -530,6 +550,7 @@ export function PreviewCanvas({
                     {!isPreviewTarget && (
                       <div
                         title="按住此區塊可上下拖曳排序"
+                        style={inverseScaleStyle?.topLeft}
                         className={`absolute left-3 top-3 z-30 flex cursor-grab items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium shadow-lg backdrop-blur-sm transition-opacity active:cursor-grabbing ${
                           isSelected
                             ? 'bg-blue-600 text-white opacity-100 ring-2 ring-white/90'
@@ -542,106 +563,62 @@ export function PreviewCanvas({
                       </div>
                     )}
 
-                    {/* Quick Settings / Reorder / Add to Chat / Delete controls */}
-                    {!isPreviewTarget &&
-                      !previewPatch &&
-                      (() => {
-                        const canConfigure = hasBlockSettings(block);
-                        const isSettingsOpen = onOpenBlockSettings
-                          ? activeSettingsBlockId === block.id
-                          : settingsBlockId === block.id;
-                        if (!isSelected && !canConfigure) return null;
-                        return (
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            className={`absolute right-3 top-3 z-30 flex items-center gap-0.5 rounded-full bg-zinc-900/90 p-1 text-white shadow-md backdrop-blur-sm transition-opacity ${
-                              isSelected || isSettingsOpen
-                                ? 'opacity-100'
-                                : 'opacity-0 group-hover:opacity-100'
-                            }`}
-                          >
-                            {canConfigure && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedBlockId(block.id);
-                                    if (onOpenBlockSettings) {
-                                      onOpenBlockSettings(block.id);
-                                    } else {
-                                      setSettingsBlockId((prev) =>
-                                        prev === block.id ? null : block.id,
-                                      );
-                                    }
-                                  }}
-                                  title="區塊細調設定"
-                                  aria-label="區塊細調設定"
-                                  aria-expanded={isSettingsOpen}
-                                  className={`cursor-pointer rounded-full p-1 transition-colors ${
-                                    isSettingsOpen
-                                      ? 'bg-blue-500 text-white'
-                                      : 'text-zinc-200 hover:bg-white/15 hover:text-white'
-                                  }`}
-                                >
-                                  <Settings className="h-3.5 w-3.5" />
-                                </button>
-                                {isSelected && <span className="mx-0.5 h-3.5 w-px bg-white/20" />}
-                              </>
-                            )}
-                            {isSelected && (
-                              <>
-                                {onAddBlockToChat && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => onAddBlockToChat(block.id)}
-                                      title="將此區塊加入聊天室"
-                                      aria-label="將此區塊加入聊天室"
-                                      className="cursor-pointer rounded-full p-1 text-indigo-300 transition-colors hover:bg-indigo-500/25 hover:text-indigo-200"
-                                    >
-                                      <MessageSquarePlus className="h-3.5 w-3.5" />
-                                    </button>
-                                    <span className="mx-0.5 h-3.5 w-px bg-white/20" />
-                                  </>
-                                )}
-                                <button
-                                  type="button"
-                                  disabled={!canMoveUp}
-                                  onClick={() => handleMoveBlock(block.id, 'up')}
-                                  title="上移區塊"
-                                  aria-label="上移區塊"
-                                  className="cursor-pointer rounded-full p-1 transition-colors hover:bg-white/15 disabled:opacity-30"
-                                >
-                                  <ArrowUp className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={!canMoveDown}
-                                  onClick={() => handleMoveBlock(block.id, 'down')}
-                                  title="下移區塊"
-                                  aria-label="下移區塊"
-                                  className="cursor-pointer rounded-full p-1 transition-colors hover:bg-white/15 disabled:opacity-30"
-                                >
-                                  <ArrowDown className="h-3.5 w-3.5" />
-                                </button>
-                                <span className="mx-0.5 h-3.5 w-px bg-white/20" />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (settingsBlockId === block.id) setSettingsBlockId(null);
-                                    deleteBlock(block.id);
-                                  }}
-                                  title="刪除此區塊"
-                                  aria-label="刪除此區塊"
-                                  className="cursor-pointer rounded-full p-1 text-rose-300 transition-colors hover:bg-rose-500/25 hover:text-rose-200"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        );
-                      })()}
+                    {/* Reorder / Add to Chat / Delete controls */}
+                    {!isPreviewTarget && !previewPatch && isSelected && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={inverseScaleStyle?.topRight}
+                        className="absolute right-3 top-3 z-30 flex items-center gap-0.5 rounded-full bg-zinc-900/90 p-1 text-white shadow-md backdrop-blur-sm transition-opacity opacity-100"
+                      >
+                        {onAddBlockToChat && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onAddBlockToChat(block.id)}
+                              title="將此區塊加入聊天室"
+                              aria-label="將此區塊加入聊天室"
+                              className="cursor-pointer rounded-full p-1 text-indigo-300 transition-colors hover:bg-indigo-500/25 hover:text-indigo-200"
+                            >
+                              <MessageSquarePlus className="h-3.5 w-3.5" />
+                            </button>
+                            <span className="mx-0.5 h-3.5 w-px bg-white/20" />
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          disabled={!canMoveUp}
+                          onClick={() => handleMoveBlock(block.id, 'up')}
+                          title="上移區塊"
+                          aria-label="上移區塊"
+                          className="cursor-pointer rounded-full p-1 transition-colors hover:bg-white/15 disabled:opacity-30"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!canMoveDown}
+                          onClick={() => handleMoveBlock(block.id, 'down')}
+                          title="下移區塊"
+                          aria-label="下移區塊"
+                          className="cursor-pointer rounded-full p-1 transition-colors hover:bg-white/15 disabled:opacity-30"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="mx-0.5 h-3.5 w-px bg-white/20" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (settingsBlockId === block.id) setSettingsBlockId(null);
+                            deleteBlock(block.id);
+                          }}
+                          title="刪除此區塊"
+                          aria-label="刪除此區塊"
+                          className="cursor-pointer rounded-full p-1 text-rose-300 transition-colors hover:bg-rose-500/25 hover:text-rose-200"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
 
                     {!onOpenBlockSettings &&
                       settingsBlockId === block.id &&

@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 
 import type { AboutBlock as AboutBlockType } from '@/lib/schemas/blocks';
-import { getContrastTextColor } from '@/lib/utils/theme-vars';
+import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-vars';
 
 import { EditableImage } from './EditableImage';
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
@@ -29,6 +29,10 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    itemGap,
+    lineHeight,
+    letterSpacing,
+    textStyles,
     enableAnimation,
     animationType,
     items,
@@ -38,6 +42,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
   const isHeadingVisible = showHeading !== false;
   const isDescriptionVisible = showDescription !== false;
   const isItemsVisible = showItems !== false;
+  const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
 
   const sectionVars = {
     ...(bgColor
@@ -51,6 +56,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
     ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+    ...textSpacing.cssVars,
   } as CSSProperties;
 
   const resolveHeaderAlign = (fallback: 'left' | 'center' | 'right') => {
@@ -66,6 +72,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
       >
@@ -102,9 +109,10 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
 
           {isItemsVisible ? (
             <div
-              className="relative space-y-8 border-l-2 pl-6 @2xl:space-y-10 @2xl:pl-10"
+              className="relative flex flex-col gap-8 border-l-2 pl-6 @2xl:gap-10 @2xl:pl-10"
               style={{
                 borderColor: 'color-mix(in srgb, var(--cms-primary) 28%, transparent)',
+                ...(itemGap !== undefined ? { gap: `${itemGap}px` } : {}),
               }}
             >
               {items.map((item, idx) => (
@@ -185,6 +193,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
@@ -220,7 +229,10 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
           ) : null}
 
           {isItemsVisible ? (
-            <div className="space-y-12 @2xl:space-y-16">
+            <div
+              className="flex flex-col gap-12 @2xl:gap-16"
+              style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
+            >
               {items.map((item, idx) => {
                 const reversed = idx % 2 === 1;
                 const isTextFirstMobile = mobileOrder === 'text-first';
@@ -332,6 +344,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
   return (
     <section
       id={id}
+      {...textSpacing.dataAttrs}
       className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-32"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >
@@ -365,6 +378,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
             className="mt-10 grid grid-cols-1 gap-6 border-t pt-8 @2xl:mt-14 @2xl:grid-cols-3 @2xl:gap-8 @2xl:pt-10"
             style={{
               borderColor: 'color-mix(in srgb, var(--cms-text) 12%, transparent)',
+              ...(itemGap !== undefined ? { gap: `${itemGap}px` } : {}),
             }}
           >
             {items.map((item, idx) => (

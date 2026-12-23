@@ -87,7 +87,7 @@ src/
 
 | 區塊類型 (`type`) | 用途 | 支援變體 (`variant`) |
 | :--- | :--- | :--- |
-| `hero` | 首屏品牌視覺與 Slogan | `full-bg`（滿版大圖）、`split-right`（左文右圖）、`centered-minimal`（極簡置中） |
+| `hero` | 首頁品牌視覺與 Slogan | `full-bg`（滿版大圖）、`split-right`（左文右圖）、`centered-minimal`（極簡置中） |
 | `about` | 品牌故事與理念 | `story-timeline`（里程碑時間軸）、`image-text-alternating`（圖文交錯）、`statement-large`（大字宣言） |
 | `services` | 服務項目 / 核心產品 | `card-grid-3`（三欄卡片）、`bento-grid`（便當盒不規則格）、`accordion-list`（手風琴清單） |
 | `stats` | 實績數據與信任背書 | `horizontal-bar`（橫向數字列）、`with-description`（數字加說明卡） |
@@ -278,7 +278,7 @@ export type Site = z.infer<typeof SiteSchema>;
    - **點擊套用**：正式寫入 `site` 並推入 Undo 歷史紀錄堆疊。
 4. **點選鎖定上下文（Click-to-Target）**：
    - 在右側畫布點擊任何區塊時，記錄 `selectedBlockId`。
-   - 聊天輸入框上方顯示提示標籤（例：`已選取：首屏主視覺 (hero_1)`），送出訊息時將此 ID 一併傳給後端 AI。
+   - 聊天輸入框上方顯示提示標籤（例：`已選取：首頁主視覺 (hero_1)`），送出訊息時將此 ID 一併傳給後端 AI。
 5. **Undo / Redo**：
    - 每次正式套用（`commitPatch`）或直接更新（`applyBlockUpdate`、`updateTheme`、`reorderBlocks`、`deleteBlock`）都將前一份 `site` 推入 `past` 堆疊，清空 `future`。
 

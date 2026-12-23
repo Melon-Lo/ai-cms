@@ -146,6 +146,101 @@ body {
   }
 }
 
+/* Block-level typography spacing overrides (legacy fallback) */
+[data-cms-lh] h1,
+[data-cms-lh] h2,
+[data-cms-lh] h3,
+[data-cms-lh] p,
+[data-cms-lh] blockquote,
+[data-cms-lh] span,
+[data-cms-lh] li {
+  line-height: var(--cms-line-height) !important;
+}
+
+[data-cms-ls] h1,
+[data-cms-ls] h2,
+[data-cms-ls] h3,
+[data-cms-ls] p,
+[data-cms-ls] blockquote,
+[data-cms-ls] span,
+[data-cms-ls] li {
+  letter-spacing: var(--cms-letter-spacing) !important;
+}
+
+/* Granular per-role typography overrides: heading (h1/h2), subheading (h3), body (p/blockquote) */
+[data-cms-h-ff] h1,
+[data-cms-h-ff] h2 {
+  font-family: var(--cms-h-ff) !important;
+}
+[data-cms-h-fs] h1,
+[data-cms-h-fs] h2 {
+  font-size: var(--cms-h-fs) !important;
+}
+[data-cms-h-lh] h1,
+[data-cms-h-lh] h2 {
+  line-height: var(--cms-h-lh) !important;
+}
+[data-cms-h-ls] h1,
+[data-cms-h-ls] h2 {
+  letter-spacing: var(--cms-h-ls) !important;
+}
+
+[data-cms-s-ff] h3 {
+  font-family: var(--cms-s-ff) !important;
+}
+[data-cms-s-fs] h3 {
+  font-size: var(--cms-s-fs) !important;
+}
+[data-cms-s-lh] h3 {
+  line-height: var(--cms-s-lh) !important;
+}
+[data-cms-s-ls] h3 {
+  letter-spacing: var(--cms-s-ls) !important;
+}
+
+[data-cms-b-ff] p,
+[data-cms-b-ff] blockquote {
+  font-family: var(--cms-b-ff) !important;
+}
+[data-cms-b-fs] p,
+[data-cms-b-fs] blockquote {
+  font-size: var(--cms-b-fs) !important;
+}
+[data-cms-b-lh] p,
+[data-cms-b-lh] blockquote {
+  line-height: var(--cms-b-lh) !important;
+}
+[data-cms-b-ls] p,
+[data-cms-b-ls] blockquote {
+  letter-spacing: var(--cms-b-ls) !important;
+}
+
+[data-cms-badge-ff] [data-cms-role='badge'] {
+  font-family: var(--cms-badge-ff) !important;
+}
+[data-cms-badge-fs] [data-cms-role='badge'] {
+  font-size: var(--cms-badge-fs) !important;
+}
+[data-cms-badge-lh] [data-cms-role='badge'] {
+  line-height: var(--cms-badge-lh) !important;
+}
+[data-cms-badge-ls] [data-cms-role='badge'] {
+  letter-spacing: var(--cms-badge-ls) !important;
+}
+
+[data-cms-cta-ff] [data-cms-role='cta'] {
+  font-family: var(--cms-cta-ff) !important;
+}
+[data-cms-cta-fs] [data-cms-role='cta'] {
+  font-size: var(--cms-cta-fs) !important;
+}
+[data-cms-cta-lh] [data-cms-role='cta'] {
+  line-height: var(--cms-cta-lh) !important;
+}
+[data-cms-cta-ls] [data-cms-role='cta'] {
+  letter-spacing: var(--cms-cta-ls) !important;
+}
+
 /* Modern sleek scrollbars across the entire app */
 * {
   scrollbar-width: thin;

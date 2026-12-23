@@ -5,7 +5,7 @@ import { type CSSProperties, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 import type { ServicesBlock as ServicesBlockType } from '@/lib/schemas/blocks';
-import { getContrastTextColor } from '@/lib/utils/theme-vars';
+import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-vars';
 
 import { EditableIcon } from './EditableIcon';
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
@@ -31,6 +31,10 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    itemGap,
+    lineHeight,
+    letterSpacing,
+    textStyles,
     enableAnimation,
     animationType,
     items,
@@ -41,6 +45,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
   const isHeadingVisible = showHeading !== false;
   const isSubheadingVisible = showSubheading !== false && Boolean(subheading);
   const isIconsVisible = showIcons !== false;
+  const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
 
   const sectionVars = {
     ...(bgColor
@@ -54,6 +59,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
     ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+    ...textSpacing.cssVars,
   } as CSSProperties;
 
   const align = headerAlign ?? 'left';
@@ -71,6 +77,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
@@ -100,7 +107,10 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             </div>
           ) : null}
 
-          <div className={`grid gap-5 @2xl:gap-6 ${gridColsClass}`}>
+          <div
+            className={`grid gap-5 @2xl:gap-6 ${gridColsClass}`}
+            style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
+          >
             {items.map((item, idx) => (
               <ScrollReveal
                 as="article"
@@ -171,6 +181,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
       >
@@ -200,7 +211,10 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-6 @2xl:gap-5">
+          <div
+            className="grid grid-cols-1 gap-4 @3xl:grid-cols-6 @2xl:gap-5"
+            style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
+          >
             {items.map((item, idx) => {
               const isFeatured = idx === 0;
               return (
@@ -301,6 +315,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
   return (
     <section
       id={id}
+      {...textSpacing.dataAttrs}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 
+import type { BlockTextStyles } from '@/lib/schemas/blocks';
 import type {
   CustomTypography,
   FontFamilyKey,
@@ -182,4 +183,66 @@ export function getContrastTextColor(hex?: string): '#18181B' | '#FFFFFF' {
   if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return '#FFFFFF';
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.62 ? '#18181B' : '#FFFFFF';
+}
+
+/**
+ * 將區塊層級的行高、字距與分角色文字樣式（主標題／副標題／內文）
+ * 轉換為 data attributes 與 CSS variables。
+ * 未設定（undefined）時不輸出任何屬性，保留原有設計預設值。
+ */
+export function getTextSpacingProps(
+  lineHeight?: number,
+  letterSpacing?: number,
+  textStyles?: BlockTextStyles,
+): {
+  dataAttrs: Record<string, string>;
+  cssVars: CSSProperties;
+} {
+  const dataAttrs: Record<string, string> = {};
+  const cssVars: Record<string, string> = {};
+
+  if (lineHeight !== undefined) {
+    dataAttrs['data-cms-lh'] = '';
+    cssVars['--cms-line-height'] = String(lineHeight);
+  }
+  if (letterSpacing !== undefined) {
+    dataAttrs['data-cms-ls'] = '';
+    cssVars['--cms-letter-spacing'] = `${letterSpacing}em`;
+  }
+
+  const applyRole = (
+    prefix: 'badge' | 'h' | 's' | 'b' | 'cta',
+    style?: {
+      fontFamily?: FontFamilyKey;
+      fontSize?: number;
+      lineHeight?: number;
+      letterSpacing?: number;
+    },
+  ) => {
+    if (!style) return;
+    if (style.fontFamily !== undefined) {
+      dataAttrs[`data-cms-${prefix}-ff`] = '';
+      cssVars[`--cms-${prefix}-ff`] = FONT_FAMILY_STACK_MAP[style.fontFamily];
+    }
+    if (style.fontSize !== undefined) {
+      dataAttrs[`data-cms-${prefix}-fs`] = '';
+      cssVars[`--cms-${prefix}-fs`] = `${style.fontSize}px`;
+    }
+    if (style.lineHeight !== undefined) {
+      dataAttrs[`data-cms-${prefix}-lh`] = '';
+      cssVars[`--cms-${prefix}-lh`] = String(style.lineHeight);
+    }
+    if (style.letterSpacing !== undefined) {
+      dataAttrs[`data-cms-${prefix}-ls`] = '';
+      cssVars[`--cms-${prefix}-ls`] = `${style.letterSpacing}em`;
+    }
+  };
+
+  applyRole('badge', textStyles?.badge);
+  applyRole('h', textStyles?.heading);
+  applyRole('s', textStyles?.subheading);
+  applyRole('b', textStyles?.body);
+  applyRole('cta', textStyles?.cta);
+
+  return { dataAttrs, cssVars: cssVars as CSSProperties };
 }

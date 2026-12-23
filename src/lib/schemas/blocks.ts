@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { FontFamilyKeySchema } from './theme';
+
 /**
  * 連結 protocol 白名單驗證：僅允許 http:, https:, mailto:, tel: 與頁面錨點 #...
  */
@@ -45,7 +47,27 @@ export const SafeHexColorSchema = z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F
 const AlignSchema = z.enum(['left', 'center', 'right']);
 const ColumnsSchema = z.union([z.literal(2), z.literal(3), z.literal(4)]);
 const CardRadiusSchema = z.number().min(0).max(48);
+const ItemGapSchema = z.number().min(0).max(64);
+const LineHeightSchema = z.number().min(1).max(2.4);
+const LetterSpacingSchema = z.number().min(-0.05).max(0.3);
 const MobileOrderSchema = z.enum(['text-first', 'media-first']);
+
+export const TextStyleOverrideSchema = z.object({
+  fontFamily: FontFamilyKeySchema.optional(),
+  fontSize: z.number().min(10).max(96).optional(),
+  lineHeight: LineHeightSchema.optional(),
+  letterSpacing: LetterSpacingSchema.optional(),
+});
+export type TextStyleOverride = z.infer<typeof TextStyleOverrideSchema>;
+
+export const BlockTextStylesSchema = z.object({
+  badge: TextStyleOverrideSchema.optional(),
+  heading: TextStyleOverrideSchema.optional(),
+  subheading: TextStyleOverrideSchema.optional(),
+  body: TextStyleOverrideSchema.optional(),
+  cta: TextStyleOverrideSchema.optional(),
+});
+export type BlockTextStyles = z.infer<typeof BlockTextStylesSchema>;
 
 export const AnimationTypeSchema = z.enum([
   'fade-up',
@@ -71,6 +93,7 @@ export const HeroBlockSchema = z.object({
     ctaText: z.string(),
     ctaHref: SafeHrefSchema.default('#contact'),
     showCta: z.boolean().optional(),
+    showCtaArrow: z.boolean().optional(),
     showImage: z.boolean().optional(),
     imagePosition: z.enum(['left', 'right']).optional(),
     mobileOrder: MobileOrderSchema.optional(),
@@ -82,6 +105,9 @@ export const HeroBlockSchema = z.object({
     showOverlay: z.boolean().optional(),
     overlayColor: SafeHexColorSchema.optional(),
     overlayOpacity: z.number().min(0).max(100).optional(),
+    lineHeight: LineHeightSchema.optional(),
+    letterSpacing: LetterSpacingSchema.optional(),
+    textStyles: BlockTextStylesSchema.optional(),
     enableAnimation: z.boolean().optional(),
     animationType: AnimationTypeSchema.optional(),
     imageUrl: SafeImageUrlSchema.optional(),
@@ -104,6 +130,10 @@ export const AboutBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    itemGap: ItemGapSchema.optional(),
+    lineHeight: LineHeightSchema.optional(),
+    letterSpacing: LetterSpacingSchema.optional(),
+    textStyles: BlockTextStylesSchema.optional(),
     enableAnimation: z.boolean().optional(),
     animationType: AnimationTypeSchema.optional(),
     items: z
@@ -134,6 +164,10 @@ export const ServicesBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    itemGap: ItemGapSchema.optional(),
+    lineHeight: LineHeightSchema.optional(),
+    letterSpacing: LetterSpacingSchema.optional(),
+    textStyles: BlockTextStylesSchema.optional(),
     enableAnimation: z.boolean().optional(),
     animationType: AnimationTypeSchema.optional(),
     items: z.array(
@@ -160,6 +194,10 @@ export const StatsBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    itemGap: ItemGapSchema.optional(),
+    lineHeight: LineHeightSchema.optional(),
+    letterSpacing: LetterSpacingSchema.optional(),
+    textStyles: BlockTextStylesSchema.optional(),
     enableAnimation: z.boolean().optional(),
     animationType: AnimationTypeSchema.optional(),
     items: z.array(
@@ -188,6 +226,10 @@ export const PortfolioBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    itemGap: ItemGapSchema.optional(),
+    lineHeight: LineHeightSchema.optional(),
+    letterSpacing: LetterSpacingSchema.optional(),
+    textStyles: BlockTextStylesSchema.optional(),
     enableAnimation: z.boolean().optional(),
     animationType: AnimationTypeSchema.optional(),
     items: z.array(
@@ -216,6 +258,10 @@ export const TestimonialsBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    itemGap: ItemGapSchema.optional(),
+    lineHeight: LineHeightSchema.optional(),
+    letterSpacing: LetterSpacingSchema.optional(),
+    textStyles: BlockTextStylesSchema.optional(),
     enableAnimation: z.boolean().optional(),
     animationType: AnimationTypeSchema.optional(),
     items: z.array(
@@ -243,6 +289,10 @@ export const FaqBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    itemGap: ItemGapSchema.optional(),
+    lineHeight: LineHeightSchema.optional(),
+    letterSpacing: LetterSpacingSchema.optional(),
+    textStyles: BlockTextStylesSchema.optional(),
     enableAnimation: z.boolean().optional(),
     animationType: AnimationTypeSchema.optional(),
     items: z.array(
@@ -270,6 +320,9 @@ export const ContactBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    lineHeight: LineHeightSchema.optional(),
+    letterSpacing: LetterSpacingSchema.optional(),
+    textStyles: BlockTextStylesSchema.optional(),
     enableAnimation: z.boolean().optional(),
     animationType: AnimationTypeSchema.optional(),
     email: z.string().optional(),

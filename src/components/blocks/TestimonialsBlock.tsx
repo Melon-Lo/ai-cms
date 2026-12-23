@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 
 import type { TestimonialsBlock as TestimonialsBlockType } from '@/lib/schemas/blocks';
-import { getContrastTextColor } from '@/lib/utils/theme-vars';
+import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-vars';
 
 import { EditableIcon } from './EditableIcon';
 import { EditableImage } from './EditableImage';
@@ -35,6 +35,10 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
     bgColor,
     accentColor,
     cardRadius,
+    itemGap,
+    lineHeight,
+    letterSpacing,
+    textStyles,
     enableAnimation,
     animationType,
     items,
@@ -50,6 +54,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
     align === 'left' ? 'text-left' : align === 'right' ? 'text-right' : 'text-center';
   const gridColsClass =
     columns === 2 ? 'grid-cols-1 @3xl:grid-cols-2' : 'grid-cols-1 @3xl:grid-cols-3';
+  const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
   const sectionVars = {
     ...(bgColor
       ? {
@@ -62,12 +67,14 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
     ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+    ...textSpacing.cssVars,
   } as CSSProperties;
 
   if (variant === 'quote-cards') {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
       >
@@ -85,7 +92,10 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
             </h2>
           ) : null}
 
-          <div className={`grid gap-5 @2xl:gap-6 ${gridColsClass}`}>
+          <div
+            className={`grid gap-5 @2xl:gap-6 ${gridColsClass}`}
+            style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
+          >
             {items.map((item, idx) => (
               <ScrollReveal
                 as="figure"
@@ -175,6 +185,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
   return (
     <section
       id={id}
+      {...textSpacing.dataAttrs}
       className="w-full overflow-hidden py-12 @2xl:py-20"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >
@@ -190,7 +201,10 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
       ) : null}
 
       <div className="relative flex w-full overflow-hidden">
-        <div className="cms-marquee flex shrink-0 items-center gap-6 px-3">
+        <div
+          className="cms-marquee flex shrink-0 items-center gap-6 px-3"
+          style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
+        >
           {marqueeItems.map((item, idx) => {
             const sourceIdx = items.length > 0 ? idx % items.length : 0;
             return (

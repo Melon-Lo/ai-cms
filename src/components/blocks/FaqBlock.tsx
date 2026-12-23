@@ -5,7 +5,7 @@ import { type CSSProperties, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 
 import type { FaqBlock as FaqBlockType } from '@/lib/schemas/blocks';
-import { getContrastTextColor } from '@/lib/utils/theme-vars';
+import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-vars';
 
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 import { ScrollReveal } from './ScrollReveal';
@@ -27,6 +27,10 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    itemGap,
+    lineHeight,
+    letterSpacing,
+    textStyles,
     enableAnimation,
     animationType,
     items,
@@ -36,6 +40,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
 
   const isHeadingVisible = showHeading !== false;
   const isDescriptionVisible = showDescription !== false;
+  const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
   const sectionVars = {
     ...(bgColor
       ? {
@@ -48,10 +53,14 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
     ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+    ...textSpacing.cssVars,
   } as CSSProperties;
 
   const renderList = () => (
-    <div className="space-y-3">
+    <div
+      className="flex flex-col gap-3"
+      style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
+    >
       {items.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
@@ -140,6 +149,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
@@ -193,6 +203,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
   return (
     <section
       id={id}
+      {...textSpacing.dataAttrs}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >

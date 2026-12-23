@@ -58,7 +58,7 @@ export function EditorWorkspace({
   const setColumnSplitRatio = useEditorStore((s) => s.setColumnSplitRatio);
 
   const [resizeAxis, setResizeAxis] = useState<'col' | 'row' | null>(null);
-  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [isLibraryOpen, setIsLibraryOpen] = useState(true);
   const [libraryTab, setLibraryTab] = useState<LibraryPanelTab>('library');
   const [isChatOpen, setIsChatOpen] = useState(true);
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);

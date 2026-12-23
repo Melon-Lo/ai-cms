@@ -16,7 +16,15 @@ import {
 
 import { ANIMATION_OPTIONS, DEFAULT_ANIMATION_TYPE } from '@/components/blocks/ScrollReveal';
 import { BLOCK_LABELS, getVariantLabel } from '@/lib/editor/block-meta';
-import type { AnimationType, Block, HeroBlock, ThemePalette } from '@/lib/schemas';
+import type {
+  AnimationType,
+  Block,
+  BlockTextStyles,
+  FontFamilyKey,
+  HeroBlock,
+  TextStyleOverride,
+  ThemePalette,
+} from '@/lib/schemas';
 
 export interface BlockSettingsPopoverProps {
   block: Block;
@@ -275,6 +283,248 @@ function CollapsibleSection({
       </button>
       {open ? <div className="mt-2 space-y-2 pl-2.5">{children}</div> : null}
     </div>
+  );
+}
+
+function RangeSliderField({
+  label,
+  value,
+  fallbackValue,
+  min,
+  max,
+  step,
+  formatValue,
+  onChange,
+}: {
+  label: string;
+  value?: number;
+  fallbackValue: number;
+  min: number;
+  max: number;
+  step: number;
+  formatValue: (v: number) => string;
+  onChange: (next: number | undefined) => void;
+}) {
+  const effectiveValue = value ?? fallbackValue;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-sm">
+        <span className="font-medium text-zinc-600">{label}</span>
+        {value !== undefined ? (
+          <div className="flex items-center gap-1.5">
+            <span className="font-mono text-xs text-zinc-500">{formatValue(value)}</span>
+            <button
+              type="button"
+              onClick={() => onChange(undefined)}
+              className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>重設</span>
+            </button>
+          </div>
+        ) : (
+          <span className="text-xs text-zinc-400">預設</span>
+        )}
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={effectiveValue}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={label}
+        className="h-1.5 w-full cursor-pointer accent-blue-600"
+      />
+    </div>
+  );
+}
+
+function ItemGapField({
+  label = '卡片間距',
+  value,
+  fallbackValue = 24,
+  onChange,
+}: {
+  label?: string;
+  value?: number;
+  fallbackValue?: number;
+  onChange: (next: number | undefined) => void;
+}) {
+  return (
+    <RangeSliderField
+      label={label}
+      value={value}
+      fallbackValue={fallbackValue}
+      min={0}
+      max={64}
+      step={2}
+      formatValue={(v) => `${v}px`}
+      onChange={onChange}
+    />
+  );
+}
+
+type TextRoleKey = 'badge' | 'heading' | 'subheading' | 'body' | 'cta';
+
+interface TextRoleOption {
+  key: TextRoleKey;
+  label: string;
+}
+
+const FONT_FAMILY_OPTIONS: Array<{ key: FontFamilyKey; label: string }> = [
+  { key: 'inter-sans-tc', label: 'Inter + 黑體（現代）' },
+  { key: 'playfair-serif-tc', label: 'Playfair + 明體（襯線）' },
+  { key: 'space-sans-tc', label: 'Space Grotesk + 黑體（編輯）' },
+  { key: 'noto-sans-tc', label: 'Noto Sans TC（純黑體）' },
+  { key: 'noto-serif-tc', label: 'Noto Serif TC（純明體）' },
+];
+
+const TEXT_ROLE_META: Record<
+  TextRoleKey,
+  { label: string; minSize: number; maxSize: number; fallbackSize: number; fallbackLh: number }
+> = {
+  badge: { label: '標籤徽章', minSize: 10, maxSize: 24, fallbackSize: 12, fallbackLh: 1.4 },
+  heading: { label: '主標題', minSize: 16, maxSize: 72, fallbackSize: 36, fallbackLh: 1.25 },
+  subheading: { label: '副標題', minSize: 12, maxSize: 48, fallbackSize: 20, fallbackLh: 1.35 },
+  body: { label: '內文', minSize: 10, maxSize: 36, fallbackSize: 16, fallbackLh: 1.6 },
+  cta: { label: '行動按鈕', minSize: 12, maxSize: 32, fallbackSize: 16, fallbackLh: 1.4 },
+};
+
+function TextSpacingSection({
+  textStyles,
+  roles,
+  onChange,
+}: {
+  textStyles?: BlockTextStyles;
+  roles: TextRoleOption[];
+  onChange: (patch: { textStyles?: BlockTextStyles }) => void;
+}) {
+  const [activeRole, setActiveRole] = useState<TextRoleKey>(roles[0]?.key ?? 'heading');
+  const currentRole: TextRoleKey = roles.some((r) => r.key === activeRole)
+    ? activeRole
+    : (roles[0]?.key ?? 'heading');
+  const meta = TEXT_ROLE_META[currentRole];
+  const currentStyle: TextStyleOverride = textStyles?.[currentRole] ?? {};
+
+  if (roles.length === 0) return null;
+
+  const updateRoleStyle = (patch: Partial<TextStyleOverride>) => {
+    const nextRoleStyle: TextStyleOverride = { ...currentStyle, ...patch };
+    for (const key of Object.keys(patch) as Array<keyof TextStyleOverride>) {
+      if (patch[key] === undefined) {
+        delete nextRoleStyle[key];
+      }
+    }
+    const nextTextStyles: BlockTextStyles = { ...textStyles };
+    if (Object.keys(nextRoleStyle).length === 0) {
+      delete nextTextStyles[currentRole];
+    } else {
+      nextTextStyles[currentRole] = nextRoleStyle;
+    }
+    onChange({
+      textStyles: Object.keys(nextTextStyles).length === 0 ? undefined : nextTextStyles,
+    });
+  };
+
+  return (
+    <CollapsibleSection title="文字樣式">
+      <div className="flex flex-wrap gap-1.5">
+        {roles.map((role) => {
+          const active = currentRole === role.key;
+          const hasOverride = Boolean(
+            textStyles?.[role.key] && Object.keys(textStyles[role.key]!).length > 0,
+          );
+          return (
+            <button
+              key={role.key}
+              type="button"
+              onClick={() => setActiveRole(role.key)}
+              className={`relative inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+                active
+                  ? 'border-blue-600 bg-blue-50 text-blue-700'
+                  : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
+              }`}
+            >
+              <span>{role.label}</span>
+              {hasOverride ? (
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-blue-600' : 'bg-blue-500'}`}
+                />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="space-y-2.5 pt-1">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium text-zinc-600">字體</span>
+            {currentStyle.fontFamily ? (
+              <button
+                type="button"
+                onClick={() => updateRoleStyle({ fontFamily: undefined })}
+                className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>重設</span>
+              </button>
+            ) : (
+              <span className="text-xs text-zinc-400">跟隨主題</span>
+            )}
+          </div>
+          <select
+            value={currentStyle.fontFamily ?? ''}
+            onChange={(e) =>
+              updateRoleStyle({
+                fontFamily: e.target.value ? (e.target.value as FontFamilyKey) : undefined,
+              })
+            }
+            aria-label={`${meta.label}字體`}
+            className="w-full cursor-pointer rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm text-zinc-800 outline-none transition-colors focus:border-blue-500 focus:bg-white"
+          >
+            <option value="">跟隨主題預設</option>
+            {FONT_FAMILY_OPTIONS.map((opt) => (
+              <option key={opt.key} value={opt.key}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <RangeSliderField
+          label="文字大小"
+          value={currentStyle.fontSize}
+          fallbackValue={meta.fallbackSize}
+          min={meta.minSize}
+          max={meta.maxSize}
+          step={1}
+          formatValue={(v) => `${v}px`}
+          onChange={(next) => updateRoleStyle({ fontSize: next })}
+        />
+        <RangeSliderField
+          label="行高"
+          value={currentStyle.lineHeight}
+          fallbackValue={meta.fallbackLh}
+          min={1}
+          max={2.4}
+          step={0.05}
+          formatValue={(v) => v.toFixed(2)}
+          onChange={(next) => updateRoleStyle({ lineHeight: next })}
+        />
+        <RangeSliderField
+          label="字距"
+          value={currentStyle.letterSpacing}
+          fallbackValue={0}
+          min={-0.05}
+          max={0.3}
+          step={0.01}
+          formatValue={(v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}em`}
+          onChange={(next) => updateRoleStyle({ letterSpacing: next })}
+        />
+      </div>
+    </CollapsibleSection>
   );
 }
 
@@ -539,6 +789,7 @@ function HeroSettings({
     showTitle,
     showSubtitle,
     showCta,
+    showCtaArrow,
     showImage,
     imagePosition,
     mobileOrder,
@@ -550,6 +801,7 @@ function HeroSettings({
     showOverlay,
     overlayColor,
     overlayOpacity,
+    textStyles,
     enableAnimation,
     animationType,
     imageUrl,
@@ -563,6 +815,7 @@ function HeroSettings({
   const isTitleVisible = showTitle !== false;
   const isSubtitleVisible = showSubtitle !== false;
   const isCtaVisible = showCta !== false;
+  const isCtaArrowVisible = showCtaArrow !== false;
   const isImageVisible = showImage !== false;
   const isOverlayVisible = showOverlay !== false;
   const resolvedOverlayOpacity = Math.min(Math.max(overlayOpacity ?? 60, 0), 100);
@@ -661,6 +914,14 @@ function HeroSettings({
 
       {isCtaVisible ? (
         <CollapsibleSection title="按鈕設定">
+          {isFullBg ? (
+            <ToggleRow
+              label="顯示按鈕箭頭"
+              description="在按鈕文字右側顯示箭頭圖示"
+              checked={isCtaArrowVisible}
+              onChange={(checked) => update({ showCtaArrow: checked })}
+            />
+          ) : null}
           <ColorField
             label="按鈕顏色"
             value={ctaBgColor}
@@ -688,7 +949,7 @@ function HeroSettings({
         ) : null}
 
         {isFullBg && imageUrl ? (
-          <div className="space-y-2 rounded-lg border border-zinc-200/80 bg-zinc-50/60 p-2.5">
+          <div className="space-y-2.5 pt-1">
             <ToggleRow
               label="圖片遮罩"
               description="提升背景圖上的文字閱讀對比"
@@ -697,7 +958,7 @@ function HeroSettings({
             />
 
             {isOverlayVisible ? (
-              <div className="space-y-2.5 pt-1">
+              <div className="space-y-2.5 pl-2.5">
                 <ColorField
                   label="遮罩顏色"
                   value={overlayColor}
@@ -725,6 +986,17 @@ function HeroSettings({
           </div>
         ) : null}
       </CollapsibleSection>
+
+      <TextSpacingSection
+        textStyles={textStyles}
+        roles={[
+          ...(isBadgeVisible ? [{ key: 'badge' as const, label: '標籤徽章' }] : []),
+          ...(isTitleVisible ? [{ key: 'heading' as const, label: '主標題' }] : []),
+          ...(isSubtitleVisible ? [{ key: 'body' as const, label: '副標題' }] : []),
+          ...(isCtaVisible ? [{ key: 'cta' as const, label: '行動按鈕' }] : []),
+        ]}
+        onChange={(patch) => update(patch)}
+      />
 
       <AnimationSettingsSection
         enableAnimation={enableAnimation}
@@ -938,7 +1210,28 @@ function BlockSettingsFields({
               />
             </>
           ) : null}
+          <ItemGapField
+            label={block.variant === 'story-timeline' ? '項目間距' : '區塊間距'}
+            value={block.props.itemGap}
+            fallbackValue={block.variant === 'image-text-alternating' ? 48 : 32}
+            onChange={(next) => update({ itemGap: next })}
+          />
         </CollapsibleSection>
+        <TextSpacingSection
+          textStyles={block.props.textStyles}
+          roles={[
+            ...(block.props.showHeading !== false
+              ? [{ key: 'heading' as const, label: '主標題' }]
+              : []),
+            ...(block.props.showItems !== false
+              ? [{ key: 'subheading' as const, label: '項目標題' }]
+              : []),
+            ...(block.props.showDescription !== false || block.props.showItems !== false
+              ? [{ key: 'body' as const, label: '說明' }]
+              : []),
+          ]}
+          onChange={(patch) => update(patch)}
+        />
         <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
@@ -1005,13 +1298,32 @@ function BlockSettingsFields({
             />
           ) : null}
           {block.variant !== 'accordion-list' ? (
-            <RadiusSliderField
-              label="卡片倒角程度"
-              value={block.props.cardRadius}
-              onChange={(next) => update({ cardRadius: next })}
-            />
+            <>
+              <RadiusSliderField
+                label="卡片倒角程度"
+                value={block.props.cardRadius}
+                onChange={(next) => update({ cardRadius: next })}
+              />
+              <ItemGapField
+                label="卡片間距"
+                value={block.props.itemGap}
+                fallbackValue={block.variant === 'bento-grid' ? 20 : 24}
+                onChange={(next) => update({ itemGap: next })}
+              />
+            </>
           ) : null}
         </CollapsibleSection>
+        <TextSpacingSection
+          textStyles={block.props.textStyles}
+          roles={[
+            ...(block.props.showHeading !== false
+              ? [{ key: 'heading' as const, label: '主標題' }]
+              : []),
+            { key: 'subheading' as const, label: '項目標題' },
+            { key: 'body' as const, label: '說明' },
+          ]}
+          onChange={(patch) => update(patch)}
+        />
         <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
@@ -1077,7 +1389,23 @@ function BlockSettingsFields({
               onChange={(next) => update({ cardRadius: next })}
             />
           ) : null}
+          <ItemGapField
+            label={block.variant === 'with-description' ? '卡片間距' : '項目間距'}
+            value={block.props.itemGap}
+            fallbackValue={24}
+            onChange={(next) => update({ itemGap: next })}
+          />
         </CollapsibleSection>
+        <TextSpacingSection
+          textStyles={block.props.textStyles}
+          roles={[
+            ...(block.props.showHeading !== false
+              ? [{ key: 'heading' as const, label: '主標題' }]
+              : []),
+            { key: 'body' as const, label: '數據與說明' },
+          ]}
+          onChange={(patch) => update(patch)}
+        />
         <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
@@ -1152,7 +1480,26 @@ function BlockSettingsFields({
             value={block.props.cardRadius}
             onChange={(next) => update({ cardRadius: next })}
           />
+          {block.variant === 'masonry-gallery' ? (
+            <ItemGapField
+              label="卡片間距"
+              value={block.props.itemGap}
+              fallbackValue={24}
+              onChange={(next) => update({ itemGap: next })}
+            />
+          ) : null}
         </CollapsibleSection>
+        <TextSpacingSection
+          textStyles={block.props.textStyles}
+          roles={[
+            ...(block.props.showHeading !== false
+              ? [{ key: 'heading' as const, label: '主標題' }]
+              : []),
+            { key: 'subheading' as const, label: '作品標題' },
+            { key: 'body' as const, label: '副標題／摘要' },
+          ]}
+          onChange={(patch) => update(patch)}
+        />
         <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
@@ -1222,7 +1569,23 @@ function BlockSettingsFields({
             value={block.props.cardRadius}
             onChange={(next) => update({ cardRadius: next })}
           />
+          <ItemGapField
+            label="卡片間距"
+            value={block.props.itemGap}
+            fallbackValue={24}
+            onChange={(next) => update({ itemGap: next })}
+          />
         </CollapsibleSection>
+        <TextSpacingSection
+          textStyles={block.props.textStyles}
+          roles={[
+            ...(block.props.showHeading !== false
+              ? [{ key: 'heading' as const, label: '主標題' }]
+              : []),
+            { key: 'body' as const, label: '見證內文' },
+          ]}
+          onChange={(patch) => update(patch)}
+        />
         <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
@@ -1279,7 +1642,23 @@ function BlockSettingsFields({
             value={block.props.cardRadius}
             onChange={(next) => update({ cardRadius: next })}
           />
+          <ItemGapField
+            label="卡片間距"
+            value={block.props.itemGap}
+            fallbackValue={12}
+            onChange={(next) => update({ itemGap: next })}
+          />
         </CollapsibleSection>
+        <TextSpacingSection
+          textStyles={block.props.textStyles}
+          roles={[
+            ...(block.props.showHeading !== false
+              ? [{ key: 'heading' as const, label: '主標題' }]
+              : []),
+            { key: 'body' as const, label: '問答內容' },
+          ]}
+          onChange={(patch) => update(patch)}
+        />
         <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
@@ -1348,6 +1727,19 @@ function BlockSettingsFields({
           />
         ) : null}
       </CollapsibleSection>
+      <TextSpacingSection
+        textStyles={block.props.textStyles}
+        roles={[
+          ...(block.props.showHeading !== false
+            ? [{ key: 'heading' as const, label: '主標題' }]
+            : []),
+          { key: 'body' as const, label: '說明' },
+          ...(isCenteredCta && block.props.showCta !== false
+            ? [{ key: 'cta' as const, label: '行動按鈕' }]
+            : []),
+        ]}
+        onChange={(patch) => update(patch)}
+      />
       <CollapsibleSection title="顏色設定">
         <ColorField
           label="按鈕顏色"

@@ -91,7 +91,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'hero',
     blockType: 'hero',
     variant: 'split-right',
-    title: '圖文雙欄首屏',
+    title: '圖文雙欄首頁',
     description: '品牌主張文案與形象主視覺雙欄搭配，可自訂左右與上下順序',
   },
   {
@@ -100,7 +100,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'hero',
     blockType: 'hero',
     variant: 'centered-minimal',
-    title: '極簡置中首屏',
+    title: '極簡置中首頁',
     description: '大量留白置中標題與簡潔行動按鈕',
   },
 

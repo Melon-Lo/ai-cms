@@ -498,7 +498,7 @@ const LINK_KIND_META: Array<{ id: LinkKind; label: string; prefix: string; place
   ];
 
 const QUICK_ANCHORS = [
-  { label: '首屏', val: 'hero' },
+  { label: '首頁', val: 'hero' },
   { label: '品牌故事', val: 'about' },
   { label: '服務', val: 'services' },
   { label: '作品', val: 'portfolio' },
@@ -536,7 +536,7 @@ function describeHref(href: string): { label: string; kind: LinkKind } {
   if (trimmed.startsWith('#')) {
     const target = trimmed.slice(1) || '頁首';
     const anchorNames: Record<string, string> = {
-      hero: '首屏主視覺',
+      hero: '首頁主視覺',
       about: '品牌故事',
       services: '核心服務',
       stats: '實績數據',

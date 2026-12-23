@@ -5,7 +5,7 @@ import { type CSSProperties, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import type { PortfolioBlock as PortfolioBlockType } from '@/lib/schemas/blocks';
-import { getContrastTextColor } from '@/lib/utils/theme-vars';
+import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-vars';
 
 import { EditableImage } from './EditableImage';
 import {
@@ -38,6 +38,10 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    itemGap,
+    lineHeight,
+    letterSpacing,
+    textStyles,
     enableAnimation,
     animationType,
     items,
@@ -56,8 +60,9 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
     align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
   const masonryColsClass =
     columns === 2
-      ? 'columns-1 gap-5 space-y-5 @2xl:columns-2 @2xl:gap-6 @2xl:space-y-6'
-      : 'columns-1 gap-5 space-y-5 @2xl:columns-2 @2xl:gap-6 @2xl:space-y-6 @5xl:columns-3';
+      ? `columns-1 gap-5 @2xl:columns-2 @2xl:gap-6 ${itemGap !== undefined ? 'space-y-0' : 'space-y-5 @2xl:space-y-6'}`
+      : `columns-1 gap-5 @2xl:columns-2 @2xl:gap-6 @5xl:columns-3 ${itemGap !== undefined ? 'space-y-0' : 'space-y-5 @2xl:space-y-6'}`;
+  const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
   const sectionVars = {
     ...(bgColor
       ? {
@@ -70,12 +75,14 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
     ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+    ...textSpacing.cssVars,
   } as CSSProperties;
 
   if (variant === 'masonry-gallery') {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
@@ -102,7 +109,10 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
             </div>
           ) : null}
 
-          <div className={masonryColsClass}>
+          <div
+            className={masonryColsClass}
+            style={itemGap !== undefined ? { columnGap: `${itemGap}px` } : undefined}
+          >
             {items.map((item, idx) => {
               const aspectClass =
                 idx % 3 === 0 ? 'aspect-[4/5]' : idx % 3 === 1 ? 'aspect-[4/3]' : 'aspect-square';
@@ -115,7 +125,10 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                   delay={Math.min(idx * 80, 480)}
                   {...getDragProps(idx)}
                   className={`group/item group relative break-inside-avoid transition-all hover:z-20 ${getDragClassName(idx)}`}
-                  style={{ borderRadius: 'var(--cms-radius-card)' }}
+                  style={{
+                    borderRadius: 'var(--cms-radius-card)',
+                    ...(itemGap !== undefined ? { marginBottom: `${itemGap}px` } : {}),
+                  }}
                 >
                   <ItemRemoveButton
                     blockId={id}
@@ -225,6 +238,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
   return (
     <section
       id={id}
+      {...textSpacing.dataAttrs}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >

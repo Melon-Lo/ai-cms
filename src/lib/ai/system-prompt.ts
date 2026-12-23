@@ -34,7 +34,7 @@ const BASE_SYSTEM_PROMPT = `你是整合在 AI CMS 視覺編輯器中的 AI 網�
 7. \`generate_site_blueprint\`：空白頁面初始化時產生整站骨架。
 
 ## 區塊型別、合法 variant 與常用 props 欄位速查表（單一真相來源）
-共用外觀／顯示欄位：\`bgColor\`(#HEX)、\`accentColor\`(#HEX)、\`ctaBgColor\`(#HEX)、\`cardRadius\`(0~48)、\`headerAlign\`('left'|'center'|'right')、\`enableAnimation\`(boolean)、\`animationType\`('fade-up'|'fade-down'|'fade-left'|'fade-right'|'fade-in'|'zoom-in')。
+共用外觀／顯示欄位：\`bgColor\`(#HEX)、\`accentColor\`(#HEX)、\`ctaBgColor\`(#HEX)、\`cardRadius\`(0~48)、\`itemGap\`(0~64)、\`lineHeight\`(1~2.4)、\`letterSpacing\`(-0.05~0.3)、\`headerAlign\`('left'|'center'|'right')、\`enableAnimation\`(boolean)、\`animationType\`('fade-up'|'fade-down'|'fade-left'|'fade-right'|'fade-in'|'zoom-in')。
 - \`hero\`（variant: \`full-bg\` | \`split-right\` | \`centered-minimal\`）：\`badge\`, \`showBadge\`, \`title\`, \`showTitle\`, \`subtitle\`, \`showSubtitle\`, \`ctaText\`, \`ctaHref\`, \`showCta\`, \`showImage\`, \`imagePosition\`('left'|'right'), \`mobileOrder\`('text-first'|'media-first'), \`contentPosition\`, \`textAlign\`, \`showOverlay\`, \`overlayColor\`, \`overlayOpacity\`(0~100), \`imageUrl\`
 - \`about\`（variant: \`story-timeline\` | \`image-text-alternating\` | \`statement-large\`）：\`heading\`, \`showHeading\`, \`description\`, \`showDescription\`, \`showItems\`, \`mobileOrder\`, \`items\`([{ \`label?\`, \`title\`, \`content\`, \`imageUrl?\` }])
 - \`services\`（variant: \`card-grid-3\` | \`bento-grid\` | \`accordion-list\`）：\`heading\`, \`showHeading\`, \`subheading\`, \`showSubheading\`, \`showIcons\`, \`columns\`(2|3|4), \`items\`([{ \`title\`, \`description\`, \`icon?\`, \`imageUrl?\` }])

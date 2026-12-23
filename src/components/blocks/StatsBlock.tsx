@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 
 import type { StatsBlock as StatsBlockType } from '@/lib/schemas/blocks';
-import { getContrastTextColor } from '@/lib/utils/theme-vars';
+import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-vars';
 
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 import { ScrollReveal } from './ScrollReveal';
@@ -26,6 +26,10 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    itemGap,
+    lineHeight,
+    letterSpacing,
+    textStyles,
     enableAnimation,
     animationType,
     items,
@@ -43,6 +47,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
       : columns === 3
         ? 'grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3'
         : 'grid-cols-2 @3xl:grid-cols-4';
+  const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
   const sectionVars = {
     ...(bgColor
       ? {
@@ -55,6 +60,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
     ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+    ...textSpacing.cssVars,
   } as CSSProperties;
 
   if (variant === 'horizontal-bar') {
@@ -62,6 +68,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-12 @2xl:px-10 @2xl:py-16 @5xl:px-16 @5xl:py-20"
         style={{ backgroundColor: 'var(--cms-primary)', color: resolvedBarText, ...sectionVars }}
       >
@@ -73,7 +80,10 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
               <EditableText blockId={id} path="props.heading" value={heading} />
             </p>
           ) : null}
-          <div className={`grid gap-6 text-center @2xl:gap-8 ${gridColsClass}`}>
+          <div
+            className={`grid gap-6 text-center @2xl:gap-8 ${gridColsClass}`}
+            style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
+          >
             {items.map((item, idx) => (
               <ScrollReveal
                 key={`${item.label}-${idx}`}
@@ -131,6 +141,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
   return (
     <section
       id={id}
+      {...textSpacing.dataAttrs}
       className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >
@@ -147,7 +158,10 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
             <EditableText blockId={id} path="props.heading" value={heading} />
           </h2>
         ) : null}
-        <div className={`grid gap-5 @2xl:gap-6 ${cardGridColsClass}`}>
+        <div
+          className={`grid gap-5 @2xl:gap-6 ${cardGridColsClass}`}
+          style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
+        >
           {items.map((item, idx) => (
             <ScrollReveal
               key={`${item.label}-${idx}`}

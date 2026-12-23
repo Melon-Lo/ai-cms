@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 
 import type { HeroBlock as HeroBlockType } from '@/lib/schemas/blocks';
-import { getContrastTextColor, getSafeHref } from '@/lib/utils/theme-vars';
+import { getContrastTextColor, getSafeHref, getTextSpacingProps } from '@/lib/utils/theme-vars';
 
 import { EditableImage } from './EditableImage';
 import { EditableLink, EditableText } from './EditableText';
@@ -20,6 +20,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     ctaText,
     ctaHref,
     showCta,
+    showCtaArrow,
     showImage,
     imagePosition,
     mobileOrder,
@@ -31,6 +32,9 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     showOverlay,
     overlayColor,
     overlayOpacity,
+    lineHeight,
+    letterSpacing,
+    textStyles,
     enableAnimation,
     animationType,
     imageUrl,
@@ -40,7 +44,9 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
   const isTitleVisible = showTitle !== false;
   const isSubtitleVisible = showSubtitle !== false;
   const isCtaVisible = showCta !== false;
+  const isCtaArrowVisible = showCtaArrow !== false;
   const isImageVisible = showImage !== false;
+  const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
 
   if (variant === 'full-bg') {
     const resolvedBgColor = bgColor ?? 'var(--cms-primary)';
@@ -77,8 +83,9 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="relative flex min-h-[520px] w-full items-center overflow-hidden px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:min-h-[78vh] @5xl:px-16"
-        style={{ backgroundColor: resolvedBgColor }}
+        style={{ backgroundColor: resolvedBgColor, ...textSpacing.cssVars }}
       >
         {imageUrl ? (
           <img
@@ -104,6 +111,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
           >
             {isBadgeVisible && badge ? (
               <span
+                data-cms-role="badge"
                 className={`inline-flex items-center border px-4 py-1.5 text-xs font-medium tracking-widest uppercase backdrop-blur-sm ${
                   isLightSolidBg ? 'border-black/15 bg-black/5' : 'border-white/30 bg-white/15'
                 }`}
@@ -146,8 +154,10 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                     borderRadius: 'var(--cms-radius-btn)',
                   }}
                 >
-                  <EditableText blockId={id} path="props.ctaText" value={ctaText} />
-                  <ArrowRight className="h-4 w-4" />
+                  <span data-cms-role="cta">
+                    <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+                  </span>
+                  {isCtaArrowVisible ? <ArrowRight className="h-4 w-4" /> : null}
                 </EditableLink>
               </div>
             ) : null}
@@ -187,12 +197,14 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     return (
       <section
         id={id}
+        {...textSpacing.dataAttrs}
         className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-28"
         style={
           {
             backgroundColor: resolvedBgColor,
             color: resolvedTextColor,
             ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+            ...textSpacing.cssVars,
           } as React.CSSProperties
         }
       >
@@ -208,6 +220,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
           >
             {isBadgeVisible && badge ? (
               <span
+                data-cms-role="badge"
                 className="inline-flex items-center px-3.5 py-1 text-xs font-semibold tracking-wider uppercase"
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
@@ -255,7 +268,9 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                     borderRadius: 'var(--cms-radius-btn)',
                   }}
                 >
-                  <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+                  <span data-cms-role="cta">
+                    <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+                  </span>
                   <ArrowRight className="h-4 w-4" />
                 </EditableLink>
               </div>
@@ -309,12 +324,14 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
   return (
     <section
       id={id}
+      {...textSpacing.dataAttrs}
       className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-32"
       style={
         {
           backgroundColor: resolvedBgColor,
           color: resolvedTextColor,
           ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
+          ...textSpacing.cssVars,
         } as React.CSSProperties
       }
     >
@@ -325,6 +342,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
       >
         {isBadgeVisible && badge ? (
           <span
+            data-cms-role="badge"
             className="mb-5 inline-flex items-center border px-4 py-1.5 text-xs font-medium tracking-[0.2em] uppercase @2xl:mb-6"
             style={{
               borderColor: 'color-mix(in srgb, currentColor 22%, transparent)',
@@ -370,7 +388,9 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                 borderRadius: 'var(--cms-radius-btn)',
               }}
             >
-              <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+              <span data-cms-role="cta">
+                <EditableText blockId={id} path="props.ctaText" value={ctaText} />
+              </span>
               <ArrowRight className="h-4 w-4" />
             </EditableLink>
           </div>
