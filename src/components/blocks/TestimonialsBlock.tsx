@@ -14,6 +14,7 @@ import {
   useInlineEdit,
   useItemDrag,
 } from './EditableText';
+import { ScrollReveal } from './ScrollReveal';
 
 const NEW_TESTIMONIAL_ITEM = {
   quote: '點擊此處編輯客戶推薦內容。',
@@ -34,6 +35,8 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
     bgColor,
     accentColor,
     cardRadius,
+    enableAnimation,
+    animationType,
     items,
   } = props;
   const { enabled: isEditing } = useInlineEdit();
@@ -84,8 +87,12 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
 
           <div className={`grid gap-5 @2xl:gap-6 ${gridColsClass}`}>
             {items.map((item, idx) => (
-              <figure
+              <ScrollReveal
+                as="figure"
                 key={`${item.author}-${idx}`}
+                enabled={Boolean(enableAnimation)}
+                animation={animationType}
+                delay={Math.min(idx * 80, 480)}
                 {...getDragProps(idx)}
                 className={`group/item relative flex flex-col justify-between border p-5 transition-all @2xl:p-7 ${getDragClassName(idx)}`}
                 style={{
@@ -147,7 +154,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                     </p>
                   ) : null}
                 </figcaption>
-              </figure>
+              </ScrollReveal>
             ))}
             <ItemAddButton
               blockId={id}

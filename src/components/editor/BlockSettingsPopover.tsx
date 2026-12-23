@@ -1,11 +1,12 @@
 'use client';
 
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  ChevronDown,
   ImageOff,
   ImagePlus,
   Loader2,
@@ -13,8 +14,9 @@ import {
   X,
 } from 'lucide-react';
 
+import { ANIMATION_OPTIONS, DEFAULT_ANIMATION_TYPE } from '@/components/blocks/ScrollReveal';
 import { BLOCK_LABELS, getVariantLabel } from '@/lib/editor/block-meta';
-import type { Block, HeroBlock, ThemePalette } from '@/lib/schemas';
+import type { AnimationType, Block, HeroBlock, ThemePalette } from '@/lib/schemas';
 
 export interface BlockSettingsPopoverProps {
   block: Block;
@@ -243,6 +245,93 @@ function RadiusSliderField({
   );
 }
 
+function CollapsibleSection({
+  title,
+  defaultOpen = true,
+  bordered = true,
+  children,
+}: {
+  title: string;
+  defaultOpen?: boolean;
+  bordered?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <div className={bordered ? 'border-t border-zinc-100 pt-3' : ''}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md py-0.5 text-left transition-colors hover:text-zinc-900"
+      >
+        <span className="text-[15px] font-semibold text-zinc-700">{title}</span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 ${
+            open ? 'rotate-0' : '-rotate-90'
+          }`}
+        />
+      </button>
+      {open ? <div className="mt-2 space-y-2 pl-2.5">{children}</div> : null}
+    </div>
+  );
+}
+
+function AnimationSettingsSection({
+  enableAnimation,
+  animationType,
+  onChange,
+}: {
+  enableAnimation?: boolean;
+  animationType?: AnimationType;
+  onChange: (patch: { enableAnimation?: boolean; animationType?: AnimationType }) => void;
+}) {
+  const isEnabled = Boolean(enableAnimation);
+  const currentType = animationType ?? DEFAULT_ANIMATION_TYPE;
+
+  return (
+    <CollapsibleSection title="動畫設定">
+      <ToggleRow
+        label="啟用進場動畫"
+        description="捲動至元件時播放動態效果"
+        checked={isEnabled}
+        onChange={(checked) =>
+          onChange(
+            checked
+              ? { enableAnimation: true, animationType: currentType }
+              : { enableAnimation: false },
+          )
+        }
+      />
+      {isEnabled ? (
+        <div className="space-y-1.5">
+          <span className="block text-sm font-medium text-zinc-600">動畫樣式</span>
+          <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 p-1">
+            {ANIMATION_OPTIONS.map((opt) => {
+              const active = currentType === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => onChange({ enableAnimation: true, animationType: opt.value })}
+                  className={`cursor-pointer rounded-md py-1.5 text-xs font-medium transition-all ${
+                    active
+                      ? 'bg-white text-zinc-900 shadow-xs'
+                      : 'text-zinc-500 hover:text-zinc-800'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </CollapsibleSection>
+  );
+}
+
 interface ColorFieldProps {
   label: string;
   value?: string;
@@ -461,6 +550,8 @@ function HeroSettings({
     showOverlay,
     overlayColor,
     overlayOpacity,
+    enableAnimation,
+    animationType,
     imageUrl,
   } = block.props;
 
@@ -479,8 +570,7 @@ function HeroSettings({
 
   return (
     <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
-      <div className="space-y-1.5">
-        <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+      <CollapsibleSection title="顯示項目" bordered={false}>
         <ToggleRow
           label="標籤徽章"
           description="主標題上方的膠囊標籤"
@@ -522,10 +612,9 @@ function HeroSettings({
             onChange={(checked) => update({ showImage: checked })}
           />
         ) : null}
-      </div>
+      </CollapsibleSection>
 
-      <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-        <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+      <CollapsibleSection title="排版設定">
         {isFullBg ? (
           <AlignmentControl
             label="區塊位置"
@@ -568,21 +657,20 @@ function HeroSettings({
             onChange={(next) => update({ cardRadius: next })}
           />
         ) : null}
-      </div>
+      </CollapsibleSection>
 
       {isCtaVisible ? (
-        <div className="border-t border-zinc-100 pt-3">
+        <CollapsibleSection title="按鈕設定">
           <ColorField
             label="按鈕顏色"
             value={ctaBgColor}
             fallbackHex={isFullBg ? palette.accent : palette.primary}
             onChange={(nextHex) => update({ ctaBgColor: nextHex })}
           />
-        </div>
+        </CollapsibleSection>
       ) : null}
 
-      <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-        <p className="text-[15px] font-semibold text-zinc-700">背景設定</p>
+      <CollapsibleSection title="背景設定">
         <ColorField
           label="背景顏色"
           value={bgColor}
@@ -636,7 +724,13 @@ function HeroSettings({
             ) : null}
           </div>
         ) : null}
-      </div>
+      </CollapsibleSection>
+
+      <AnimationSettingsSection
+        enableAnimation={enableAnimation}
+        animationType={animationType}
+        onChange={(patch) => update(patch)}
+      />
     </div>
   );
 }
@@ -682,63 +776,67 @@ function BlockIdField({
   };
 
   return (
-    <div className="mb-3 space-y-1.5 border-b border-zinc-100 pb-3">
-      <label
-        htmlFor={`block-id-input-${blockId}`}
-        className="block text-sm font-medium text-zinc-700"
-      >
-        區塊 ID
-      </label>
-      <div className="flex items-center gap-1.5">
-        <div
-          className={`flex min-w-0 flex-1 items-stretch overflow-hidden rounded-lg border transition-colors ${
-            error
-              ? 'border-red-400 focus-within:border-red-500'
-              : 'border-zinc-200 focus-within:border-blue-500'
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className="flex shrink-0 select-none items-center border-r border-zinc-200 bg-zinc-100 px-2 font-mono text-sm text-zinc-500"
+    <div className="mb-3 border-b border-zinc-100 pb-3">
+      <CollapsibleSection title="基本設定" bordered={false}>
+        <div className="space-y-1.5">
+          <label
+            htmlFor={`block-id-input-${blockId}`}
+            className="block text-sm font-medium text-zinc-600"
           >
-            #
-          </span>
-          <input
-            id={`block-id-input-${blockId}`}
-            type="text"
-            value={draftId}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="例如：about-us"
-            onChange={(e) => setDraftId(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                handleCommit();
-              } else if (e.key === 'Escape') {
-                e.stopPropagation();
-                setDraftId(blockId);
-              }
-            }}
-            className="min-w-0 flex-1 bg-white px-2 py-1.5 font-mono text-sm text-zinc-900 outline-none"
-          />
+            區塊 ID
+          </label>
+          <div className="flex items-center gap-1.5">
+            <div
+              className={`flex min-w-0 flex-1 items-stretch overflow-hidden rounded-lg border transition-colors ${
+                error
+                  ? 'border-red-400 focus-within:border-red-500'
+                  : 'border-zinc-200 focus-within:border-blue-500'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="flex shrink-0 select-none items-center border-r border-zinc-200 bg-zinc-100 px-2 font-mono text-sm text-zinc-500"
+              >
+                #
+              </span>
+              <input
+                id={`block-id-input-${blockId}`}
+                type="text"
+                value={draftId}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="例如：about-us"
+                onChange={(e) => setDraftId(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleCommit();
+                  } else if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    setDraftId(blockId);
+                  }
+                }}
+                className="min-w-0 flex-1 bg-white px-2 py-1.5 font-mono text-sm text-zinc-900 outline-none"
+              />
+            </div>
+            {isDirty ? (
+              <button
+                type="button"
+                disabled={Boolean(error)}
+                onClick={handleCommit}
+                className="shrink-0 cursor-pointer rounded-lg bg-blue-600 px-2.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                套用
+              </button>
+            ) : null}
+          </div>
+          {error ? (
+            <p className="text-xs text-red-600">{error}</p>
+          ) : (
+            <p className="text-xs text-zinc-400">不可重複，僅限英文、數字、連字號 (-) 與底線 (_)</p>
+          )}
         </div>
-        {isDirty ? (
-          <button
-            type="button"
-            disabled={Boolean(error)}
-            onClick={handleCommit}
-            className="shrink-0 cursor-pointer rounded-lg bg-blue-600 px-2.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            套用
-          </button>
-        ) : null}
-      </div>
-      {error ? (
-        <p className="text-xs text-red-600">{error}</p>
-      ) : (
-        <p className="text-xs text-zinc-400">不可重複，僅限英文、數字、連字號 (-) 與底線 (_)</p>
-      )}
+      </CollapsibleSection>
     </div>
   );
 }
@@ -798,8 +896,7 @@ function BlockSettingsFields({
     const defaultAlign: AlignValue = block.variant === 'image-text-alternating' ? 'center' : 'left';
     return (
       <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
-        <div className="space-y-1.5">
-          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+        <CollapsibleSection title="顯示項目" bordered={false}>
           <ToggleRow
             label="區塊標題"
             checked={block.props.showHeading !== false}
@@ -815,9 +912,8 @@ function BlockSettingsFields({
             checked={block.props.showItems !== false}
             onChange={(checked) => update({ showItems: checked })}
           />
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="排版設定">
           <AlignmentControl
             label="標題對齊"
             value={block.props.headerAlign ?? defaultAlign}
@@ -842,9 +938,8 @@ function BlockSettingsFields({
               />
             </>
           ) : null}
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
             value={block.props.bgColor}
@@ -857,7 +952,12 @@ function BlockSettingsFields({
             fallbackHex={palette.accent}
             onChange={(nextHex) => update({ accentColor: nextHex })}
           />
-        </div>
+        </CollapsibleSection>
+        <AnimationSettingsSection
+          enableAnimation={block.props.enableAnimation}
+          animationType={block.props.animationType}
+          onChange={(patch) => update(patch)}
+        />
       </div>
     );
   }
@@ -866,8 +966,7 @@ function BlockSettingsFields({
     const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
     return (
       <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
-        <div className="space-y-1.5">
-          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+        <CollapsibleSection title="顯示項目" bordered={false}>
           <ToggleRow
             label="區塊標題"
             checked={block.props.showHeading !== false}
@@ -885,9 +984,8 @@ function BlockSettingsFields({
               onChange={(checked) => update({ showIcons: checked })}
             />
           ) : null}
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="排版設定">
           <AlignmentControl
             label="標題對齊"
             value={block.props.headerAlign ?? 'left'}
@@ -913,9 +1011,8 @@ function BlockSettingsFields({
               onChange={(next) => update({ cardRadius: next })}
             />
           ) : null}
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
             value={block.props.bgColor}
@@ -928,7 +1025,12 @@ function BlockSettingsFields({
             fallbackHex={palette.accent}
             onChange={(nextHex) => update({ accentColor: nextHex })}
           />
-        </div>
+        </CollapsibleSection>
+        <AnimationSettingsSection
+          enableAnimation={block.props.enableAnimation}
+          animationType={block.props.animationType}
+          onChange={(patch) => update(patch)}
+        />
       </div>
     );
   }
@@ -937,8 +1039,7 @@ function BlockSettingsFields({
     const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
     return (
       <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
-        <div className="space-y-1.5">
-          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+        <CollapsibleSection title="顯示項目" bordered={false}>
           <ToggleRow
             label="區塊標題"
             checked={block.props.showHeading !== false}
@@ -951,9 +1052,8 @@ function BlockSettingsFields({
               onChange={(checked) => update({ showDescription: checked })}
             />
           ) : null}
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="排版設定">
           <AlignmentControl
             label="標題對齊"
             value={block.props.headerAlign ?? 'center'}
@@ -977,9 +1077,8 @@ function BlockSettingsFields({
               onChange={(next) => update({ cardRadius: next })}
             />
           ) : null}
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
             value={block.props.bgColor}
@@ -992,7 +1091,12 @@ function BlockSettingsFields({
             fallbackHex={palette.accent}
             onChange={(nextHex) => update({ accentColor: nextHex })}
           />
-        </div>
+        </CollapsibleSection>
+        <AnimationSettingsSection
+          enableAnimation={block.props.enableAnimation}
+          animationType={block.props.animationType}
+          onChange={(patch) => update(patch)}
+        />
       </div>
     );
   }
@@ -1001,8 +1105,7 @@ function BlockSettingsFields({
     const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
     return (
       <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
-        <div className="space-y-1.5">
-          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+        <CollapsibleSection title="顯示項目" bordered={false}>
           <ToggleRow
             label="區塊標題"
             checked={block.props.showHeading !== false}
@@ -1025,9 +1128,8 @@ function BlockSettingsFields({
             checked={block.props.showSummary !== false}
             onChange={(checked) => update({ showSummary: checked })}
           />
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="排版設定">
           <AlignmentControl
             label="標題對齊"
             value={block.props.headerAlign ?? 'left'}
@@ -1050,9 +1152,8 @@ function BlockSettingsFields({
             value={block.props.cardRadius}
             onChange={(next) => update({ cardRadius: next })}
           />
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
             value={block.props.bgColor}
@@ -1065,7 +1166,12 @@ function BlockSettingsFields({
             fallbackHex={palette.accent}
             onChange={(nextHex) => update({ accentColor: nextHex })}
           />
-        </div>
+        </CollapsibleSection>
+        <AnimationSettingsSection
+          enableAnimation={block.props.enableAnimation}
+          animationType={block.props.animationType}
+          onChange={(patch) => update(patch)}
+        />
       </div>
     );
   }
@@ -1074,8 +1180,7 @@ function BlockSettingsFields({
     const update = (patch: Record<string, unknown>) => patchProps(block, patch, onUpdate);
     return (
       <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
-        <div className="space-y-1.5">
-          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+        <CollapsibleSection title="顯示項目" bordered={false}>
           <ToggleRow
             label="區塊標題"
             checked={block.props.showHeading !== false}
@@ -1093,9 +1198,8 @@ function BlockSettingsFields({
             checked={block.props.showRole !== false}
             onChange={(checked) => update({ showRole: checked })}
           />
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="排版設定">
           <AlignmentControl
             label="標題對齊"
             value={block.props.headerAlign ?? 'center'}
@@ -1118,9 +1222,8 @@ function BlockSettingsFields({
             value={block.props.cardRadius}
             onChange={(next) => update({ cardRadius: next })}
           />
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
             value={block.props.bgColor}
@@ -1133,7 +1236,14 @@ function BlockSettingsFields({
             fallbackHex={palette.accent}
             onChange={(nextHex) => update({ accentColor: nextHex })}
           />
-        </div>
+        </CollapsibleSection>
+        {block.variant !== 'logo-marquee' ? (
+          <AnimationSettingsSection
+            enableAnimation={block.props.enableAnimation}
+            animationType={block.props.animationType}
+            onChange={(patch) => update(patch)}
+          />
+        ) : null}
       </div>
     );
   }
@@ -1143,8 +1253,7 @@ function BlockSettingsFields({
     const defaultAlign: AlignValue = block.variant === 'single-column' ? 'center' : 'left';
     return (
       <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
-        <div className="space-y-1.5">
-          <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+        <CollapsibleSection title="顯示項目" bordered={false}>
           <ToggleRow
             label="區塊標題"
             checked={block.props.showHeading !== false}
@@ -1157,9 +1266,8 @@ function BlockSettingsFields({
               onChange={(checked) => update({ showDescription: checked })}
             />
           ) : null}
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="排版設定">
           <AlignmentControl
             label="標題對齊"
             value={block.props.headerAlign ?? defaultAlign}
@@ -1171,9 +1279,8 @@ function BlockSettingsFields({
             value={block.props.cardRadius}
             onChange={(next) => update({ cardRadius: next })}
           />
-        </div>
-        <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-          <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+        </CollapsibleSection>
+        <CollapsibleSection title="顏色設定">
           <ColorField
             label="背景顏色"
             value={block.props.bgColor}
@@ -1186,7 +1293,12 @@ function BlockSettingsFields({
             fallbackHex={palette.accent}
             onChange={(nextHex) => update({ accentColor: nextHex })}
           />
-        </div>
+        </CollapsibleSection>
+        <AnimationSettingsSection
+          enableAnimation={block.props.enableAnimation}
+          animationType={block.props.animationType}
+          onChange={(patch) => update(patch)}
+        />
       </div>
     );
   }
@@ -1196,8 +1308,7 @@ function BlockSettingsFields({
   const isCenteredCta = block.variant === 'centered-cta';
   return (
     <div className="max-h-[70vh] space-y-3 overflow-y-auto pr-0.5">
-      <div className="space-y-1.5">
-        <p className="text-[15px] font-semibold text-zinc-700">顯示項目</p>
+      <CollapsibleSection title="顯示項目" bordered={false}>
         <ToggleRow
           label="區塊標題"
           checked={block.props.showHeading !== false}
@@ -1221,9 +1332,8 @@ function BlockSettingsFields({
             onChange={(checked) => update({ showCta: checked })}
           />
         ) : null}
-      </div>
-      <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-        <p className="text-[15px] font-semibold text-zinc-700">排版設定</p>
+      </CollapsibleSection>
+      <CollapsibleSection title="排版設定">
         <AlignmentControl
           label="文字對齊"
           value={block.props.headerAlign ?? (isCenteredCta ? 'center' : 'left')}
@@ -1237,9 +1347,8 @@ function BlockSettingsFields({
             onChange={(next) => update({ cardRadius: next })}
           />
         ) : null}
-      </div>
-      <div className="space-y-2.5 border-t border-zinc-100 pt-3">
-        <p className="text-[15px] font-semibold text-zinc-700">顏色設定</p>
+      </CollapsibleSection>
+      <CollapsibleSection title="顏色設定">
         <ColorField
           label="按鈕顏色"
           value={block.props.ctaBgColor}
@@ -1258,7 +1367,12 @@ function BlockSettingsFields({
           fallbackHex={palette.accent}
           onChange={(nextHex) => update({ accentColor: nextHex })}
         />
-      </div>
+      </CollapsibleSection>
+      <AnimationSettingsSection
+        enableAnimation={block.props.enableAnimation}
+        animationType={block.props.animationType}
+        onChange={(patch) => update(patch)}
+      />
     </div>
   );
 }

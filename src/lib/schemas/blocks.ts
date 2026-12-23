@@ -47,6 +47,16 @@ const ColumnsSchema = z.union([z.literal(2), z.literal(3), z.literal(4)]);
 const CardRadiusSchema = z.number().min(0).max(48);
 const MobileOrderSchema = z.enum(['text-first', 'media-first']);
 
+export const AnimationTypeSchema = z.enum([
+  'fade-up',
+  'fade-down',
+  'fade-left',
+  'fade-right',
+  'fade-in',
+  'zoom-in',
+]);
+export type AnimationType = z.infer<typeof AnimationTypeSchema>;
+
 export const HeroBlockSchema = z.object({
   id: z.string(),
   type: z.literal('hero'),
@@ -72,6 +82,8 @@ export const HeroBlockSchema = z.object({
     showOverlay: z.boolean().optional(),
     overlayColor: SafeHexColorSchema.optional(),
     overlayOpacity: z.number().min(0).max(100).optional(),
+    enableAnimation: z.boolean().optional(),
+    animationType: AnimationTypeSchema.optional(),
     imageUrl: SafeImageUrlSchema.optional(),
     imageQuery: z.string().optional(),
   }),
@@ -92,6 +104,8 @@ export const AboutBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    enableAnimation: z.boolean().optional(),
+    animationType: AnimationTypeSchema.optional(),
     items: z
       .array(
         z.object({
@@ -120,6 +134,8 @@ export const ServicesBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    enableAnimation: z.boolean().optional(),
+    animationType: AnimationTypeSchema.optional(),
     items: z.array(
       z.object({
         title: z.string(),
@@ -144,6 +160,8 @@ export const StatsBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    enableAnimation: z.boolean().optional(),
+    animationType: AnimationTypeSchema.optional(),
     items: z.array(
       z.object({
         value: z.string(),
@@ -170,6 +188,8 @@ export const PortfolioBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    enableAnimation: z.boolean().optional(),
+    animationType: AnimationTypeSchema.optional(),
     items: z.array(
       z.object({
         title: z.string(),
@@ -196,6 +216,8 @@ export const TestimonialsBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    enableAnimation: z.boolean().optional(),
+    animationType: AnimationTypeSchema.optional(),
     items: z.array(
       z.object({
         quote: z.string().optional(),
@@ -221,6 +243,8 @@ export const FaqBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    enableAnimation: z.boolean().optional(),
+    animationType: AnimationTypeSchema.optional(),
     items: z.array(
       z.object({
         question: z.string(),
@@ -246,6 +270,8 @@ export const ContactBlockSchema = z.object({
     bgColor: SafeHexColorSchema.optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    enableAnimation: z.boolean().optional(),
+    animationType: AnimationTypeSchema.optional(),
     email: z.string().optional(),
     emailIcon: z.string().optional(),
     phone: z.string().optional(),

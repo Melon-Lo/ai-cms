@@ -5,6 +5,7 @@ import { getContrastTextColor, getSafeHref } from '@/lib/utils/theme-vars';
 
 import { EditableImage } from './EditableImage';
 import { EditableLink, EditableText } from './EditableText';
+import { ScrollReveal } from './ScrollReveal';
 
 type HeroBlockProps = Pick<HeroBlockType, 'id' | 'variant' | 'props'>;
 
@@ -30,6 +31,8 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     showOverlay,
     overlayColor,
     overlayOpacity,
+    enableAnimation,
+    animationType,
     imageUrl,
   } = props;
   const safeHref = getSafeHref(ctaHref);
@@ -93,7 +96,9 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
           />
         ) : null}
         <div className="relative z-10 mx-auto w-full max-w-6xl">
-          <div
+          <ScrollReveal
+            enabled={Boolean(enableAnimation)}
+            animation={animationType}
             className={`max-w-2xl space-y-6 ${positionClass} ${textAlignClass}`}
             style={{ color: resolvedTextColor }}
           >
@@ -146,7 +151,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                 </EditableLink>
               </div>
             ) : null}
-          </div>
+          </ScrollReveal>
         </div>
       </section>
     );
@@ -196,7 +201,11 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
             isImageVisible ? '@5xl:grid-cols-2 @5xl:gap-16' : 'max-w-3xl'
           }`}
         >
-          <div className={`space-y-5 @2xl:space-y-6 ${textAlignClass} ${textOrderClass}`}>
+          <ScrollReveal
+            enabled={Boolean(enableAnimation)}
+            animation={animationType}
+            className={`space-y-5 @2xl:space-y-6 ${textAlignClass} ${textOrderClass}`}
+          >
             {isBadgeVisible && badge ? (
               <span
                 className="inline-flex items-center px-3.5 py-1 text-xs font-semibold tracking-wider uppercase"
@@ -251,10 +260,13 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                 </EditableLink>
               </div>
             ) : null}
-          </div>
+          </ScrollReveal>
 
           {isImageVisible ? (
-            <div
+            <ScrollReveal
+              enabled={Boolean(enableAnimation)}
+              animation={animationType}
+              delay={120}
               className={`relative aspect-[4/3] w-full overflow-hidden border ${imageOrderClass}`}
               style={{
                 backgroundColor: 'var(--cms-surface)',
@@ -274,7 +286,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                   品牌形象主視覺（點擊或於設定上傳圖片）
                 </div>
               </EditableImage>
-            </div>
+            </ScrollReveal>
           ) : null}
         </div>
       </section>
@@ -306,7 +318,11 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
         } as React.CSSProperties
       }
     >
-      <div className={`mx-auto flex w-full max-w-4xl flex-col ${alignItemsClass}`}>
+      <ScrollReveal
+        enabled={Boolean(enableAnimation)}
+        animation={animationType}
+        className={`mx-auto flex w-full max-w-4xl flex-col ${alignItemsClass}`}
+      >
         {isBadgeVisible && badge ? (
           <span
             className="mb-5 inline-flex items-center border px-4 py-1.5 text-xs font-medium tracking-[0.2em] uppercase @2xl:mb-6"
@@ -370,7 +386,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
             <EditableImage blockId={id} path="props.imageUrl" src={imageUrl} alt={title} />
           </div>
         ) : null}
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

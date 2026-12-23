@@ -9,6 +9,7 @@ import { getContrastTextColor, getSafeHref } from '@/lib/utils/theme-vars';
 
 import { EditableIcon } from './EditableIcon';
 import { EditableLink, EditableText, useInlineEdit } from './EditableText';
+import { ScrollReveal } from './ScrollReveal';
 
 type ContactBlockProps = Pick<ContactBlockType, 'id' | 'variant' | 'props'>;
 
@@ -25,6 +26,8 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    enableAnimation,
+    animationType,
     email,
     emailIcon,
     phone,
@@ -85,7 +88,11 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
         className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-28"
         style={{ backgroundColor: 'var(--cms-primary)', color: resolvedTextColor, ...sectionVars }}
       >
-        <div className={`mx-auto flex w-full max-w-3xl flex-col ${alignClass}`}>
+        <ScrollReveal
+          enabled={Boolean(enableAnimation)}
+          animation={animationType}
+          className={`mx-auto flex w-full max-w-3xl flex-col ${alignClass}`}
+        >
           {isHeadingVisible ? (
             <h2
               className="text-2xl leading-tight @2xl:text-4xl @5xl:text-5xl"
@@ -142,7 +149,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
               ) : null}
             </div>
           ) : null}
-        </div>
+        </ScrollReveal>
       </section>
     );
   }
@@ -161,7 +168,11 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 @5xl:grid-cols-12 @5xl:gap-12">
-        <div className={`space-y-5 @5xl:col-span-5 @2xl:space-y-6 ${infoTextClass}`}>
+        <ScrollReveal
+          enabled={Boolean(enableAnimation)}
+          animation={animationType}
+          className={`space-y-5 @5xl:col-span-5 @2xl:space-y-6 ${infoTextClass}`}
+        >
           {isHeadingVisible ? (
             <h2
               className="text-2xl leading-tight @2xl:text-4xl"
@@ -261,9 +272,12 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
               ) : null}
             </div>
           ) : null}
-        </div>
+        </ScrollReveal>
 
-        <div
+        <ScrollReveal
+          enabled={Boolean(enableAnimation)}
+          animation={animationType}
+          delay={120}
           className="border p-5 @2xl:p-8 @5xl:col-span-7"
           style={{
             backgroundColor: 'var(--cms-bg)',
@@ -354,7 +368,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
               </button>
             </form>
           )}
-        </div>
+        </ScrollReveal>
       </div>
     </section>
   );

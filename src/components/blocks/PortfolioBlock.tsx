@@ -15,6 +15,7 @@ import {
   useInlineEdit,
   useItemDrag,
 } from './EditableText';
+import { ScrollReveal } from './ScrollReveal';
 
 const NEW_PORTFOLIO_ITEM = {
   title: '新作品標題',
@@ -37,6 +38,8 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    enableAnimation,
+    animationType,
     items,
   } = props;
   const subheadingText = subheading ?? `精選 ${items.length} 件代表作品`;
@@ -104,8 +107,12 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
               const aspectClass =
                 idx % 3 === 0 ? 'aspect-[4/5]' : idx % 3 === 1 ? 'aspect-[4/3]' : 'aspect-square';
               return (
-                <article
+                <ScrollReveal
+                  as="article"
                   key={`${item.title}-${idx}`}
+                  enabled={Boolean(enableAnimation)}
+                  animation={animationType}
+                  delay={Math.min(idx * 80, 480)}
                   {...getDragProps(idx)}
                   className={`group/item group relative break-inside-avoid transition-all hover:z-20 ${getDragClassName(idx)}`}
                   style={{ borderRadius: 'var(--cms-radius-card)' }}
@@ -183,7 +190,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                       ) : null}
                     </div>
                   </div>
-                </article>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -287,7 +294,9 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
         </div>
 
         {current ? (
-          <div
+          <ScrollReveal
+            enabled={Boolean(enableAnimation)}
+            animation={animationType}
             className="grid grid-cols-1 overflow-hidden border @5xl:grid-cols-12"
             style={{
               backgroundColor: 'var(--cms-bg)',
@@ -380,7 +389,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                 </div>
               ) : null}
             </div>
-          </div>
+          </ScrollReveal>
         ) : null}
       </div>
     </section>

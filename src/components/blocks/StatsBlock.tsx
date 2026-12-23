@@ -6,6 +6,7 @@ import type { StatsBlock as StatsBlockType } from '@/lib/schemas/blocks';
 import { getContrastTextColor } from '@/lib/utils/theme-vars';
 
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
+import { ScrollReveal } from './ScrollReveal';
 
 const NEW_STAT_ITEM = {
   value: '100+',
@@ -25,6 +26,8 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    enableAnimation,
+    animationType,
     items,
   } = props;
   const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
@@ -72,8 +75,11 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
           ) : null}
           <div className={`grid gap-6 text-center @2xl:gap-8 ${gridColsClass}`}>
             {items.map((item, idx) => (
-              <div
+              <ScrollReveal
                 key={`${item.label}-${idx}`}
+                enabled={Boolean(enableAnimation)}
+                animation={animationType}
+                delay={Math.min(idx * 80, 480)}
                 {...getDragProps(idx)}
                 className={`group/item relative space-y-1.5 rounded-lg p-1 transition-all ${getDragClassName(idx)}`}
               >
@@ -97,7 +103,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
                 <p className="text-xs font-medium opacity-90 @2xl:text-base">
                   <EditableText blockId={id} path={`props.items.${idx}.label`} value={item.label} />
                 </p>
-              </div>
+              </ScrollReveal>
             ))}
           </div>
           <div className="mt-8 flex justify-center">
@@ -143,8 +149,11 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
         ) : null}
         <div className={`grid gap-5 @2xl:gap-6 ${cardGridColsClass}`}>
           {items.map((item, idx) => (
-            <div
+            <ScrollReveal
               key={`${item.label}-${idx}`}
+              enabled={Boolean(enableAnimation)}
+              animation={animationType}
+              delay={Math.min(idx * 80, 480)}
               {...getDragProps(idx)}
               className={`group/item relative border p-5 transition-all @2xl:p-6 ${getDragClassName(idx)}`}
               style={{
@@ -183,7 +192,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
                   />
                 </p>
               ) : null}
-            </div>
+            </ScrollReveal>
           ))}
           <ItemAddButton
             blockId={id}

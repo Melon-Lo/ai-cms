@@ -7,6 +7,7 @@ import { getContrastTextColor } from '@/lib/utils/theme-vars';
 
 import { EditableImage } from './EditableImage';
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
+import { ScrollReveal } from './ScrollReveal';
 
 const NEW_ABOUT_ITEM = {
   label: 'NEW',
@@ -28,6 +29,8 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    enableAnimation,
+    animationType,
     items,
   } = props;
   const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
@@ -105,8 +108,11 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
               }}
             >
               {items.map((item, idx) => (
-                <div
+                <ScrollReveal
                   key={`${item.title}-${idx}`}
+                  enabled={Boolean(enableAnimation)}
+                  animation={animationType}
+                  delay={Math.min(idx * 80, 480)}
                   {...getDragProps(idx)}
                   className={`group/item relative pr-10 rounded-lg transition-all ${getDragClassName(idx)}`}
                 >
@@ -157,7 +163,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                       multiline
                     />
                   </p>
-                </div>
+                </ScrollReveal>
               ))}
               <div className="pt-2">
                 <ItemAddButton
@@ -221,8 +227,11 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                 const imageOrderClass = `${isTextFirstMobile ? 'order-2' : 'order-1'} ${reversed ? '@5xl:order-2' : '@5xl:order-1'}`;
                 const textOrderClass = `${isTextFirstMobile ? 'order-1' : 'order-2'} ${reversed ? '@5xl:order-1' : '@5xl:order-2'}`;
                 return (
-                  <div
+                  <ScrollReveal
                     key={`${item.title}-${idx}`}
+                    enabled={Boolean(enableAnimation)}
+                    animation={animationType}
+                    delay={Math.min(idx * 100, 480)}
                     {...getDragProps(idx)}
                     className={`group/item relative grid grid-cols-1 items-center gap-6 rounded-xl transition-all @5xl:grid-cols-2 @5xl:gap-14 ${getDragClassName(idx)}`}
                   >
@@ -298,7 +307,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                         />
                       </p>
                     </div>
-                  </div>
+                  </ScrollReveal>
                 );
               })}
             </div>
@@ -336,16 +345,19 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
           </p>
         ) : null}
         {isDescriptionVisible ? (
-          <blockquote
-            className="mt-5 text-xl leading-[1.45] @2xl:mt-6 @2xl:text-4xl @5xl:text-[2.75rem]"
-            style={{
-              fontFamily: 'var(--cms-font-heading)',
-              fontWeight: 'var(--cms-heading-weight)',
-              letterSpacing: 'var(--cms-heading-tracking)',
-            }}
-          >
-            「<EditableText blockId={id} path="props.description" value={description} multiline />」
-          </blockquote>
+          <ScrollReveal enabled={Boolean(enableAnimation)} animation={animationType}>
+            <blockquote
+              className="mt-5 text-xl leading-[1.45] @2xl:mt-6 @2xl:text-4xl @5xl:text-[2.75rem]"
+              style={{
+                fontFamily: 'var(--cms-font-heading)',
+                fontWeight: 'var(--cms-heading-weight)',
+                letterSpacing: 'var(--cms-heading-tracking)',
+              }}
+            >
+              「<EditableText blockId={id} path="props.description" value={description} multiline />
+              」
+            </blockquote>
+          </ScrollReveal>
         ) : null}
 
         {isItemsVisible && items.length > 0 ? (
@@ -356,8 +368,11 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
             }}
           >
             {items.map((item, idx) => (
-              <div
+              <ScrollReveal
                 key={`${item.title}-${idx}`}
+                enabled={Boolean(enableAnimation)}
+                animation={animationType}
+                delay={Math.min(idx * 80, 480)}
                 {...getDragProps(idx)}
                 className={`group/item relative space-y-2 rounded-lg pr-8 transition-all ${getDragClassName(idx)}`}
               >
@@ -391,7 +406,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                     multiline
                   />
                 </p>
-              </div>
+              </ScrollReveal>
             ))}
           </div>
         ) : null}

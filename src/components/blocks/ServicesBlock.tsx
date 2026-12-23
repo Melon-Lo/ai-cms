@@ -9,6 +9,7 @@ import { getContrastTextColor } from '@/lib/utils/theme-vars';
 
 import { EditableIcon } from './EditableIcon';
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
+import { ScrollReveal } from './ScrollReveal';
 
 const NEW_SERVICE_ITEM = {
   title: '新服務項目',
@@ -30,6 +31,8 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    enableAnimation,
+    animationType,
     items,
   } = props;
   const [openIndex, setOpenIndex] = useState<number>(0);
@@ -99,8 +102,12 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
 
           <div className={`grid gap-5 @2xl:gap-6 ${gridColsClass}`}>
             {items.map((item, idx) => (
-              <article
+              <ScrollReveal
+                as="article"
                 key={`${item.title}-${idx}`}
+                enabled={Boolean(enableAnimation)}
+                animation={animationType}
+                delay={Math.min(idx * 80, 480)}
                 {...getDragProps(idx)}
                 className={`group/item relative flex flex-col border p-5 transition-all duration-200 hover:-translate-y-1 @2xl:p-7 ${getDragClassName(idx)}`}
                 style={{
@@ -145,7 +152,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                     multiline
                   />
                 </p>
-              </article>
+              </ScrollReveal>
             ))}
             <ItemAddButton
               blockId={id}
@@ -197,8 +204,12 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
             {items.map((item, idx) => {
               const isFeatured = idx === 0;
               return (
-                <article
+                <ScrollReveal
+                  as="article"
                   key={`${item.title}-${idx}`}
+                  enabled={Boolean(enableAnimation)}
+                  animation={animationType}
+                  delay={Math.min(idx * 80, 480)}
                   {...getDragProps(idx)}
                   className={`group/item relative flex flex-col justify-between border p-5 transition-all @2xl:p-7 ${
                     isFeatured
@@ -269,7 +280,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                       />
                     </p>
                   </div>
-                </article>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -330,8 +341,11 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
           {items.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <div
+              <ScrollReveal
                 key={`${item.title}-${idx}`}
+                enabled={Boolean(enableAnimation)}
+                animation={animationType}
+                delay={Math.min(idx * 60, 400)}
                 {...getDragProps(idx)}
                 className={`group/item relative rounded-lg transition-all ${getDragClassName(idx)}`}
                 style={{
@@ -388,7 +402,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
                     />
                   </p>
                 ) : null}
-              </div>
+              </ScrollReveal>
             );
           })}
           <div className="py-4">

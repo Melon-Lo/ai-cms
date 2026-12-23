@@ -8,6 +8,7 @@ import type { FaqBlock as FaqBlockType } from '@/lib/schemas/blocks';
 import { getContrastTextColor } from '@/lib/utils/theme-vars';
 
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
+import { ScrollReveal } from './ScrollReveal';
 
 const NEW_FAQ_ITEM = {
   question: '點擊此處編輯新問題',
@@ -26,6 +27,8 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
     bgColor,
     accentColor,
     cardRadius,
+    enableAnimation,
+    animationType,
     items,
   } = props;
   const [openIndex, setOpenIndex] = useState<number>(0);
@@ -52,8 +55,11 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
       {items.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
-          <div
+          <ScrollReveal
             key={`${item.question}-${idx}`}
+            enabled={Boolean(enableAnimation)}
+            animation={animationType}
+            delay={Math.min(idx * 60, 400)}
             {...getDragProps(idx)}
             className={`group/item relative border transition-all ${getDragClassName(idx)}`}
             style={{
@@ -111,7 +117,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
                 />
               </p>
             ) : null}
-          </div>
+          </ScrollReveal>
         );
       })}
       <div className="pt-1">

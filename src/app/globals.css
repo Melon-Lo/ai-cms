@@ -39,6 +39,113 @@ body {
   animation-play-state: paused;
 }
 
+/* Block entrance animations */
+@keyframes cms-anim-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cms-anim-fade-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cms-anim-fade-left {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cms-anim-fade-right {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cms-anim-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cms-anim-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cms-anim-pending {
+  opacity: 0;
+}
+
+.cms-anim-fade-up {
+  animation: cms-anim-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cms-anim-fade-down {
+  animation: cms-anim-fade-down 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cms-anim-fade-left {
+  animation: cms-anim-fade-left 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cms-anim-fade-right {
+  animation: cms-anim-fade-right 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cms-anim-fade-in {
+  animation: cms-anim-fade-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cms-anim-zoom-in {
+  animation: cms-anim-zoom-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cms-anim-pending,
+  .cms-anim-fade-up,
+  .cms-anim-fade-down,
+  .cms-anim-fade-left,
+  .cms-anim-fade-right,
+  .cms-anim-fade-in,
+  .cms-anim-zoom-in {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
+
 /* Modern sleek scrollbars across the entire app */
 * {
   scrollbar-width: thin;
