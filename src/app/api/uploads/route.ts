@@ -3,8 +3,39 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth/session';
 import { saveUploadedImage } from '@/lib/db/uploads';
 
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+]);
+const MIME_ALIASES: Record<string, string> = {
+  'image/jpg': 'image/jpeg',
+  'image/pjpeg': 'image/jpeg',
+};
+const EXT_TO_MIME: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+};
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
+function resolveImageMimeType(file: File): string | null {
+  const rawType = file.type.trim().toLowerCase();
+  const normalized = MIME_ALIASES[rawType] ?? rawType;
+  if (ALLOWED_MIME_TYPES.has(normalized)) return normalized;
+
+  if (!normalized || normalized === 'application/octet-stream') {
+    const ext = file.name.split('.').pop()?.trim().toLowerCase() ?? '';
+    return EXT_TO_MIME[ext] ?? null;
+  }
+
+  return null;
+}
 
 export async function POST(request: NextRequest) {
   let user;
@@ -31,12 +62,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '缺少圖片檔案' }, { status: 400 });
   }
 
-  if (!ALLOWED_MIME_TYPES.has(file.type)) {
-    return NextResponse.json({ error: '僅支援 JPG、PNG、WebP 或 GIF 格式的圖片' }, { status: 400 });
+  const mimeType = resolveImageMimeType(file);
+  if (!mimeType) {
+    return NextResponse.json(
+      { error: '僅支援 JPG、PNG、WebP、GIF 或 AVIF 格式的圖片' },
+      { status: 400 },
+    );
   }
 
   if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) {
-    return NextResponse.json({ error: '圖片大小不可超過 5 MB' }, { status: 400 });
+    return NextResponse.json({ error: '圖片大小不可超過 10 MB' }, { status: 400 });
   }
 
   try {
@@ -44,7 +79,7 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(arrayBuffer);
     const saved = await saveUploadedImage({
       ownerId: user.id,
-      mimeType: file.type,
+      mimeType,
       data: buffer,
     });
     return NextResponse.json(saved, { status: 201 });

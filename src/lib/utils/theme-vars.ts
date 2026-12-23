@@ -158,3 +158,28 @@ export function getSafeHref(href?: string): string {
     return '#';
   }
 }
+
+/**
+ * 依 HEX 背景色亮度回傳高對比的文字顏色（深色或白色）。
+ */
+export function getContrastTextColor(hex?: string): '#18181B' | '#FFFFFF' {
+  if (!hex) return '#FFFFFF';
+  const clean = hex.trim().replace(/^#/, '');
+  let r: number;
+  let g: number;
+  let b: number;
+  if (clean.length === 3) {
+    r = parseInt(clean[0] + clean[0], 16);
+    g = parseInt(clean[1] + clean[1], 16);
+    b = parseInt(clean[2] + clean[2], 16);
+  } else if (clean.length === 6) {
+    r = parseInt(clean.slice(0, 2), 16);
+    g = parseInt(clean.slice(2, 4), 16);
+    b = parseInt(clean.slice(4, 6), 16);
+  } else {
+    return '#FFFFFF';
+  }
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return '#FFFFFF';
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62 ? '#18181B' : '#FFFFFF';
+}

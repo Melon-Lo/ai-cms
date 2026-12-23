@@ -54,6 +54,12 @@ export function EditableImage({
     e.target.value = '';
     if (!file) return;
 
+    const MAX_BYTES = 10 * 1024 * 1024;
+    if (file.size === 0 || file.size > MAX_BYTES) {
+      setErrorMsg('圖片大小不可超過 10 MB');
+      return;
+    }
+
     setIsUploading(true);
     setErrorMsg(null);
 
@@ -66,9 +72,23 @@ export function EditableImage({
         body: formData,
       });
 
-      const data = (await res.json()) as { url?: string; error?: string };
+      const rawText = await res.text();
+      let data: { url?: string; error?: string } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as { url?: string; error?: string };
+        } catch {
+          data = {};
+        }
+      }
+
       if (!res.ok || !data.url) {
-        setErrorMsg(data.error ?? '上傳失敗，請稍後再試');
+        setErrorMsg(
+          data.error ??
+            (res.status === 413
+              ? '圖片檔案過大，請壓縮後再試'
+              : `上傳失敗（HTTP ${res.status}），請稍後再試`),
+        );
         return;
       }
 
@@ -83,11 +103,11 @@ export function EditableImage({
   if (mode === 'overlay-button') {
     if (!enabled) return null;
     return (
-      <div className={buttonClassName || 'absolute bottom-4 right-4 z-20'}>
+      <div className={buttonClassName || 'absolute bottom-4 right-4 z-30'}>
         <input
           ref={inputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
           className="hidden"
           onClick={(e) => e.stopPropagation()}
           onChange={(e) => void handleFileChange(e)}
@@ -148,7 +168,7 @@ export function EditableImage({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
         className="hidden"
         onClick={(e) => e.stopPropagation()}
         onChange={(e) => void handleFileChange(e)}

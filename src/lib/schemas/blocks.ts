@@ -35,16 +35,34 @@ export const SafeImageUrlSchema = z.string().refine(
   { message: '圖片網址格式不安全，僅允許 http:、https: 或站內上傳圖片' },
 );
 
+/**
+ * 顏色格式驗證：僅允許 #RGB 或 #RRGGBB 的 HEX 色碼
+ */
+export const SafeHexColorSchema = z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, {
+  message: '顏色格式須為有效的 HEX 色碼（例：#C07A3E）',
+});
+
 export const HeroBlockSchema = z.object({
   id: z.string(),
   type: z.literal('hero'),
   variant: z.enum(['full-bg', 'split-right', 'centered-minimal']),
   props: z.object({
     badge: z.string().optional(),
+    showBadge: z.boolean().optional(),
     title: z.string(),
+    showTitle: z.boolean().optional(),
     subtitle: z.string(),
+    showSubtitle: z.boolean().optional(),
     ctaText: z.string(),
     ctaHref: SafeHrefSchema.default('#contact'),
+    showCta: z.boolean().optional(),
+    ctaBgColor: SafeHexColorSchema.optional(),
+    bgColor: SafeHexColorSchema.optional(),
+    contentPosition: z.enum(['left', 'center', 'right']).optional(),
+    textAlign: z.enum(['left', 'center', 'right']).optional(),
+    showOverlay: z.boolean().optional(),
+    overlayColor: SafeHexColorSchema.optional(),
+    overlayOpacity: z.number().min(0).max(100).optional(),
     imageUrl: SafeImageUrlSchema.optional(),
     imageQuery: z.string().optional(),
   }),

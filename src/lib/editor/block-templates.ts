@@ -12,6 +12,8 @@ export interface BlockTemplateItem {
   variant: string;
   title: string;
   description: string;
+  /** 區塊庫齒輪自訂的預設屬性（拖曳或點擊 + 插入時套用） */
+  presetProps?: Record<string, unknown>;
 }
 
 export interface NavbarTemplateItem {
@@ -266,7 +268,26 @@ function makeBlockId(type: BlockType): string {
   return `${type}_${Date.now().toString(36)}_${rand}`;
 }
 
-export function createBlockFromTemplate(type: BlockType, variant: string): Block {
+export function createBlockFromTemplate(
+  type: BlockType,
+  variant: string,
+  presetProps?: Record<string, unknown>,
+): Block {
+  const base = createDefaultBlockFromTemplate(type, variant);
+  if (!presetProps || Object.keys(presetProps).length === 0) {
+    return base;
+  }
+  const merged = BlockSchema.safeParse({
+    ...base,
+    props: {
+      ...base.props,
+      ...presetProps,
+    },
+  });
+  return merged.success ? merged.data : base;
+}
+
+function createDefaultBlockFromTemplate(type: BlockType, variant: string): Block {
   const id = makeBlockId(type);
 
   switch (type) {

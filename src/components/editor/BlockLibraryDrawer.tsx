@@ -1,6 +1,12 @@
 'use client';
 
-import { type DragEvent, type PointerEvent as ReactPointerEvent, useMemo, useState } from 'react';
+import {
+  type DragEvent,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
 import {
   GripHorizontal,
@@ -11,19 +17,48 @@ import {
   PanelRight,
   PictureInPicture2,
   Plus,
+  RotateCcw,
   Search,
+  Settings,
   X,
 } from 'lucide-react';
 
 import {
   BLOCK_TEMPLATES,
+  type BlockTemplateItem,
   createBlockFromTemplate,
   DND_TEMPLATE_MIME,
   type LibraryTemplateItem,
   TEMPLATE_CATEGORIES,
   type TemplateCategory,
 } from '@/lib/editor/block-templates';
+import type { Block } from '@/lib/schemas';
 import { useEditorStore } from '@/store/useEditorStore';
+
+import { BlockSettingsBody, hasBlockTypeSettings } from './BlockSettingsPopover';
+
+const TEMPLATE_PRESETS_STORAGE_KEY = 'ai_cms_template_presets_v1';
+
+function loadTemplatePresets(): Record<string, Record<string, unknown>> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(TEMPLATE_PRESETS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as Record<string, Record<string, unknown>>;
+  } catch {
+    return {};
+  }
+}
+
+function saveTemplatePresets(presets: Record<string, Record<string, unknown>>) {
+  try {
+    window.localStorage.setItem(TEMPLATE_PRESETS_STORAGE_KEY, JSON.stringify(presets));
+  } catch {
+    // 忽略本機儲存空間限制
+  }
+}
 
 const CATEGORY_TAB_STYLES: Record<TemplateCategory, { active: string; inactive: string }> = {
   all: {
@@ -357,12 +392,44 @@ export function BlockLibraryDrawer({
   const [isMinimized, setIsMinimized] = useState(false);
   const [isDraggingFloat, setIsDraggingFloat] = useState(false);
   const [floatRect, setFloatRect] = useState({ x: 420, y: 84, width: 320, height: 540 });
+  const [templatePresets, setTemplatePresets] = useState<Record<string, Record<string, unknown>>>(
+    () => loadTemplatePresets(),
+  );
+  const [settingsTemplateId, setSettingsTemplateId] = useState<string | null>(null);
 
   const insertBlockAt = useEditorStore((s) => s.insertBlockAt);
   const updateNavbar = useEditorStore((s) => s.updateNavbar);
+  const palette = useEditorStore((s) => s.site.theme.palette);
   const libraryDockMode = useEditorStore((s) => s.libraryDockMode);
   const libraryWidth = useEditorStore((s) => s.libraryWidth);
   const setLibraryDockMode = useEditorStore((s) => s.setLibraryDockMode);
+
+  const activeSettingsItem = useMemo(() => {
+    if (!settingsTemplateId) return null;
+    const found = BLOCK_TEMPLATES.find((t) => t.id === settingsTemplateId);
+    return found?.kind === 'block' ? found : null;
+  }, [settingsTemplateId]);
+
+  const activeSettingsBlock = useMemo(() => {
+    if (!activeSettingsItem) return null;
+    return createBlockFromTemplate(
+      activeSettingsItem.blockType,
+      activeSettingsItem.variant,
+      templatePresets[activeSettingsItem.id],
+    );
+  }, [activeSettingsItem, templatePresets]);
+
+  useEffect(() => {
+    if (!settingsTemplateId) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setSettingsTemplateId(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [settingsTemplateId]);
 
   const filteredTemplates = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -480,7 +547,11 @@ export function BlockLibraryDrawer({
   };
 
   const handleDragStart = (e: DragEvent<HTMLDivElement>, item: LibraryTemplateItem) => {
-    e.dataTransfer.setData(DND_TEMPLATE_MIME, JSON.stringify(item));
+    const payload: LibraryTemplateItem =
+      item.kind === 'block' && templatePresets[item.id]
+        ? { ...item, presetProps: templatePresets[item.id] }
+        : item;
+    e.dataTransfer.setData(DND_TEMPLATE_MIME, JSON.stringify(payload));
     e.dataTransfer.setData('text/plain', item.id);
     e.dataTransfer.effectAllowed = 'copyMove';
   };
@@ -491,9 +562,53 @@ export function BlockLibraryDrawer({
       onInserted?.(`已套用「${item.title}」`);
       return;
     }
-    const newBlock = createBlockFromTemplate(item.blockType, item.variant);
+    const newBlock = createBlockFromTemplate(
+      item.blockType,
+      item.variant,
+      templatePresets[item.id],
+    );
     insertBlockAt(newBlock);
     onInserted?.(`已加入「${item.title}」`);
+  };
+
+  const handleUpdateTemplatePreset = (
+    item: BlockTemplateItem,
+    updater: (current: Block) => Block,
+  ) => {
+    const current = createBlockFromTemplate(item.blockType, item.variant, templatePresets[item.id]);
+    const updated = updater(current);
+    const defaultBlock = createBlockFromTemplate(item.blockType, item.variant);
+    const diff: Record<string, unknown> = {};
+    const updatedProps = updated.props as Record<string, unknown>;
+    const defaultProps = defaultBlock.props as Record<string, unknown>;
+
+    for (const key of Object.keys({ ...defaultProps, ...updatedProps })) {
+      const nextVal = updatedProps[key];
+      const defVal = defaultProps[key];
+      if (JSON.stringify(nextVal) !== JSON.stringify(defVal)) {
+        diff[key] = nextVal;
+      }
+    }
+
+    setTemplatePresets((prev) => {
+      const next = { ...prev };
+      if (Object.keys(diff).length === 0) {
+        delete next[item.id];
+      } else {
+        next[item.id] = diff;
+      }
+      saveTemplatePresets(next);
+      return next;
+    });
+  };
+
+  const handleResetTemplatePreset = (itemId: string) => {
+    setTemplatePresets((prev) => {
+      const next = { ...prev };
+      delete next[itemId];
+      saveTemplatePresets(next);
+      return next;
+    });
   };
 
   return (
@@ -664,7 +779,7 @@ export function BlockLibraryDrawer({
                   className="group cursor-grab rounded-xl border border-zinc-200 bg-white p-2.5 transition-all hover:border-indigo-400 hover:shadow-sm active:cursor-grabbing"
                 >
                   <TemplateWireframe item={item} />
-                  <div className="mt-2 flex items-start justify-between gap-2">
+                  <div className="mt-2 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
                         <GripVertical className="h-3 w-3 shrink-0 text-zinc-300 group-hover:text-indigo-500" />
@@ -674,17 +789,46 @@ export function BlockLibraryDrawer({
                         {item.description}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickInsert(item)}
-                      title={item.kind === 'navbar' ? '套用此導覽列' : '加到頁面底部'}
-                      aria-label={
-                        item.kind === 'navbar' ? `套用 ${item.title}` : `加入 ${item.title}`
-                      }
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-colors hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {item.kind === 'block' &&
+                      hasBlockTypeSettings(item.blockType, item.variant) ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSettingsTemplateId((prev) => (prev === item.id ? null : item.id));
+                          }}
+                          title="設定此區塊預設樣式"
+                          aria-label={`設定 ${item.title} 預設樣式`}
+                          className={`relative inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+                            settingsTemplateId === item.id
+                              ? 'border-blue-600 bg-blue-600 text-white'
+                              : templatePresets[item.id]
+                                ? 'border-blue-200 bg-blue-50 text-blue-600 hover:border-blue-300 hover:bg-blue-100'
+                                : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-900 hover:bg-zinc-900 hover:text-white'
+                          }`}
+                        >
+                          <Settings className="h-3.5 w-3.5" />
+                          {templatePresets[item.id] && settingsTemplateId !== item.id ? (
+                            <span
+                              aria-hidden="true"
+                              className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-white"
+                            />
+                          ) : null}
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => handleQuickInsert(item)}
+                        title={item.kind === 'navbar' ? '套用此導覽列' : '加到頁面底部'}
+                        aria-label={
+                          item.kind === 'navbar' ? `套用 ${item.title}` : `加入 ${item.title}`
+                        }
+                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 transition-colors hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))
@@ -704,6 +848,64 @@ export function BlockLibraryDrawer({
           <span className="absolute bottom-1 right-1 block h-2 w-2 rounded-br border-b-2 border-r-2 border-zinc-400/80" />
         </div>
       )}
+
+      {/* Template Preset Settings Dialog */}
+      {activeSettingsItem && activeSettingsBlock ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeSettingsItem.title}預設設定`}
+          onClick={() => setSettingsTemplateId(null)}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/25 p-4 backdrop-blur-[1px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs rounded-2xl border border-zinc-200 bg-white p-4 text-zinc-900 shadow-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between border-b border-zinc-100 pb-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-zinc-900">
+                  {activeSettingsItem.title}
+                </p>
+                <p className="text-[11px] text-zinc-500">新增區塊時的預設細調設定</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSettingsTemplateId(null)}
+                aria-label="關閉設定"
+                className="cursor-pointer rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <BlockSettingsBody
+              block={activeSettingsBlock}
+              palette={palette}
+              onUpdate={(updater) => handleUpdateTemplatePreset(activeSettingsItem, updater)}
+            />
+
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3">
+              <button
+                type="button"
+                disabled={!templatePresets[activeSettingsItem.id]}
+                onClick={() => handleResetTemplatePreset(activeSettingsItem.id)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>恢復預設</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsTemplateId(null)}
+                className="cursor-pointer rounded-lg bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800"
+              >
+                完成
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </aside>
   );
 }
