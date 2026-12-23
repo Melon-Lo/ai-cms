@@ -30,7 +30,7 @@ export type LibraryTemplateItem = BlockTemplateItem | NavbarTemplateItem;
 export const TEMPLATE_CATEGORIES: Array<{ id: TemplateCategory; label: string }> = [
   { id: 'all', label: '全部' },
   { id: 'navbar', label: '導覽列' },
-  { id: 'hero', label: '首頁大圖' },
+  { id: 'hero', label: '主視覺' },
   { id: 'about', label: '品牌故事' },
   { id: 'services', label: '服務排列' },
   { id: 'stats', label: '數據實績' },

@@ -825,7 +825,7 @@ export function BlockLibraryDrawer({
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="搜尋導覽列、首頁大圖、卡片..."
+                    placeholder="搜尋導覽列、主視覺、卡片..."
                     className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-sm text-zinc-900 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
                   />
                 </div>

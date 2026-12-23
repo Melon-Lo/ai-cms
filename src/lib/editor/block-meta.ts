@@ -12,7 +12,7 @@ export const VARIANT_OPTIONS: Record<BlockType, string[]> = {
 };
 
 export const BLOCK_LABELS: Record<BlockType, string> = {
-  hero: '首頁主視覺',
+  hero: '主視覺',
   about: '品牌故事',
   services: '核心服務',
   stats: '實績數據',

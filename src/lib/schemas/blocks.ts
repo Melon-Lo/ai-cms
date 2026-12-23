@@ -45,9 +45,11 @@ export const SafeHexColorSchema = z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F
 });
 
 const AlignSchema = z.enum(['left', 'center', 'right']);
+const JustifyContentSchema = z.enum(['start', 'center', 'end', 'between', 'around', 'evenly']);
+export type JustifyContentValue = z.infer<typeof JustifyContentSchema>;
 const ColumnsSchema = z.union([z.literal(2), z.literal(3), z.literal(4)]);
 const CardRadiusSchema = z.number().min(0).max(48);
-const ItemGapSchema = z.number().min(0).max(64);
+const ItemGapSchema = z.number().min(0).max(128);
 const LineHeightSchema = z.number().min(1).max(2.4);
 const LetterSpacingSchema = z.number().min(-0.05).max(0.3);
 const MobileOrderSchema = z.enum(['text-first', 'media-first']);
@@ -207,6 +209,7 @@ export const StatsBlockSchema = z.object({
     showHeading: z.boolean().optional(),
     showDescription: z.boolean().optional(),
     headerAlign: AlignSchema.optional(),
+    justifyContent: JustifyContentSchema.optional(),
     columns: ColumnsSchema.optional(),
     bgColor: SafeHexColorSchema.optional(),
     bgImageUrl: SafeImageUrlSchema.optional(),
@@ -216,6 +219,8 @@ export const StatsBlockSchema = z.object({
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
     itemGap: ItemGapSchema.optional(),
+    itemGapX: ItemGapSchema.optional(),
+    itemGapY: ItemGapSchema.optional(),
     lineHeight: LineHeightSchema.optional(),
     letterSpacing: LetterSpacingSchema.optional(),
     textStyles: BlockTextStylesSchema.optional(),

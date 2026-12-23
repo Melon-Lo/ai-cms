@@ -7,26 +7,21 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Check,
-  ChevronDown,
   Eye,
   LayoutGrid,
   Loader2,
   LogOut,
   MessageSquare,
-  Monitor,
   Redo2,
   Rocket,
   Save,
-  Smartphone,
-  Tablet,
   Undo2,
 } from 'lucide-react';
 
 import type { AuthUser } from '@/lib/auth/session';
-import { useEditorStore, VIEWPORT_PRESETS, type ViewportPreset } from '@/store/useEditorStore';
+import { useEditorStore } from '@/store/useEditorStore';
 
-import { ThemeColorPopover } from './ThemeColorPopover';
-import { ThemeFontPopover } from './ThemeFontPopover';
+import { ThemeStylePopover } from './ThemeStylePopover';
 
 export interface TopBarProps {
   user?: AuthUser;
@@ -49,52 +44,38 @@ export function TopBar({
   const router = useRouter();
   const siteId = useEditorStore((s) => s.siteId);
   const site = useEditorStore((s) => s.site);
-  const viewport = useEditorStore((s) => s.viewport);
-  const canvasZoom = useEditorStore((s) => s.canvasZoom);
-  const autoFitZoom = useEditorStore((s) => s.autoFitZoom);
-  const effectiveZoom = useEditorStore((s) => s.effectiveZoom);
   const hasPreview = useEditorStore((s) => s.previewPatch !== null);
   const pastCount = useEditorStore((s) => s.past.length);
   const futureCount = useEditorStore((s) => s.future.length);
-  const setViewport = useEditorStore((s) => s.setViewport);
-  const setCanvasZoom = useEditorStore((s) => s.setCanvasZoom);
-  const setAutoFitZoom = useEditorStore((s) => s.setAutoFitZoom);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
 
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [isViewportMenuOpen, setIsViewportMenuOpen] = useState(false);
-  const [isZoomMenuOpen, setIsZoomMenuOpen] = useState(false);
-  const viewportMenuRef = useRef<HTMLDivElement | null>(null);
-  const zoomMenuRef = useRef<HTMLDivElement | null>(null);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
   const [savedSlug, setSavedSlug] = useState<string | null>(initialSlug ?? null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<'ok' | 'error'>('ok');
 
-  const activePreset: ViewportPreset =
-    VIEWPORT_PRESETS.find((p) => p.id === viewport) ?? VIEWPORT_PRESETS[0];
-
   useEffect(() => {
-    if (!isViewportMenuOpen && !isZoomMenuOpen) return;
+    if (!isUserMenuOpen) return;
     const handlePointerDown = (e: MouseEvent) => {
-      if (isViewportMenuOpen && !viewportMenuRef.current?.contains(e.target as Node)) {
-        setIsViewportMenuOpen(false);
-      }
-      if (isZoomMenuOpen && !zoomMenuRef.current?.contains(e.target as Node)) {
-        setIsZoomMenuOpen(false);
+      if (!userMenuRef.current?.contains(e.target as Node)) {
+        setIsUserMenuOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsUserMenuOpen(false);
+    };
     window.addEventListener('mousedown', handlePointerDown);
-    return () => window.removeEventListener('mousedown', handlePointerDown);
-  }, [isViewportMenuOpen, isZoomMenuOpen]);
-
-  const renderCategoryIcon = (category: ViewportPreset['category']) => {
-    if (category === 'mobile') return <Smartphone className="h-3.5 w-3.5" />;
-    if (category === 'tablet') return <Tablet className="h-3.5 w-3.5" />;
-    return <Monitor className="h-3.5 w-3.5" />;
-  };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isUserMenuOpen]);
 
   const publicSlug = savedSlug ?? initialSlug ?? siteId;
 
@@ -125,9 +106,9 @@ export function TopBar({
         return;
       }
       if (data.slug) setSavedSlug(data.slug);
-      showStatus('草稿已儲存至 Supabase');
+      showStatus('已儲存草稿');
     } catch {
-      showStatus('儲存草稿連線失敗', 'error');
+      showStatus('儲存連線失敗', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -155,9 +136,9 @@ export function TopBar({
         return;
       }
       if (data.slug) setSavedSlug(data.slug);
-      showStatus(`已發布至 ${data.publicUrl ?? `/sites/${publicSlug}`}`);
+      showStatus(`已發布 ${data.publicUrl ?? `/sites/${publicSlug}`}`);
     } catch {
-      showStatus('發布網站連線失敗', 'error');
+      showStatus('發布連線失敗', 'error');
     } finally {
       setIsPublishing(false);
     }
@@ -183,59 +164,65 @@ export function TopBar({
     }
   };
 
+  const userInitial = user?.name?.trim().charAt(0).toUpperCase() || 'U';
+
   return (
-    <header className="z-40 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white px-4">
-      {/* Left: Back to Dashboard & Site Identity */}
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="z-40 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-zinc-200/80 bg-white px-3.5">
+      {/* Left: Back & Site Identity */}
+      <div className="flex min-w-0 items-center gap-2">
         <Link
           href="/"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
           title="返回我的網站"
           aria-label="返回我的網站"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <div className="min-w-0 leading-tight">
+
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="truncate text-base font-semibold text-zinc-900">
-              {site.theme.brandName}
-            </h1>
-            <span className="hidden rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-sm text-zinc-500 sm:inline">
-              {siteId}
-            </span>
-          </div>
-          <p className="truncate text-sm text-zinc-500">
+            <h1 className="truncate text-sm font-semibold text-zinc-900">{site.theme.brandName}</h1>
             {hasPreview ? (
-              <span className="font-medium text-amber-600">預覽暫存態中 · 尚未寫入草稿</span>
+              <span className="hidden shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200/80 sm:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                預覽中
+              </span>
             ) : statusMessage ? (
               <span
-                className={
+                className={`hidden max-w-[200px] shrink-0 items-center gap-1 truncate rounded-full px-2 py-0.5 text-xs font-medium sm:inline-flex ${
                   statusTone === 'error'
-                    ? 'font-medium text-rose-600'
-                    : 'font-medium text-emerald-600'
-                }
+                    ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/80'
+                    : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80'
+                }`}
+                title={statusMessage}
               >
-                {statusMessage}
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    statusTone === 'error' ? 'bg-rose-500' : 'bg-emerald-500'
+                  }`}
+                />
+                <span className="truncate">{statusMessage}</span>
               </span>
-            ) : (
-              <span>已紀錄變更 {pastCount} 次</span>
-            )}
-          </p>
+            ) : null}
+          </div>
         </div>
       </div>
 
-      {/* Center: Block Library, Undo / Redo & Viewport */}
-      <div className="flex items-center gap-2">
+      {/* Center: Workspace Panels & Theme Style */}
+      <nav
+        aria-label="編輯工具"
+        className="flex items-center gap-0.5 rounded-xl bg-zinc-100/90 p-1"
+      >
         {onToggleLibrary && (
           <button
             type="button"
             onClick={onToggleLibrary}
             aria-pressed={isLibraryOpen}
             title="開啟／關閉元件面板（元件庫與元件設定）"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition-colors ${
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-all ${
               isLibraryOpen
-                ? 'border-indigo-500 bg-indigo-600 text-white'
-                : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
+                ? 'bg-white text-zinc-950 shadow-xs'
+                : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
@@ -249,10 +236,8 @@ export function TopBar({
             onClick={onToggleChat}
             aria-pressed={isChatOpen}
             title="開啟／關閉 AI 助理"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition-colors ${
-              isChatOpen
-                ? 'border-zinc-900 bg-zinc-900 text-white'
-                : 'border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50'
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-all ${
+              isChatOpen ? 'bg-white text-zinc-950 shadow-xs' : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
             <MessageSquare className="h-3.5 w-3.5" />
@@ -260,245 +245,125 @@ export function TopBar({
           </button>
         )}
 
-        <div className="flex items-center rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
+        <div className="mx-0.5 h-4 w-px bg-zinc-300/80" aria-hidden="true" />
+
+        <ThemeStylePopover />
+      </nav>
+
+      {/* Right: History, Preview, Save, Publish & Account */}
+      <div className="flex items-center justify-end gap-1.5">
+        <div className="hidden items-center gap-0.5 sm:flex">
           <button
             type="button"
             onClick={undo}
             disabled={pastCount === 0}
-            title="復原 (Ctrl/Cmd + Z)"
+            title={
+              pastCount > 0 ? `復原 (Ctrl/Cmd + Z) · 可復原 ${pastCount} 步` : '復原 (Ctrl/Cmd + Z)'
+            }
             aria-label="復原"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-zinc-700 transition-colors hover:bg-white hover:shadow-xs disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
           >
-            <Undo2 className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Undo</span>
-            {pastCount > 0 && (
-              <span className="rounded bg-zinc-200/80 px-1 text-sm text-zinc-600">{pastCount}</span>
-            )}
+            <Undo2 className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={redo}
             disabled={futureCount === 0}
-            title="重做 (Ctrl/Cmd + Shift + Z)"
-            aria-label="重做"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-zinc-700 transition-colors hover:bg-white hover:shadow-xs disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:shadow-none"
-          >
-            <Redo2 className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Redo</span>
-            {futureCount > 0 && (
-              <span className="rounded bg-zinc-200/80 px-1 text-sm text-zinc-600">
-                {futureCount}
-              </span>
-            )}
-          </button>
-        </div>
-
-        <ThemeColorPopover />
-        <ThemeFontPopover />
-
-        <div ref={viewportMenuRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setIsViewportMenuOpen((prev) => !prev)}
-            aria-expanded={isViewportMenuOpen}
-            aria-haspopup="listbox"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-white"
-            title="切換預覽螢幕寬度"
-          >
-            {renderCategoryIcon(activePreset.category)}
-            <span className="hidden sm:inline">{activePreset.label}</span>
-            <span className="rounded bg-zinc-200/80 px-1 font-mono text-sm text-zinc-600">
-              {activePreset.shortLabel}
-            </span>
-            <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
-          </button>
-
-          {isViewportMenuOpen && (
-            <div
-              role="listbox"
-              aria-label="選擇預覽螢幕寬度"
-              className="absolute right-0 top-full z-50 mt-1.5 w-52 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg"
-            >
-              {VIEWPORT_PRESETS.map((preset) => {
-                const isActive = preset.id === activePreset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    role="option"
-                    aria-selected={isActive}
-                    onClick={() => {
-                      setViewport(preset.id);
-                      setIsViewportMenuOpen(false);
-                    }}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
-                      isActive
-                        ? 'bg-zinc-900 font-semibold text-white'
-                        : 'text-zinc-700 hover:bg-zinc-100'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      {renderCategoryIcon(preset.category)}
-                      <span>{preset.label}</span>
-                    </span>
-                    <span
-                      className={`font-mono text-sm ${
-                        isActive ? 'text-zinc-300' : 'text-zinc-400'
-                      }`}
-                    >
-                      {preset.shortLabel}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Zoom Control */}
-        <div ref={zoomMenuRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setIsZoomMenuOpen((prev) => !prev)}
-            aria-expanded={isZoomMenuOpen}
-            aria-haspopup="listbox"
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-white"
             title={
-              autoFitZoom
-                ? '目前為自動縮放模式（空間不足時會自動縮小以顯示完整畫面）'
-                : '手動縮放比例'
+              futureCount > 0
+                ? `重做 (Ctrl/Cmd + Shift + Z) · 可重做 ${futureCount} 步`
+                : '重做 (Ctrl/Cmd + Shift + Z)'
             }
+            aria-label="重做"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
           >
-            <span className="font-mono text-sm font-semibold">
-              {Math.round(effectiveZoom * 100)}%
-            </span>
-            {autoFitZoom && effectiveZoom < 0.99 && (
-              <span className="hidden rounded bg-indigo-100 px-1 text-sm font-medium text-indigo-700 sm:inline">
-                自動
-              </span>
-            )}
-            <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+            <Redo2 className="h-4 w-4" />
           </button>
-
-          {isZoomMenuOpen && (
-            <div
-              role="listbox"
-              aria-label="選擇縮放比例"
-              className="absolute right-0 top-full z-50 mt-1.5 w-36 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg"
-            >
-              <button
-                type="button"
-                role="option"
-                aria-selected={autoFitZoom}
-                onClick={() => {
-                  setAutoFitZoom(true);
-                  setIsZoomMenuOpen(false);
-                }}
-                className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${
-                  autoFitZoom
-                    ? 'bg-zinc-900 font-semibold text-white'
-                    : 'text-zinc-700 hover:bg-zinc-100'
-                }`}
-              >
-                <span>自動適應</span>
-                {autoFitZoom && (
-                  <span className="font-mono text-sm text-zinc-300">
-                    {Math.round(effectiveZoom * 100)}%
-                  </span>
-                )}
-              </button>
-              <div className="my-1 border-t border-zinc-100" />
-              {[0.5, 0.75, 0.9, 1, 1.25, 1.5].map((scale) => {
-                const isActive = !autoFitZoom && Math.abs(canvasZoom - scale) < 0.01;
-                return (
-                  <button
-                    key={scale}
-                    type="button"
-                    role="option"
-                    aria-selected={isActive}
-                    onClick={() => {
-                      setCanvasZoom(scale);
-                      setIsZoomMenuOpen(false);
-                    }}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm font-mono transition-colors ${
-                      isActive
-                        ? 'bg-zinc-900 font-semibold text-white'
-                        : 'text-zinc-700 hover:bg-zinc-100'
-                    }`}
-                  >
-                    <span>{Math.round(scale * 100)}%</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
-      </div>
 
-      {/* Right: Preview, Save Draft & Publish */}
-      <div className="flex items-center gap-1.5">
+        <div className="mx-0.5 hidden h-5 w-px bg-zinc-200 sm:block" aria-hidden="true" />
+
         <button
           type="button"
           onClick={handlePreviewSite}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
           title="開新分頁預覽網站"
+          aria-label="預覽"
         >
-          <Eye className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">預覽網站</span>
+          <Eye className="h-4 w-4" />
+          <span className="hidden lg:inline">預覽</span>
         </button>
 
         <button
           type="button"
           onClick={() => void handleSaveDraft()}
           disabled={isSaving || isPublishing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+          title="儲存草稿"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSaving ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : statusTone === 'ok' && statusMessage === '草稿已儲存至 Supabase' ? (
+          ) : statusTone === 'ok' && statusMessage === '已儲存草稿' ? (
             <Check className="h-3.5 w-3.5 text-emerald-600" />
           ) : (
             <Save className="h-3.5 w-3.5" />
           )}
-          <span className="hidden sm:inline">{isSaving ? '儲存中...' : '儲存草稿'}</span>
+          <span className="hidden sm:inline">{isSaving ? '儲存中' : '儲存'}</span>
         </button>
 
         <button
           type="button"
           onClick={() => void handlePublish()}
           disabled={isPublishing || isSaving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isPublishing ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <Rocket className="h-3.5 w-3.5" />
           )}
-          <span>{isPublishing ? '發布中...' : '發布網站'}</span>
+          <span>{isPublishing ? '發布中' : '發布'}</span>
         </button>
 
         {user && (
-          <div className="ml-1 hidden items-center gap-1.5 border-l border-zinc-200 pl-2 sm:flex">
-            <span
-              className="max-w-[110px] truncate text-sm font-medium text-zinc-600"
-              title={user.email}
-            >
-              {user.name}
-            </span>
+          <div ref={userMenuRef} className="relative ml-1 hidden sm:block">
             <button
               type="button"
-              onClick={() => void handleLogout()}
-              disabled={isLoggingOut}
-              title="登出"
-              aria-label="登出"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
+              onClick={() => setIsUserMenuOpen((prev) => !prev)}
+              aria-expanded={isUserMenuOpen}
+              aria-haspopup="menu"
+              title={`${user.name} (${user.email})`}
+              aria-label="帳號選單"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 ring-1 ring-zinc-200/80 transition-colors hover:bg-zinc-200/80 hover:text-zinc-950"
             >
-              {isLoggingOut ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <LogOut className="h-3.5 w-3.5" />
-              )}
+              {userInitial}
             </button>
+
+            {isUserMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-xl"
+              >
+                <div className="border-b border-zinc-100 px-3 py-2.5">
+                  <p className="truncate text-sm font-semibold text-zinc-900">{user.name}</p>
+                  <p className="truncate text-xs text-zinc-500">{user.email}</p>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void handleLogout()}
+                  disabled={isLoggingOut}
+                  className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                >
+                  {isLoggingOut ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <LogOut className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isLoggingOut ? '登出中...' : '登出'}</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

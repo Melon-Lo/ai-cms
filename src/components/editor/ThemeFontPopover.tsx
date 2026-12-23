@@ -139,19 +139,19 @@ function persistSavedFontPresets(presets: FontPresetOption[]) {
   }
 }
 
-export function ThemeFontPopover() {
+export function ThemeFontPanel({ onClose }: { onClose?: () => void }) {
   const typography = useEditorStore((s) => s.site.theme.typography);
   const customTypography = useEditorStore((s) => s.site.theme.customTypography);
   const updateTheme = useEditorStore((s) => s.updateTheme);
 
   const currentConfig = getEffectiveConfig(typography, customTypography);
 
-  const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState<CustomTypography>(currentConfig);
-  const [customPresets, setCustomPresets] = useState<FontPresetOption[]>([]);
+  const [customPresets, setCustomPresets] = useState<FontPresetOption[]>(() =>
+    loadSavedFontPresets(),
+  );
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [presetName, setPresetName] = useState('');
-  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const allPresets = [...BUILTIN_FONT_PRESETS, ...customPresets];
   const resolvedActivePresetId =
@@ -168,35 +168,6 @@ export function ThemeFontPopover() {
     activeCustomPreset && !isSameConfig(draft, activeCustomPreset.config),
   );
   const hasCustomChanges = !isSameConfig(draft, currentConfig);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handlePointerDown = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
-    };
-    window.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen]);
-
-  const handleToggle = () => {
-    setIsOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        setDraft(currentConfig);
-        setCustomPresets(loadSavedFontPresets());
-      }
-      return next;
-    });
-  };
 
   const handleApplyPreset = (preset: FontPresetOption) => {
     setDraft(preset.config);
@@ -248,14 +219,348 @@ export function ThemeFontPopover() {
   const handleApplyCustom = () => {
     setActivePresetId(null);
     updateTheme({ customTypography: draft });
-    setIsOpen(false);
+    onClose?.();
   };
+
+  return (
+    <div className="text-zinc-900">
+      <p className="mb-2 text-[15px] font-semibold text-zinc-700">精選字體組合</p>
+      <div className="space-y-1.5">
+        {BUILTIN_FONT_PRESETS.map((preset) => {
+          const active = resolvedActivePresetId === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => handleApplyPreset(preset)}
+              className={`flex w-full cursor-pointer items-start justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-all ${
+                active
+                  ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/30'
+                  : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50'
+              }`}
+            >
+              <div className="min-w-0">
+                <p
+                  className="text-sm leading-snug text-zinc-900"
+                  style={{
+                    fontFamily: FONT_FAMILY_STACK_MAP[preset.config.headingFont],
+                    fontWeight: Number(preset.config.headingWeight),
+                    letterSpacing: preset.config.headingTracking,
+                  }}
+                >
+                  Aa 永字 · {preset.label}
+                </p>
+                <p
+                  className="mt-0.5 text-sm leading-snug text-zinc-500"
+                  style={{ fontFamily: FONT_FAMILY_STACK_MAP[preset.config.bodyFont] }}
+                >
+                  {preset.description}
+                </p>
+              </div>
+              {active && <Check className="mt-1 h-4 w-4 shrink-0 text-blue-600" />}
+            </button>
+          );
+        })}
+      </div>
+
+      {customPresets.length > 0 && (
+        <div className="mt-3 border-t border-zinc-100 pt-2.5">
+          <p className="mb-2 text-[15px] font-semibold text-zinc-700">我的字體方案</p>
+          <div className="space-y-1.5">
+            {customPresets.map((preset) => {
+              const active = resolvedActivePresetId === preset.id;
+              return (
+                <div
+                  key={preset.id}
+                  className={`group/preset flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-all ${
+                    active
+                      ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/30'
+                      : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPreset(preset)}
+                    className="min-w-0 flex-1 cursor-pointer text-left"
+                  >
+                    <p
+                      className="truncate text-sm leading-snug text-zinc-900"
+                      style={{
+                        fontFamily: FONT_FAMILY_STACK_MAP[preset.config.headingFont],
+                        fontWeight: Number(preset.config.headingWeight),
+                        letterSpacing: preset.config.headingTracking,
+                      }}
+                    >
+                      Aa · {preset.label}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePreset(preset.id)}
+                    title={`刪除「${preset.label}」`}
+                    aria-label={`刪除字體方案 ${preset.label}`}
+                    className="shrink-0 cursor-pointer rounded p-1 text-zinc-400 opacity-0 transition-all hover:bg-rose-50 hover:text-rose-600 group-hover/preset:opacity-100 focus:opacity-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3 border-t border-zinc-100 pt-3">
+        <p className="mb-2 text-[15px] font-semibold text-zinc-700">自訂字體組合</p>
+
+        {/* Live preview */}
+        <div className="mb-2.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
+          <p
+            className="text-sm text-zinc-900"
+            style={{
+              fontFamily: FONT_FAMILY_STACK_MAP[draft.headingFont],
+              fontWeight: Number(draft.headingWeight),
+              letterSpacing: draft.headingTracking,
+            }}
+          >
+            標題預覽 Heading Style
+          </p>
+          <p
+            className="mt-0.5 text-sm text-zinc-600"
+            style={{
+              fontFamily: FONT_FAMILY_STACK_MAP[draft.bodyFont],
+              fontWeight: Number(draft.bodyWeight ?? '400'),
+              letterSpacing: draft.bodyTracking ?? '0em',
+            }}
+          >
+            內文字體預覽，兼顧中英文閱讀體驗。
+          </p>
+        </div>
+
+        <div className="space-y-2.5">
+          {/* 標題設定區塊 */}
+          <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-2.5">
+            <p className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-zinc-600">
+              標題
+            </p>
+            <div className="space-y-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-sm font-medium text-zinc-500">字體</span>
+                <select
+                  value={draft.headingFont}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      headingFont: e.target.value as FontFamilyKey,
+                    }))
+                  }
+                  className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
+                >
+                  {FONT_FAMILY_OPTIONS.map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1">
+                  <span className="text-sm font-medium text-zinc-500">字重</span>
+                  <select
+                    value={draft.headingWeight}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        headingWeight: e.target.value as CustomTypography['headingWeight'],
+                      }))
+                    }
+                    className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
+                  >
+                    {WEIGHT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-sm font-medium text-zinc-500">字距</span>
+                  <select
+                    value={draft.headingTracking}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        headingTracking: e.target.value as CustomTypography['headingTracking'],
+                      }))
+                    }
+                    className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
+                  >
+                    {TRACKING_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* 內文設定區塊 */}
+          <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-2.5">
+            <p className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-zinc-600">
+              內文
+            </p>
+            <div className="space-y-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-sm font-medium text-zinc-500">字體</span>
+                <select
+                  value={draft.bodyFont}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      bodyFont: e.target.value as FontFamilyKey,
+                    }))
+                  }
+                  className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
+                >
+                  {FONT_FAMILY_OPTIONS.map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1">
+                  <span className="text-sm font-medium text-zinc-500">字重</span>
+                  <select
+                    value={draft.bodyWeight ?? '400'}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        bodyWeight: e.target.value as CustomTypography['bodyWeight'],
+                      }))
+                    }
+                    className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
+                  >
+                    {WEIGHT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-sm font-medium text-zinc-500">字距</span>
+                  <select
+                    value={draft.bodyTracking ?? '0em'}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        bodyTracking: e.target.value as CustomTypography['bodyTracking'],
+                      }))
+                    }
+                    className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
+                  >
+                    {TRACKING_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center gap-1.5">
+          <input
+            type="text"
+            value={presetName}
+            onChange={(e) => setPresetName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSaveAsPreset();
+              }
+            }}
+            placeholder="輸入方案名稱（例：雜誌明體）"
+            aria-label="自訂字體方案名稱"
+            className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm text-zinc-800 outline-none transition-colors focus:border-blue-500 focus:bg-white"
+          />
+          <button
+            type="button"
+            onClick={handleSaveAsPreset}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>存成方案</span>
+          </button>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center justify-end gap-1.5">
+          {isCustomPresetDirty && activeCustomPreset && (
+            <button
+              type="button"
+              onClick={handleUpdateCustomPreset}
+              className="mr-auto inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>儲存「{activeCustomPreset.label}」</span>
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="cursor-pointer rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
+            >
+              關閉
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={!hasCustomChanges}
+            onClick={handleApplyCustom}
+            className="cursor-pointer rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            套用自訂字體
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ThemeFontPopover() {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
 
   return (
     <div ref={menuRef} className="relative">
       <button
         type="button"
-        onClick={handleToggle}
+        onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         title="切換全站字體風格或自訂字體組合"
@@ -276,310 +581,7 @@ export function ThemeFontPopover() {
           aria-label="全站字體風格設定"
           className="absolute right-0 top-full z-50 mt-1.5 max-h-[80vh] w-[380px] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 shadow-xl"
         >
-          <p className="mb-2 text-[15px] font-semibold text-zinc-700">精選字體組合</p>
-          <div className="space-y-1.5">
-            {BUILTIN_FONT_PRESETS.map((preset) => {
-              const active = resolvedActivePresetId === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => handleApplyPreset(preset)}
-                  className={`flex w-full cursor-pointer items-start justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-all ${
-                    active
-                      ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/30'
-                      : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p
-                      className="text-sm leading-snug text-zinc-900"
-                      style={{
-                        fontFamily: FONT_FAMILY_STACK_MAP[preset.config.headingFont],
-                        fontWeight: Number(preset.config.headingWeight),
-                        letterSpacing: preset.config.headingTracking,
-                      }}
-                    >
-                      Aa 永字 · {preset.label}
-                    </p>
-                    <p
-                      className="mt-0.5 text-sm leading-snug text-zinc-500"
-                      style={{ fontFamily: FONT_FAMILY_STACK_MAP[preset.config.bodyFont] }}
-                    >
-                      {preset.description}
-                    </p>
-                  </div>
-                  {active && <Check className="mt-1 h-4 w-4 shrink-0 text-blue-600" />}
-                </button>
-              );
-            })}
-          </div>
-
-          {customPresets.length > 0 && (
-            <div className="mt-3 border-t border-zinc-100 pt-2.5">
-              <p className="mb-2 text-[15px] font-semibold text-zinc-700">我的字體方案</p>
-              <div className="space-y-1.5">
-                {customPresets.map((preset) => {
-                  const active = resolvedActivePresetId === preset.id;
-                  return (
-                    <div
-                      key={preset.id}
-                      className={`group/preset flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-all ${
-                        active
-                          ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/30'
-                          : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleApplyPreset(preset)}
-                        className="min-w-0 flex-1 cursor-pointer text-left"
-                      >
-                        <p
-                          className="truncate text-sm leading-snug text-zinc-900"
-                          style={{
-                            fontFamily: FONT_FAMILY_STACK_MAP[preset.config.headingFont],
-                            fontWeight: Number(preset.config.headingWeight),
-                            letterSpacing: preset.config.headingTracking,
-                          }}
-                        >
-                          Aa · {preset.label}
-                        </p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePreset(preset.id)}
-                        title={`刪除「${preset.label}」`}
-                        aria-label={`刪除字體方案 ${preset.label}`}
-                        className="shrink-0 cursor-pointer rounded p-1 text-zinc-400 opacity-0 transition-all hover:bg-rose-50 hover:text-rose-600 group-hover/preset:opacity-100 focus:opacity-100"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div className="mt-3 border-t border-zinc-100 pt-3">
-            <p className="mb-2 text-[15px] font-semibold text-zinc-700">自訂字體組合</p>
-
-            {/* Live preview */}
-            <div className="mb-2.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-              <p
-                className="text-sm text-zinc-900"
-                style={{
-                  fontFamily: FONT_FAMILY_STACK_MAP[draft.headingFont],
-                  fontWeight: Number(draft.headingWeight),
-                  letterSpacing: draft.headingTracking,
-                }}
-              >
-                標題預覽 Heading Style
-              </p>
-              <p
-                className="mt-0.5 text-sm text-zinc-600"
-                style={{
-                  fontFamily: FONT_FAMILY_STACK_MAP[draft.bodyFont],
-                  fontWeight: Number(draft.bodyWeight ?? '400'),
-                  letterSpacing: draft.bodyTracking ?? '0em',
-                }}
-              >
-                內文字體預覽，兼顧中英文閱讀體驗。
-              </p>
-            </div>
-
-            <div className="space-y-2.5">
-              {/* 標題設定區塊 */}
-              <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-2.5">
-                <p className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-zinc-600">
-                  標題
-                </p>
-                <div className="space-y-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-sm font-medium text-zinc-500">字體</span>
-                    <select
-                      value={draft.headingFont}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          headingFont: e.target.value as FontFamilyKey,
-                        }))
-                      }
-                      className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
-                    >
-                      {FONT_FAMILY_OPTIONS.map((opt) => (
-                        <option key={opt.key} value={opt.key}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex flex-col gap-1">
-                      <span className="text-sm font-medium text-zinc-500">字重</span>
-                      <select
-                        value={draft.headingWeight}
-                        onChange={(e) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            headingWeight: e.target.value as CustomTypography['headingWeight'],
-                          }))
-                        }
-                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
-                      >
-                        {WEIGHT_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-sm font-medium text-zinc-500">字距</span>
-                      <select
-                        value={draft.headingTracking}
-                        onChange={(e) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            headingTracking: e.target.value as CustomTypography['headingTracking'],
-                          }))
-                        }
-                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
-                      >
-                        {TRACKING_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              {/* 內文設定區塊 */}
-              <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-2.5">
-                <p className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-zinc-600">
-                  內文
-                </p>
-                <div className="space-y-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-sm font-medium text-zinc-500">字體</span>
-                    <select
-                      value={draft.bodyFont}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          bodyFont: e.target.value as FontFamilyKey,
-                        }))
-                      }
-                      className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
-                    >
-                      {FONT_FAMILY_OPTIONS.map((opt) => (
-                        <option key={opt.key} value={opt.key}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex flex-col gap-1">
-                      <span className="text-sm font-medium text-zinc-500">字重</span>
-                      <select
-                        value={draft.bodyWeight ?? '400'}
-                        onChange={(e) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            bodyWeight: e.target.value as CustomTypography['bodyWeight'],
-                          }))
-                        }
-                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
-                      >
-                        {WEIGHT_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-sm font-medium text-zinc-500">字距</span>
-                      <select
-                        value={draft.bodyTracking ?? '0em'}
-                        onChange={(e) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            bodyTracking: e.target.value as CustomTypography['bodyTracking'],
-                          }))
-                        }
-                        className="rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-sm text-zinc-800 outline-none focus:border-blue-500"
-                      >
-                        {TRACKING_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 flex items-center gap-1.5">
-              <input
-                type="text"
-                value={presetName}
-                onChange={(e) => setPresetName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleSaveAsPreset();
-                  }
-                }}
-                placeholder="輸入方案名稱（例：雜誌明體）"
-                aria-label="自訂字體方案名稱"
-                className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm text-zinc-800 outline-none transition-colors focus:border-blue-500 focus:bg-white"
-              />
-              <button
-                type="button"
-                onClick={handleSaveAsPreset}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-sm font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>存成方案</span>
-              </button>
-            </div>
-
-            <div className="mt-2.5 flex flex-wrap items-center justify-end gap-1.5">
-              {isCustomPresetDirty && activeCustomPreset && (
-                <button
-                  type="button"
-                  onClick={handleUpdateCustomPreset}
-                  className="mr-auto inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  <span>儲存「{activeCustomPreset.label}」</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="cursor-pointer rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-50"
-              >
-                關閉
-              </button>
-              <button
-                type="button"
-                disabled={!hasCustomChanges}
-                onClick={handleApplyCustom}
-                className="cursor-pointer rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                套用自訂字體
-              </button>
-            </div>
-          </div>
+          <ThemeFontPanel onClose={() => setIsOpen(false)} />
         </div>
       )}
     </div>

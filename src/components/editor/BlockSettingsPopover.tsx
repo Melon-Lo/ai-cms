@@ -294,6 +294,8 @@ function RangeSliderField({
   max,
   step,
   formatValue,
+  disabled = false,
+  disabledHint,
   onChange,
 }: {
   label: string;
@@ -303,14 +305,18 @@ function RangeSliderField({
   max: number;
   step: number;
   formatValue: (v: number) => string;
+  disabled?: boolean;
+  disabledHint?: string;
   onChange: (next: number | undefined) => void;
 }) {
   const effectiveValue = value ?? fallbackValue;
   return (
-    <div className="space-y-1">
+    <div className={`space-y-1 ${disabled ? 'opacity-50' : ''}`}>
       <div className="flex items-center justify-between text-sm">
         <span className="font-medium text-zinc-600">{label}</span>
-        {value !== undefined ? (
+        {disabled ? (
+          <span className="text-xs text-zinc-400">{disabledHint ?? '目前不可調整'}</span>
+        ) : value !== undefined ? (
           <div className="flex items-center gap-1.5">
             <span className="font-mono text-xs text-zinc-500">{formatValue(value)}</span>
             <button
@@ -332,9 +338,10 @@ function RangeSliderField({
         max={max}
         step={step}
         value={effectiveValue}
+        disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-label={label}
-        className="h-1.5 w-full cursor-pointer accent-blue-600"
+        className="h-1.5 w-full cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
       />
     </div>
   );
@@ -344,11 +351,19 @@ function ItemGapField({
   label = '卡片間距',
   value,
   fallbackValue = 24,
+  max = 64,
+  step = 2,
+  disabled = false,
+  disabledHint,
   onChange,
 }: {
   label?: string;
   value?: number;
   fallbackValue?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  disabledHint?: string;
   onChange: (next: number | undefined) => void;
 }) {
   return (
@@ -357,9 +372,11 @@ function ItemGapField({
       value={value}
       fallbackValue={fallbackValue}
       min={0}
-      max={64}
-      step={2}
+      max={max}
+      step={step}
       formatValue={(v) => `${v}px`}
+      disabled={disabled}
+      disabledHint={disabledHint}
       onChange={onChange}
     />
   );
@@ -1594,6 +1611,40 @@ function BlockSettingsFields({
             showIcons
             onChange={(next) => update({ headerAlign: next })}
           />
+          {block.variant === 'horizontal-bar' ? (
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium text-zinc-600">排列方式</span>
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 p-1">
+                {(
+                  [
+                    { value: 'start', label: '靠左', title: 'justify-content: flex-start' },
+                    { value: 'center', label: '置中', title: 'justify-content: center' },
+                    { value: 'end', label: '靠右', title: 'justify-content: flex-end' },
+                    { value: 'between', label: '兩端', title: 'justify-content: space-between' },
+                    { value: 'around', label: '環繞', title: 'justify-content: space-around' },
+                    { value: 'evenly', label: '均分', title: 'justify-content: space-evenly' },
+                  ] as const
+                ).map((opt) => {
+                  const active = (block.props.justifyContent ?? 'center') === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      title={opt.title}
+                      onClick={() => update({ justifyContent: opt.value })}
+                      className={`cursor-pointer rounded-md py-1.5 text-sm font-medium transition-all ${
+                        active
+                          ? 'bg-white text-zinc-900 shadow-xs'
+                          : 'text-zinc-500 hover:text-zinc-800'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
           <SegmentedControl
             label="每列欄數"
             value={block.props.columns ?? 4}
@@ -1611,12 +1662,44 @@ function BlockSettingsFields({
               onChange={(next) => update({ cardRadius: next })}
             />
           ) : null}
-          <ItemGapField
-            label={block.variant === 'with-description' ? '卡片間距' : '項目間距'}
-            value={block.props.itemGap}
-            fallbackValue={24}
-            onChange={(next) => update({ itemGap: next })}
-          />
+          {block.variant === 'with-description' ? (
+            <ItemGapField
+              label="卡片間距"
+              value={block.props.itemGap}
+              fallbackValue={24}
+              onChange={(next) => update({ itemGap: next })}
+            />
+          ) : (
+            (() => {
+              const currentJustify = block.props.justifyContent ?? 'center';
+              const isHorizontalAuto =
+                currentJustify === 'between' ||
+                currentJustify === 'around' ||
+                currentJustify === 'evenly';
+              return (
+                <>
+                  <ItemGapField
+                    label="水平間距"
+                    value={block.props.itemGapX ?? block.props.itemGap}
+                    fallbackValue={48}
+                    max={120}
+                    step={4}
+                    disabled={isHorizontalAuto}
+                    disabledHint="由排列方式自動分配"
+                    onChange={(next) => update({ itemGapX: next })}
+                  />
+                  <ItemGapField
+                    label="垂直間距"
+                    value={block.props.itemGapY ?? block.props.itemGap}
+                    fallbackValue={32}
+                    max={96}
+                    step={4}
+                    onChange={(next) => update({ itemGapY: next })}
+                  />
+                </>
+              );
+            })()
+          )}
         </CollapsibleSection>
         <TextSpacingSection
           textStyles={block.props.textStyles}
