@@ -7,8 +7,8 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { getSiteById } from '@/lib/db/sites';
 
 export const metadata: Metadata = {
-  title: 'AI CMS — 雙欄即時預覽編輯器',
-  description: '雙欄對話式 AI 網站編輯器，支援預覽暫存態、MiniPreviewCard Hover 比對與 Undo/Redo。',
+  title: 'AI CMS',
+  description: '對話式 AI 網站編輯器。',
 };
 
 interface EditorPageProps {

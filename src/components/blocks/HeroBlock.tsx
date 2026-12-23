@@ -23,9 +23,13 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     showCtaArrow,
     showImage,
     imagePosition,
+    imageAspectRatio,
+    imageScale,
+    verticalAlign,
     mobileOrder,
     ctaBgColor,
     bgColor,
+    bgImageUrl,
     cardRadius,
     contentPosition,
     textAlign,
@@ -190,15 +194,51 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
       : '';
     const imageOrderClass = `${isMediaFirstMobile ? 'order-1' : 'order-2'} ${isImageLeft ? '@5xl:order-1' : '@5xl:order-2'}`;
     const resolvedBgColor = bgColor ?? 'var(--cms-bg)';
-    const resolvedTextColor = bgColor ? getContrastTextColor(bgColor) : 'var(--cms-text)';
+    const isOverlayVisible = Boolean(bgImageUrl) && showOverlay !== false;
+    const resolvedOverlayColor = overlayColor ?? bgColor ?? 'var(--cms-primary)';
+    const resolvedOverlayOpacity = Math.min(Math.max(overlayOpacity ?? 60, 0), 100);
+    const resolvedTextColor = bgImageUrl
+      ? isOverlayVisible
+        ? overlayColor
+          ? getContrastTextColor(overlayColor)
+          : bgColor
+            ? getContrastTextColor(bgColor)
+            : '#FFFFFF'
+        : '#FFFFFF'
+      : bgColor
+        ? getContrastTextColor(bgColor)
+        : 'var(--cms-text)';
     const resolvedCtaBg = ctaBgColor ?? 'var(--cms-primary)';
     const resolvedCtaColor = ctaBgColor ? getContrastTextColor(ctaBgColor) : '#ffffff';
+    const aspectRatioClasses: Record<string, string> = {
+      '16/9': 'aspect-[16/9]',
+      '4/3': 'aspect-[4/3]',
+      '3/2': 'aspect-[3/2]',
+      '1/1': 'aspect-square',
+      '9/16': 'aspect-[9/16]',
+      '3/4': 'aspect-[3/4]',
+      '2/3': 'aspect-[2/3]',
+      auto: '',
+    };
+    const resolvedAspectRatio = imageAspectRatio ?? '4/3';
+    const isAutoAspect = resolvedAspectRatio === 'auto' && Boolean(imageUrl);
+    const aspectClass = isAutoAspect
+      ? ''
+      : (aspectRatioClasses[resolvedAspectRatio] ?? 'aspect-[4/3]');
+    const resolvedImageScale = Math.min(Math.max(imageScale ?? 100, 40), 100);
+    const hasCustomBgSurface = Boolean(bgColor || bgImageUrl);
+    const verticalAlignClass =
+      verticalAlign === 'top'
+        ? 'items-start'
+        : verticalAlign === 'bottom'
+          ? 'items-end'
+          : 'items-center';
 
     return (
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-28"
+        className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-28"
         style={
           {
             backgroundColor: resolvedBgColor,
@@ -208,8 +248,23 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
           } as React.CSSProperties
         }
       >
+        {bgImageUrl ? (
+          <img
+            src={bgImageUrl}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+        ) : null}
+        {isOverlayVisible ? (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundColor: `color-mix(in srgb, ${resolvedOverlayColor} ${resolvedOverlayOpacity}%, transparent)`,
+            }}
+          />
+        ) : null}
         <div
-          className={`mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 ${
+          className={`relative z-10 mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 ${verticalAlignClass} ${
             isImageVisible ? '@5xl:grid-cols-2 @5xl:gap-16' : 'max-w-3xl'
           }`}
         >
@@ -223,8 +278,12 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                 data-cms-role="badge"
                 className="inline-flex items-center px-3.5 py-1 text-xs font-semibold tracking-wider uppercase"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
-                  color: 'var(--cms-accent)',
+                  backgroundColor:
+                    bgImageUrl && resolvedTextColor === '#FFFFFF'
+                      ? 'rgba(255, 255, 255, 0.16)'
+                      : 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
+                  color:
+                    bgImageUrl && resolvedTextColor === '#FFFFFF' ? '#FFFFFF' : 'var(--cms-accent)',
                   borderRadius: 'var(--cms-radius-badge)',
                 }}
               >
@@ -248,8 +307,8 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               <p
                 className={`max-w-xl text-sm leading-relaxed @2xl:text-lg ${subtitleAlignClass}`}
                 style={{
-                  color: bgColor ? 'inherit' : 'var(--cms-muted)',
-                  opacity: bgColor ? 0.8 : 1,
+                  color: hasCustomBgSurface ? 'inherit' : 'var(--cms-muted)',
+                  opacity: hasCustomBgSurface ? 0.85 : 1,
                 }}
               >
                 <EditableText blockId={id} path="props.subtitle" value={subtitle} multiline />
@@ -271,7 +330,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                   <span data-cms-role="cta">
                     <EditableText blockId={id} path="props.ctaText" value={ctaText} />
                   </span>
-                  <ArrowRight className="h-4 w-4" />
+                  {isCtaArrowVisible ? <ArrowRight className="h-4 w-4" /> : null}
                 </EditableLink>
               </div>
             ) : null}
@@ -282,14 +341,24 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               enabled={Boolean(enableAnimation)}
               animation={animationType}
               delay={120}
-              className={`relative aspect-[4/3] w-full overflow-hidden border ${imageOrderClass}`}
+              className={`relative mx-auto overflow-hidden border ${aspectClass} ${imageOrderClass}`}
               style={{
+                width: `${resolvedImageScale}%`,
+                maxWidth: '100%',
                 backgroundColor: 'var(--cms-surface)',
                 borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
                 borderRadius: 'var(--cms-radius-card)',
               }}
             >
-              <EditableImage blockId={id} path="props.imageUrl" src={imageUrl} alt={title}>
+              <EditableImage
+                blockId={id}
+                path="props.imageUrl"
+                src={imageUrl}
+                alt={title}
+                imgClassName={
+                  isAutoAspect ? 'block h-auto w-full' : 'h-full w-full object-cover object-center'
+                }
+              >
                 <div
                   className="flex h-full w-full items-center justify-center p-8 text-sm"
                   style={{
@@ -391,7 +460,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               <span data-cms-role="cta">
                 <EditableText blockId={id} path="props.ctaText" value={ctaText} />
               </span>
-              <ArrowRight className="h-4 w-4" />
+              {isCtaArrowVisible ? <ArrowRight className="h-4 w-4" /> : null}
             </EditableLink>
           </div>
         ) : null}

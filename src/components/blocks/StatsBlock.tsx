@@ -7,6 +7,7 @@ import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-var
 
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 import { ScrollReveal } from './ScrollReveal';
+import { getBackgroundOverlayState, SectionBackground } from './SectionBackground';
 
 const NEW_STAT_ITEM = {
   value: '100+',
@@ -24,6 +25,10 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
     headerAlign,
     columns,
     bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
     accentColor,
     cardRadius,
     itemGap,
@@ -48,14 +53,26 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
         ? 'grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3'
         : 'grid-cols-2 @3xl:grid-cols-4';
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
+  const bg = getBackgroundOverlayState({
+    bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
+  });
+  const headerTextColor = bg.hasBgImage ? bg.resolvedTextColor : undefined;
   const sectionVars = {
     ...(bgColor
       ? {
           backgroundColor: bgColor,
           color: getContrastTextColor(bgColor),
           '--cms-bg': bgColor,
-          '--cms-text': getContrastTextColor(bgColor),
-          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+          ...(!bg.hasBgImage
+            ? {
+                '--cms-text': getContrastTextColor(bgColor),
+                '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+              }
+            : {}),
         }
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
@@ -64,17 +81,23 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
   } as CSSProperties;
 
   if (variant === 'horizontal-bar') {
-    const resolvedBarText = bgColor ? getContrastTextColor(bgColor) : '#ffffff';
+    const resolvedBarText = bg.hasBgImage
+      ? (bg.resolvedTextColor ?? '#ffffff')
+      : bgColor
+        ? getContrastTextColor(bgColor)
+        : '#ffffff';
     return (
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-12 @2xl:px-10 @2xl:py-16 @5xl:px-16 @5xl:py-20"
+        className="relative w-full overflow-hidden px-5 py-12 @2xl:px-10 @2xl:py-16 @5xl:px-16 @5xl:py-20"
         style={{ backgroundColor: 'var(--cms-primary)', color: resolvedBarText, ...sectionVars }}
       >
-        <div className="mx-auto w-full max-w-6xl">
+        <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+        <div className="relative z-10 mx-auto w-full max-w-6xl">
           {isHeadingVisible && heading ? (
             <p
+              data-cms-role="heading"
               className={`mb-8 text-xs font-semibold tracking-[0.22em] opacity-75 uppercase @2xl:mb-10 ${headerTextClass}`}
             >
               <EditableText blockId={id} path="props.heading" value={heading} />
@@ -101,6 +124,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
                   className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                 />
                 <p
+                  data-cms-role="subheading"
                   className="text-2xl @2xl:text-4xl @5xl:text-5xl"
                   style={{
                     fontFamily: 'var(--cms-font-heading)',
@@ -142,10 +166,11 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
     <section
       id={id}
       {...textSpacing.dataAttrs}
-      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+      className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >
-      <div className="mx-auto w-full max-w-6xl">
+      <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+      <div className="relative z-10 mx-auto w-full max-w-6xl">
         {isHeadingVisible && heading ? (
           <h2
             className={`mb-10 text-2xl @2xl:mb-12 @2xl:text-4xl ${headerTextClass}`}
@@ -153,6 +178,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
               fontFamily: 'var(--cms-font-heading)',
               fontWeight: 'var(--cms-heading-weight)',
               letterSpacing: 'var(--cms-heading-tracking)',
+              ...(headerTextColor ? { color: headerTextColor } : {}),
             }}
           >
             <EditableText blockId={id} path="props.heading" value={heading} />
@@ -184,6 +210,7 @@ export function StatsBlock({ id, variant, props }: StatsBlockProps) {
                 className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
               />
               <p
+                data-cms-role="subheading"
                 className="text-2xl @2xl:text-4xl"
                 style={{
                   fontFamily: 'var(--cms-font-heading)',

@@ -82,7 +82,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'hero',
     blockType: 'hero',
     variant: 'full-bg',
-    title: '滿版首頁大圖',
+    title: '滿版大圖',
     description: '沉浸式滿版背景視覺搭配主標與按鈕',
   },
   {
@@ -91,7 +91,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'hero',
     blockType: 'hero',
     variant: 'split-right',
-    title: '圖文雙欄首頁',
+    title: '圖文雙欄',
     description: '品牌主張文案與形象主視覺雙欄搭配，可自訂左右與上下順序',
   },
   {
@@ -100,7 +100,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'hero',
     blockType: 'hero',
     variant: 'centered-minimal',
-    title: '極簡置中首頁',
+    title: '極簡置中',
     description: '大量留白置中標題與簡潔行動按鈕',
   },
 
@@ -120,7 +120,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'about',
     blockType: 'about',
     variant: 'image-text-alternating',
-    title: '圖文交錯排列',
+    title: '圖文交錯',
     description: '左右交替圖文，適合品牌理念與特色介紹',
   },
   {
@@ -129,7 +129,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'about',
     blockType: 'about',
     variant: 'statement-large',
-    title: '大字品牌宣言',
+    title: '大字宣言',
     description: '醒目引言搭配三欄核心價值說明',
   },
 
@@ -140,7 +140,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'services',
     blockType: 'services',
     variant: 'card-grid-3',
-    title: '三欄卡片排列',
+    title: '三欄卡片',
     description: '整齊三欄服務卡片，手機自動轉單欄',
   },
   {
@@ -149,7 +149,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'services',
     blockType: 'services',
     variant: 'bento-grid',
-    title: '便當盒格狀排列',
+    title: '便當盒格狀',
     description: '重點服務大卡搭配次要項目，層次分明',
   },
   {
@@ -158,7 +158,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'services',
     blockType: 'services',
     variant: 'accordion-list',
-    title: '手風琴展開清單',
+    title: '手風琴清單',
     description: '左標題右折疊列表，適合細節較多的項目',
   },
 
@@ -169,7 +169,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'stats',
     blockType: 'stats',
     variant: 'horizontal-bar',
-    title: '橫向實績數字列',
+    title: '橫向數字列',
     description: '深色滿版底色突出 4 組關鍵指標',
   },
   {
@@ -178,7 +178,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'stats',
     blockType: 'stats',
     variant: 'with-description',
-    title: '數字說明卡片',
+    title: '數字加說明卡',
     description: '每組數據附上簡短說明文字',
   },
 
@@ -198,7 +198,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'portfolio',
     blockType: 'portfolio',
     variant: 'featured-slider',
-    title: '精選大圖輪播',
+    title: '大圖輪播',
     description: '左右切換焦點案例與摘要說明',
   },
 
@@ -209,7 +209,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'testimonials',
     blockType: 'testimonials',
     variant: 'quote-cards',
-    title: '客戶推薦卡片',
+    title: '引號卡片',
     description: '三欄引號評論卡建立品牌信任感',
   },
   {
@@ -218,7 +218,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'testimonials',
     blockType: 'testimonials',
     variant: 'logo-marquee',
-    title: '品牌 Logo 跑馬燈',
+    title: '品牌 Logo 牆',
     description: '水平輪播合作客戶與夥伴標籤',
   },
 
@@ -229,7 +229,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'faq',
     blockType: 'faq',
     variant: 'single-column',
-    title: '單欄置中問答',
+    title: '單欄展開',
     description: '聚焦閱讀的常見問題折疊清單',
   },
   {
@@ -238,7 +238,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'faq',
     blockType: 'faq',
     variant: 'two-column-split',
-    title: '左標右問答雙欄',
+    title: '左標右問答',
     description: '左側標題與引導說明，右側問答展開',
   },
 
@@ -258,7 +258,7 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
     category: 'contact',
     blockType: 'contact',
     variant: 'centered-cta',
-    title: '純 CTA 導流區塊',
+    title: '純 CTA 導流',
     description: '簡潔置中行動呼籲搭配主要按鈕',
   },
 ];

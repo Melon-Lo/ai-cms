@@ -15,6 +15,7 @@ import {
   useItemDrag,
 } from './EditableText';
 import { ScrollReveal } from './ScrollReveal';
+import { getBackgroundOverlayState, SectionBackground } from './SectionBackground';
 
 const NEW_TESTIMONIAL_ITEM = {
   quote: '點擊此處編輯客戶推薦內容。',
@@ -33,6 +34,10 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
     headerAlign,
     columns,
     bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
     accentColor,
     cardRadius,
     itemGap,
@@ -55,14 +60,26 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
   const gridColsClass =
     columns === 2 ? 'grid-cols-1 @3xl:grid-cols-2' : 'grid-cols-1 @3xl:grid-cols-3';
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
+  const bg = getBackgroundOverlayState({
+    bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
+  });
+  const headerTextColor = bg.hasBgImage ? bg.resolvedTextColor : undefined;
   const sectionVars = {
     ...(bgColor
       ? {
           backgroundColor: bgColor,
           color: getContrastTextColor(bgColor),
           '--cms-bg': bgColor,
-          '--cms-text': getContrastTextColor(bgColor),
-          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+          ...(!bg.hasBgImage
+            ? {
+                '--cms-text': getContrastTextColor(bgColor),
+                '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+              }
+            : {}),
         }
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
@@ -75,10 +92,11 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+        className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
       >
-        <div className="mx-auto w-full max-w-6xl">
+        <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+        <div className="relative z-10 mx-auto w-full max-w-6xl">
           {isHeadingVisible ? (
             <h2
               className={`mb-10 text-2xl @2xl:mb-12 @2xl:text-4xl ${headerTextClass}`}
@@ -86,6 +104,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
                 fontFamily: 'var(--cms-font-heading)',
                 fontWeight: 'var(--cms-heading-weight)',
                 letterSpacing: 'var(--cms-heading-tracking)',
+                ...(headerTextColor ? { color: headerTextColor } : {}),
               }}
             >
               <EditableText blockId={id} path="props.heading" value={heading} />
@@ -186,21 +205,25 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
     <section
       id={id}
       {...textSpacing.dataAttrs}
-      className="w-full overflow-hidden py-12 @2xl:py-20"
+      className="relative w-full overflow-hidden py-12 @2xl:py-20"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >
+      <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
       {isHeadingVisible ? (
-        <div className={`mx-auto mb-8 max-w-6xl px-5 @2xl:mb-10 @2xl:px-10 ${headerTextClass}`}>
+        <div
+          className={`relative z-10 mx-auto mb-8 max-w-6xl px-5 @2xl:mb-10 @2xl:px-10 ${headerTextClass}`}
+        >
           <p
+            data-cms-role="heading"
             className="text-xs font-bold tracking-[0.22em] uppercase"
-            style={{ color: 'var(--cms-muted)' }}
+            style={{ color: headerTextColor ?? 'var(--cms-muted)' }}
           >
             <EditableText blockId={id} path="props.heading" value={heading} />
           </p>
         </div>
       ) : null}
 
-      <div className="relative flex w-full overflow-hidden">
+      <div className="relative z-10 flex w-full overflow-hidden">
         <div
           className="cms-marquee flex shrink-0 items-center gap-6 px-3"
           style={itemGap !== undefined ? { gap: `${itemGap}px` } : undefined}
@@ -262,7 +285,7 @@ export function TestimonialsBlock({ id, variant, props }: TestimonialsBlockProps
       </div>
 
       {isEditing && (
-        <div className="mx-auto mt-6 flex max-w-6xl flex-wrap items-center justify-center gap-2 px-5 @2xl:px-10">
+        <div className="relative z-10 mx-auto mt-6 flex max-w-6xl flex-wrap items-center justify-center gap-2 px-5 @2xl:px-10">
           {items.map((item, idx) => (
             <span
               key={`edit-chip-${item.author}-${idx}`}

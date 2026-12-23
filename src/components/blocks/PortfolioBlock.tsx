@@ -16,6 +16,11 @@ import {
   useItemDrag,
 } from './EditableText';
 import { ScrollReveal } from './ScrollReveal';
+import {
+  getBackgroundOverlayState,
+  IMAGE_ASPECT_RATIO_CLASSES,
+  SectionBackground,
+} from './SectionBackground';
 
 const NEW_PORTFOLIO_ITEM = {
   title: '新作品標題',
@@ -35,7 +40,12 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
     showSummary,
     headerAlign,
     columns,
+    imageAspectRatio,
     bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
     accentColor,
     cardRadius,
     itemGap,
@@ -63,14 +73,30 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
       ? `columns-1 gap-5 @2xl:columns-2 @2xl:gap-6 ${itemGap !== undefined ? 'space-y-0' : 'space-y-5 @2xl:space-y-6'}`
       : `columns-1 gap-5 @2xl:columns-2 @2xl:gap-6 @5xl:columns-3 ${itemGap !== undefined ? 'space-y-0' : 'space-y-5 @2xl:space-y-6'}`;
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
+  const bg = getBackgroundOverlayState({
+    bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
+  });
+  const headerTextColor = bg.hasBgImage ? bg.resolvedTextColor : undefined;
+  const headerMutedColor =
+    bg.hasBgImage && bg.resolvedTextColor
+      ? `color-mix(in srgb, ${bg.resolvedTextColor} 80%, transparent)`
+      : 'var(--cms-muted)';
   const sectionVars = {
     ...(bgColor
       ? {
           backgroundColor: bgColor,
           color: getContrastTextColor(bgColor),
           '--cms-bg': bgColor,
-          '--cms-text': getContrastTextColor(bgColor),
-          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+          ...(!bg.hasBgImage
+            ? {
+                '--cms-text': getContrastTextColor(bgColor),
+                '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+              }
+            : {}),
         }
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
@@ -83,12 +109,16 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+        className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
-        <div className="mx-auto w-full max-w-6xl">
+        <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+        <div className="relative z-10 mx-auto w-full max-w-6xl">
           {isHeadingVisible || isSubheadingVisible ? (
-            <div className={`mb-10 flex flex-col gap-2 @2xl:mb-12 ${headerTextClass}`}>
+            <div
+              className={`mb-10 flex flex-col gap-2 @2xl:mb-12 ${headerTextClass}`}
+              style={headerTextColor ? { color: headerTextColor } : undefined}
+            >
               {isHeadingVisible ? (
                 <h2
                   className="text-2xl leading-tight @2xl:text-4xl"
@@ -102,7 +132,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                 </h2>
               ) : null}
               {isSubheadingVisible ? (
-                <p className="text-sm" style={{ color: 'var(--cms-muted)' }}>
+                <p className="text-sm" style={{ color: headerMutedColor }}>
                   <EditableText blockId={id} path="props.subheading" value={subheadingText} />
                 </p>
               ) : null}
@@ -114,8 +144,16 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
             style={itemGap !== undefined ? { columnGap: `${itemGap}px` } : undefined}
           >
             {items.map((item, idx) => {
-              const aspectClass =
-                idx % 3 === 0 ? 'aspect-[4/5]' : idx % 3 === 1 ? 'aspect-[4/3]' : 'aspect-square';
+              const isAutoAspect = imageAspectRatio === 'auto' && Boolean(item.imageUrl);
+              const aspectClass = imageAspectRatio
+                ? isAutoAspect
+                  ? ''
+                  : (IMAGE_ASPECT_RATIO_CLASSES[imageAspectRatio] ?? 'aspect-[4/3]')
+                : idx % 3 === 0
+                  ? 'aspect-[4/5]'
+                  : idx % 3 === 1
+                    ? 'aspect-[4/3]'
+                    : 'aspect-square';
               return (
                 <ScrollReveal
                   as="article"
@@ -151,7 +189,11 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                         path={`props.items.${idx}.imageUrl`}
                         src={item.imageUrl}
                         alt={item.title}
-                        imgClassName="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                        imgClassName={
+                          isAutoAspect
+                            ? 'block h-auto w-full transition-transform duration-500 group-hover:scale-105'
+                            : 'h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105'
+                        }
                       >
                         <div
                           className="flex h-full w-full items-center justify-center p-6 text-sm"
@@ -239,11 +281,15 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
     <section
       id={id}
       {...textSpacing.dataAttrs}
-      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+      className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >
-      <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 @2xl:mb-10">
+      <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+      <div className="relative z-10 mx-auto w-full max-w-6xl">
+        <div
+          className="mb-8 flex flex-wrap items-center justify-between gap-3 @2xl:mb-10"
+          style={headerTextColor ? { color: headerTextColor } : undefined}
+        >
           {isHeadingVisible ? (
             <h2
               className={`text-2xl leading-tight @2xl:text-4xl ${headerTextClass}`}
@@ -318,12 +364,25 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
               borderRadius: 'var(--cms-radius-card)',
             }}
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden @5xl:col-span-7 @5xl:aspect-auto @5xl:min-h-[420px]">
+            <div
+              className={`relative w-full overflow-hidden @5xl:col-span-7 ${
+                imageAspectRatio
+                  ? imageAspectRatio === 'auto' && Boolean(current.imageUrl)
+                    ? ''
+                    : (IMAGE_ASPECT_RATIO_CLASSES[imageAspectRatio] ?? 'aspect-[16/10]')
+                  : 'aspect-[16/10] @5xl:aspect-auto @5xl:min-h-[420px]'
+              }`}
+            >
               <EditableImage
                 blockId={id}
                 path={`props.items.${safeIndex}.imageUrl`}
                 src={current.imageUrl}
                 alt={current.title}
+                imgClassName={
+                  imageAspectRatio === 'auto' && Boolean(current.imageUrl)
+                    ? 'block h-auto w-full'
+                    : 'h-full w-full object-cover object-center'
+                }
               >
                 <div
                   className="flex h-full w-full items-center justify-center p-8 text-sm"

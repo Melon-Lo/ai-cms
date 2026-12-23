@@ -10,6 +10,11 @@ import { getContrastTextColor, getSafeHref, getTextSpacingProps } from '@/lib/ut
 import { EditableIcon } from './EditableIcon';
 import { EditableLink, EditableText, useInlineEdit } from './EditableText';
 import { ScrollReveal } from './ScrollReveal';
+import {
+  getBackgroundOverlayState,
+  getVerticalAlignClass,
+  SectionBackground,
+} from './SectionBackground';
 
 type ContactBlockProps = Pick<ContactBlockType, 'id' | 'variant' | 'props'>;
 
@@ -21,9 +26,15 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
     showDescription,
     showContactInfo,
     showCta,
+    showCtaArrow,
     headerAlign,
+    verticalAlign,
     ctaBgColor,
     bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
     accentColor,
     cardRadius,
     lineHeight,
@@ -49,7 +60,21 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
   const isDescriptionVisible = showDescription !== false;
   const isContactInfoVisible = showContactInfo !== false;
   const isCtaVisible = showCta !== false;
+  const isCtaArrowVisible = showCtaArrow !== false;
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
+  const bg = getBackgroundOverlayState({
+    bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
+  });
+  const headerTextColor = bg.hasBgImage ? bg.resolvedTextColor : undefined;
+  const headerMutedColor =
+    bg.hasBgImage && bg.resolvedTextColor
+      ? `color-mix(in srgb, ${bg.resolvedTextColor} 80%, transparent)`
+      : 'var(--cms-muted)';
+  const verticalAlignClass = getVerticalAlignClass(verticalAlign);
 
   const sectionVars = {
     ...(bgColor
@@ -57,8 +82,12 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
           backgroundColor: bgColor,
           color: getContrastTextColor(bgColor),
           '--cms-bg': bgColor,
-          '--cms-text': getContrastTextColor(bgColor),
-          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+          ...(!bg.hasBgImage
+            ? {
+                '--cms-text': getContrastTextColor(bgColor),
+                '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+              }
+            : {}),
         }
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
@@ -83,7 +112,11 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
           : 'items-center text-center';
     const justifyClass =
       align === 'left' ? 'justify-start' : align === 'right' ? 'justify-end' : 'justify-center';
-    const resolvedTextColor = bgColor ? getContrastTextColor(bgColor) : '#ffffff';
+    const resolvedTextColor = bg.hasBgImage
+      ? (bg.resolvedTextColor ?? '#ffffff')
+      : bgColor
+        ? getContrastTextColor(bgColor)
+        : '#ffffff';
     const resolvedCtaBg = ctaBgColor ?? 'var(--cms-accent)';
     const resolvedCtaColor = ctaBgColor ? getContrastTextColor(ctaBgColor) : '#ffffff';
 
@@ -91,13 +124,14 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-28"
+        className="relative w-full overflow-hidden px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-28"
         style={{ backgroundColor: 'var(--cms-primary)', color: resolvedTextColor, ...sectionVars }}
       >
+        <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
         <ScrollReveal
           enabled={Boolean(enableAnimation)}
           animation={animationType}
-          className={`mx-auto flex w-full max-w-3xl flex-col ${alignClass}`}
+          className={`relative z-10 mx-auto flex w-full max-w-3xl flex-col ${alignClass}`}
         >
           {isHeadingVisible ? (
             <h2
@@ -132,7 +166,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                 <span data-cms-role="cta">
                   <EditableText blockId={id} path="props.ctaText" value={ctaText} />
                 </span>
-                <ArrowRight className="h-4 w-4" />
+                {isCtaArrowVisible ? <ArrowRight className="h-4 w-4" /> : null}
               </EditableLink>
             </div>
           ) : null}
@@ -173,14 +207,18 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
     <section
       id={id}
       {...textSpacing.dataAttrs}
-      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+      className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
     >
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 @5xl:grid-cols-12 @5xl:gap-12">
+      <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+      <div
+        className={`relative z-10 mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 @5xl:grid-cols-12 @5xl:gap-12 ${verticalAlignClass}`}
+      >
         <ScrollReveal
           enabled={Boolean(enableAnimation)}
           animation={animationType}
           className={`space-y-5 @5xl:col-span-5 @2xl:space-y-6 ${infoTextClass}`}
+          style={headerTextColor ? { color: headerTextColor } : undefined}
         >
           {isHeadingVisible ? (
             <h2
@@ -197,7 +235,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
           {isDescriptionVisible ? (
             <p
               className="text-sm leading-relaxed @2xl:text-base"
-              style={{ color: 'var(--cms-muted)' }}
+              style={{ color: headerMutedColor }}
             >
               <EditableText blockId={id} path="props.description" value={description} multiline />
             </p>
@@ -373,7 +411,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                 }}
               >
                 <EditableText blockId={id} path="props.ctaText" value={ctaText} />
-                <ArrowRight className="h-4 w-4" />
+                {isCtaArrowVisible ? <ArrowRight className="h-4 w-4" /> : null}
               </button>
             </form>
           )}

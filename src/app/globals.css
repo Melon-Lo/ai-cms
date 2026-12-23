@@ -169,48 +169,56 @@ body {
 
 /* Granular per-role typography overrides: heading (h1/h2), subheading (h3), body (p/blockquote) */
 [data-cms-h-ff] h1,
-[data-cms-h-ff] h2 {
+[data-cms-h-ff] h2,
+[data-cms-h-ff] [data-cms-role='heading'] {
   font-family: var(--cms-h-ff) !important;
 }
 [data-cms-h-fs] h1,
-[data-cms-h-fs] h2 {
+[data-cms-h-fs] h2,
+[data-cms-h-fs] [data-cms-role='heading'] {
   font-size: var(--cms-h-fs) !important;
 }
 [data-cms-h-lh] h1,
-[data-cms-h-lh] h2 {
+[data-cms-h-lh] h2,
+[data-cms-h-lh] [data-cms-role='heading'] {
   line-height: var(--cms-h-lh) !important;
 }
 [data-cms-h-ls] h1,
-[data-cms-h-ls] h2 {
+[data-cms-h-ls] h2,
+[data-cms-h-ls] [data-cms-role='heading'] {
   letter-spacing: var(--cms-h-ls) !important;
 }
 
-[data-cms-s-ff] h3 {
+[data-cms-s-ff] h3,
+[data-cms-s-ff] [data-cms-role='subheading'] {
   font-family: var(--cms-s-ff) !important;
 }
-[data-cms-s-fs] h3 {
+[data-cms-s-fs] h3,
+[data-cms-s-fs] [data-cms-role='subheading'] {
   font-size: var(--cms-s-fs) !important;
 }
-[data-cms-s-lh] h3 {
+[data-cms-s-lh] h3,
+[data-cms-s-lh] [data-cms-role='subheading'] {
   line-height: var(--cms-s-lh) !important;
 }
-[data-cms-s-ls] h3 {
+[data-cms-s-ls] h3,
+[data-cms-s-ls] [data-cms-role='subheading'] {
   letter-spacing: var(--cms-s-ls) !important;
 }
 
-[data-cms-b-ff] p,
+[data-cms-b-ff] p:not([data-cms-role='heading']):not([data-cms-role='subheading']),
 [data-cms-b-ff] blockquote {
   font-family: var(--cms-b-ff) !important;
 }
-[data-cms-b-fs] p,
+[data-cms-b-fs] p:not([data-cms-role='heading']):not([data-cms-role='subheading']),
 [data-cms-b-fs] blockquote {
   font-size: var(--cms-b-fs) !important;
 }
-[data-cms-b-lh] p,
+[data-cms-b-lh] p:not([data-cms-role='heading']):not([data-cms-role='subheading']),
 [data-cms-b-lh] blockquote {
   line-height: var(--cms-b-lh) !important;
 }
-[data-cms-b-ls] p,
+[data-cms-b-ls] p:not([data-cms-role='heading']):not([data-cms-role='subheading']),
 [data-cms-b-ls] blockquote {
   letter-spacing: var(--cms-b-ls) !important;
 }

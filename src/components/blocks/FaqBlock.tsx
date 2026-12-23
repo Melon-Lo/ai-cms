@@ -9,6 +9,11 @@ import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-var
 
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 import { ScrollReveal } from './ScrollReveal';
+import {
+  getBackgroundOverlayState,
+  getVerticalAlignClass,
+  SectionBackground,
+} from './SectionBackground';
 
 const NEW_FAQ_ITEM = {
   question: '點擊此處編輯新問題',
@@ -24,7 +29,12 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
     description = '若還有其他問題，歡迎隨時透過下方聯絡資訊與我們聊聊。',
     showDescription,
     headerAlign,
+    verticalAlign,
     bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
     accentColor,
     cardRadius,
     itemGap,
@@ -41,14 +51,31 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
   const isHeadingVisible = showHeading !== false;
   const isDescriptionVisible = showDescription !== false;
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
+  const bg = getBackgroundOverlayState({
+    bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
+  });
+  const headerTextColor = bg.hasBgImage ? bg.resolvedTextColor : undefined;
+  const headerMutedColor =
+    bg.hasBgImage && bg.resolvedTextColor
+      ? `color-mix(in srgb, ${bg.resolvedTextColor} 80%, transparent)`
+      : 'var(--cms-muted)';
+  const verticalAlignClass = getVerticalAlignClass(verticalAlign);
   const sectionVars = {
     ...(bgColor
       ? {
           backgroundColor: bgColor,
           color: getContrastTextColor(bgColor),
           '--cms-bg': bgColor,
-          '--cms-text': getContrastTextColor(bgColor),
-          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+          ...(!bg.hasBgImage
+            ? {
+                '--cms-text': getContrastTextColor(bgColor),
+                '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+              }
+            : {}),
         }
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
@@ -150,12 +177,18 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+        className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 @5xl:grid-cols-12 @5xl:gap-10">
+        <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+        <div
+          className={`relative z-10 mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 @5xl:grid-cols-12 @5xl:gap-10 ${verticalAlignClass}`}
+        >
           {isHeadingVisible || isDescriptionVisible ? (
-            <div className={`@5xl:col-span-4 ${headerTextClass}`}>
+            <div
+              className={`@5xl:col-span-4 ${headerTextClass}`}
+              style={headerTextColor ? { color: headerTextColor } : undefined}
+            >
               {isHeadingVisible ? (
                 <h2
                   className="text-2xl leading-tight @2xl:text-4xl"
@@ -171,7 +204,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
               {isDescriptionVisible ? (
                 <p
                   className="mt-3 text-sm leading-relaxed @2xl:mt-4 @2xl:text-base"
-                  style={{ color: 'var(--cms-muted)' }}
+                  style={{ color: headerMutedColor }}
                 >
                   <EditableText
                     blockId={id}
@@ -204,10 +237,11 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
     <section
       id={id}
       {...textSpacing.dataAttrs}
-      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+      className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >
-      <div className="mx-auto w-full max-w-3xl">
+      <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+      <div className="relative z-10 mx-auto w-full max-w-3xl">
         {isHeadingVisible ? (
           <h2
             className={`mb-8 text-2xl @2xl:mb-10 @2xl:text-4xl ${singleHeaderTextClass}`}
@@ -215,6 +249,7 @@ export function FaqBlock({ id, variant, props }: FaqBlockProps) {
               fontFamily: 'var(--cms-font-heading)',
               fontWeight: 'var(--cms-heading-weight)',
               letterSpacing: 'var(--cms-heading-tracking)',
+              ...(headerTextColor ? { color: headerTextColor } : {}),
             }}
           >
             <EditableText blockId={id} path="props.heading" value={heading} />

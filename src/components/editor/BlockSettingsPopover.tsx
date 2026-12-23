@@ -714,22 +714,19 @@ function ImageUploadField({
       />
 
       {imageUrl ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2">
-          <div className="flex min-w-0 items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={imageUrl}
-              alt={`目前${label}縮圖`}
-              className="h-9 w-12 shrink-0 rounded object-cover ring-1 ring-black/10"
-            />
-            <span className="truncate text-sm font-medium text-zinc-700">已設定{label}</span>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
+        <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-1.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageUrl}
+            alt={`${label}預覽`}
+            className="h-12 w-20 shrink-0 rounded-md object-cover ring-1 ring-black/10"
+          />
+          <div className="flex flex-1 items-center justify-end gap-1.5 pr-0.5">
             <button
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
             >
               {isUploading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -774,6 +771,173 @@ function ImageUploadField({
   );
 }
 
+const IMAGE_ASPECT_RATIO_OPTIONS = [
+  { value: '16/9', label: '16:9' },
+  { value: '4/3', label: '4:3' },
+  { value: '3/2', label: '3:2' },
+  { value: '1/1', label: '1:1' },
+  { value: '9/16', label: '9:16' },
+  { value: '3/4', label: '3:4' },
+  { value: '2/3', label: '2:3' },
+  { value: 'auto', label: '原始' },
+] as const;
+
+type ImageAspectRatioValue = (typeof IMAGE_ASPECT_RATIO_OPTIONS)[number]['value'];
+
+function AspectRatioField({
+  value,
+  onChange,
+}: {
+  value?: ImageAspectRatioValue;
+  onChange: (next: ImageAspectRatioValue | undefined) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-sm">
+        <span className="font-medium text-zinc-600">圖片比例</span>
+        {value ? (
+          <button
+            type="button"
+            onClick={() => onChange(undefined)}
+            className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>重設</span>
+          </button>
+        ) : (
+          <span className="text-xs text-zinc-400">預設</span>
+        )}
+      </div>
+      <div className="grid grid-cols-4 gap-1 rounded-lg bg-zinc-100 p-0.5">
+        {IMAGE_ASPECT_RATIO_OPTIONS.map((opt) => {
+          const active = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => onChange(opt.value)}
+              className={`cursor-pointer rounded-md py-1.5 text-xs font-medium transition-all ${
+                active ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function VerticalAlignField({
+  value,
+  onChange,
+}: {
+  value?: 'top' | 'center' | 'bottom';
+  onChange: (next: 'top' | 'center' | 'bottom') => void;
+}) {
+  return (
+    <SegmentedControl
+      label="圖文垂直對齊"
+      value={value ?? 'center'}
+      options={[
+        { value: 'top', label: '靠上' },
+        { value: 'center', label: '置中' },
+        { value: 'bottom', label: '靠下' },
+      ]}
+      onChange={onChange}
+    />
+  );
+}
+
+function BackgroundSettingsSection({
+  bgColor,
+  bgFallbackHex,
+  bgImageUrl,
+  showOverlay,
+  overlayColor,
+  overlayOpacity,
+  accentColor,
+  accentFallbackHex,
+  accentLabel = '強調色',
+  onChange,
+}: {
+  bgColor?: string;
+  bgFallbackHex: string;
+  bgImageUrl?: string;
+  showOverlay?: boolean;
+  overlayColor?: string;
+  overlayOpacity?: number;
+  accentColor?: string;
+  accentFallbackHex?: string;
+  accentLabel?: string;
+  onChange: (patch: Record<string, unknown>) => void;
+}) {
+  const isOverlayVisible = showOverlay !== false;
+  const resolvedOverlayOpacity = Math.min(Math.max(overlayOpacity ?? 60, 0), 100);
+
+  return (
+    <CollapsibleSection title="背景設定">
+      <ColorField
+        label="背景顏色"
+        value={bgColor}
+        fallbackHex={bgFallbackHex}
+        onChange={(nextHex) => onChange({ bgColor: nextHex })}
+      />
+      {accentFallbackHex ? (
+        <ColorField
+          label={accentLabel}
+          value={accentColor}
+          fallbackHex={accentFallbackHex}
+          onChange={(nextHex) => onChange({ accentColor: nextHex })}
+        />
+      ) : null}
+      <ImageUploadField
+        imageUrl={bgImageUrl}
+        label="背景圖片"
+        onUpload={(url) => onChange({ bgImageUrl: url })}
+        onRemove={() => onChange({ bgImageUrl: undefined })}
+      />
+      {bgImageUrl ? (
+        <div className="space-y-2.5 pt-1">
+          <ToggleRow
+            label="圖片遮罩"
+            description="提升背景圖上的文字閱讀對比"
+            checked={isOverlayVisible}
+            onChange={(checked) => onChange({ showOverlay: checked })}
+          />
+          {isOverlayVisible ? (
+            <div className="space-y-2.5 pl-2.5">
+              <ColorField
+                label="遮罩顏色"
+                value={overlayColor}
+                fallbackHex={bgColor ?? bgFallbackHex}
+                onChange={(nextHex) => onChange({ overlayColor: nextHex })}
+              />
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-zinc-600">遮罩透明度</span>
+                  <span className="font-mono text-zinc-500">{resolvedOverlayOpacity}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={resolvedOverlayOpacity}
+                  onChange={(e) => onChange({ overlayOpacity: Number(e.target.value) })}
+                  aria-label="遮罩透明度"
+                  className="h-1.5 w-full cursor-pointer accent-blue-600"
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </CollapsibleSection>
+  );
+}
+
 function HeroSettings({
   block,
   palette,
@@ -792,9 +956,13 @@ function HeroSettings({
     showCtaArrow,
     showImage,
     imagePosition,
+    imageAspectRatio,
+    imageScale,
+    verticalAlign,
     mobileOrder,
     ctaBgColor,
     bgColor,
+    bgImageUrl,
     cardRadius,
     contentPosition,
     textAlign,
@@ -819,6 +987,8 @@ function HeroSettings({
   const isImageVisible = showImage !== false;
   const isOverlayVisible = showOverlay !== false;
   const resolvedOverlayOpacity = Math.min(Math.max(overlayOpacity ?? 60, 0), 100);
+  const resolvedBgImageUrl = isFullBg ? imageUrl : isSplitRight ? bgImageUrl : undefined;
+  const resolvedAspectRatio = imageAspectRatio ?? '4/3';
   const update = (patch: Partial<HeroBlock['props']>) => patchProps(block, patch, onUpdate);
 
   return (
@@ -895,6 +1065,10 @@ function HeroSettings({
               ]}
               onChange={(next) => update({ mobileOrder: next })}
             />
+            <VerticalAlignField
+              value={verticalAlign}
+              onChange={(next) => update({ verticalAlign: next })}
+            />
           </>
         ) : null}
         <AlignmentControl
@@ -903,25 +1077,50 @@ function HeroSettings({
           showIcons
           onChange={(next) => update({ textAlign: next })}
         />
-        {!isFullBg && isImageVisible ? (
+      </CollapsibleSection>
+
+      {!isFullBg && isImageVisible ? (
+        <CollapsibleSection title="圖片設定">
+          <ImageUploadField
+            imageUrl={imageUrl}
+            label="主視覺圖片"
+            onUpload={(url) => update({ imageUrl: url })}
+            onRemove={() => update({ imageUrl: undefined })}
+          />
+          {isSplitRight ? (
+            <>
+              <AspectRatioField
+                value={resolvedAspectRatio}
+                onChange={(next) => update({ imageAspectRatio: next })}
+              />
+              <RangeSliderField
+                label="圖片大小"
+                value={imageScale}
+                fallbackValue={100}
+                min={40}
+                max={100}
+                step={5}
+                formatValue={(v) => `${v}%`}
+                onChange={(next) => update({ imageScale: next })}
+              />
+            </>
+          ) : null}
           <RadiusSliderField
             label="圖片倒角程度"
             value={cardRadius}
             onChange={(next) => update({ cardRadius: next })}
           />
-        ) : null}
-      </CollapsibleSection>
+        </CollapsibleSection>
+      ) : null}
 
       {isCtaVisible ? (
         <CollapsibleSection title="按鈕設定">
-          {isFullBg ? (
-            <ToggleRow
-              label="顯示按鈕箭頭"
-              description="在按鈕文字右側顯示箭頭圖示"
-              checked={isCtaArrowVisible}
-              onChange={(checked) => update({ showCtaArrow: checked })}
-            />
-          ) : null}
+          <ToggleRow
+            label="顯示按鈕箭頭"
+            description="在按鈕文字右側顯示箭頭圖示"
+            checked={isCtaArrowVisible}
+            onChange={(checked) => update({ showCtaArrow: checked })}
+          />
           <ColorField
             label="按鈕顏色"
             value={ctaBgColor}
@@ -939,16 +1138,23 @@ function HeroSettings({
           onChange={(nextHex) => update({ bgColor: nextHex })}
         />
 
-        {isFullBg || isImageVisible ? (
+        {isFullBg ? (
           <ImageUploadField
             imageUrl={imageUrl}
-            label={isFullBg ? '背景圖片' : '主視覺圖片'}
+            label="背景圖片"
             onUpload={(url) => update({ imageUrl: url })}
             onRemove={() => update({ imageUrl: undefined })}
           />
+        ) : isSplitRight ? (
+          <ImageUploadField
+            imageUrl={bgImageUrl}
+            label="背景圖片"
+            onUpload={(url) => update({ bgImageUrl: url })}
+            onRemove={() => update({ bgImageUrl: undefined })}
+          />
         ) : null}
 
-        {isFullBg && imageUrl ? (
+        {(isFullBg || isSplitRight) && resolvedBgImageUrl ? (
           <div className="space-y-2.5 pt-1">
             <ToggleRow
               label="圖片遮罩"
@@ -1203,10 +1409,9 @@ function BlockSettingsFields({
                 ]}
                 onChange={(next) => update({ mobileOrder: next })}
               />
-              <RadiusSliderField
-                label="圖片倒角程度"
-                value={block.props.cardRadius}
-                onChange={(next) => update({ cardRadius: next })}
+              <VerticalAlignField
+                value={block.props.verticalAlign}
+                onChange={(next) => update({ verticalAlign: next })}
               />
             </>
           ) : null}
@@ -1217,6 +1422,29 @@ function BlockSettingsFields({
             onChange={(next) => update({ itemGap: next })}
           />
         </CollapsibleSection>
+        {block.variant === 'image-text-alternating' ? (
+          <CollapsibleSection title="圖片設定">
+            <AspectRatioField
+              value={block.props.imageAspectRatio ?? '4/3'}
+              onChange={(next) => update({ imageAspectRatio: next })}
+            />
+            <RangeSliderField
+              label="圖片大小"
+              value={block.props.imageScale}
+              fallbackValue={100}
+              min={40}
+              max={100}
+              step={5}
+              formatValue={(v) => `${v}%`}
+              onChange={(next) => update({ imageScale: next })}
+            />
+            <RadiusSliderField
+              label="圖片倒角程度"
+              value={block.props.cardRadius}
+              onChange={(next) => update({ cardRadius: next })}
+            />
+          </CollapsibleSection>
+        ) : null}
         <TextSpacingSection
           textStyles={block.props.textStyles}
           roles={[
@@ -1232,20 +1460,17 @@ function BlockSettingsFields({
           ]}
           onChange={(patch) => update(patch)}
         />
-        <CollapsibleSection title="顏色設定">
-          <ColorField
-            label="背景顏色"
-            value={block.props.bgColor}
-            fallbackHex={block.variant === 'story-timeline' ? palette.surface : palette.background}
-            onChange={(nextHex) => update({ bgColor: nextHex })}
-          />
-          <ColorField
-            label="強調色"
-            value={block.props.accentColor}
-            fallbackHex={palette.accent}
-            onChange={(nextHex) => update({ accentColor: nextHex })}
-          />
-        </CollapsibleSection>
+        <BackgroundSettingsSection
+          bgColor={block.props.bgColor}
+          bgFallbackHex={block.variant === 'story-timeline' ? palette.surface : palette.background}
+          bgImageUrl={block.props.bgImageUrl}
+          showOverlay={block.props.showOverlay}
+          overlayColor={block.props.overlayColor}
+          overlayOpacity={block.props.overlayOpacity}
+          accentColor={block.props.accentColor}
+          accentFallbackHex={palette.accent}
+          onChange={update}
+        />
         <AnimationSettingsSection
           enableAnimation={block.props.enableAnimation}
           animationType={block.props.animationType}
@@ -1324,20 +1549,17 @@ function BlockSettingsFields({
           ]}
           onChange={(patch) => update(patch)}
         />
-        <CollapsibleSection title="顏色設定">
-          <ColorField
-            label="背景顏色"
-            value={block.props.bgColor}
-            fallbackHex={block.variant === 'bento-grid' ? palette.surface : palette.background}
-            onChange={(nextHex) => update({ bgColor: nextHex })}
-          />
-          <ColorField
-            label="強調色"
-            value={block.props.accentColor}
-            fallbackHex={palette.accent}
-            onChange={(nextHex) => update({ accentColor: nextHex })}
-          />
-        </CollapsibleSection>
+        <BackgroundSettingsSection
+          bgColor={block.props.bgColor}
+          bgFallbackHex={block.variant === 'bento-grid' ? palette.surface : palette.background}
+          bgImageUrl={block.props.bgImageUrl}
+          showOverlay={block.props.showOverlay}
+          overlayColor={block.props.overlayColor}
+          overlayOpacity={block.props.overlayOpacity}
+          accentColor={block.props.accentColor}
+          accentFallbackHex={palette.accent}
+          onChange={update}
+        />
         <AnimationSettingsSection
           enableAnimation={block.props.enableAnimation}
           animationType={block.props.animationType}
@@ -1402,24 +1624,23 @@ function BlockSettingsFields({
             ...(block.props.showHeading !== false
               ? [{ key: 'heading' as const, label: '主標題' }]
               : []),
-            { key: 'body' as const, label: '數據與說明' },
+            { key: 'subheading' as const, label: '數字' },
+            { key: 'body' as const, label: '標籤與說明' },
           ]}
           onChange={(patch) => update(patch)}
         />
-        <CollapsibleSection title="顏色設定">
-          <ColorField
-            label="背景顏色"
-            value={block.props.bgColor}
-            fallbackHex={block.variant === 'horizontal-bar' ? palette.primary : palette.surface}
-            onChange={(nextHex) => update({ bgColor: nextHex })}
-          />
-          <ColorField
-            label="數字強調色"
-            value={block.props.accentColor}
-            fallbackHex={palette.accent}
-            onChange={(nextHex) => update({ accentColor: nextHex })}
-          />
-        </CollapsibleSection>
+        <BackgroundSettingsSection
+          bgColor={block.props.bgColor}
+          bgFallbackHex={block.variant === 'horizontal-bar' ? palette.primary : palette.surface}
+          bgImageUrl={block.props.bgImageUrl}
+          showOverlay={block.props.showOverlay}
+          overlayColor={block.props.overlayColor}
+          overlayOpacity={block.props.overlayOpacity}
+          accentColor={block.props.accentColor}
+          accentFallbackHex={palette.accent}
+          accentLabel="數字強調色"
+          onChange={update}
+        />
         <AnimationSettingsSection
           enableAnimation={block.props.enableAnimation}
           animationType={block.props.animationType}
@@ -1475,11 +1696,6 @@ function BlockSettingsFields({
               onChange={(next) => update({ columns: next })}
             />
           ) : null}
-          <RadiusSliderField
-            label="卡片與圖片倒角程度"
-            value={block.props.cardRadius}
-            onChange={(next) => update({ cardRadius: next })}
-          />
           {block.variant === 'masonry-gallery' ? (
             <ItemGapField
               label="卡片間距"
@@ -1488,6 +1704,17 @@ function BlockSettingsFields({
               onChange={(next) => update({ itemGap: next })}
             />
           ) : null}
+        </CollapsibleSection>
+        <CollapsibleSection title="圖片設定">
+          <AspectRatioField
+            value={block.props.imageAspectRatio}
+            onChange={(next) => update({ imageAspectRatio: next })}
+          />
+          <RadiusSliderField
+            label="卡片與圖片倒角程度"
+            value={block.props.cardRadius}
+            onChange={(next) => update({ cardRadius: next })}
+          />
         </CollapsibleSection>
         <TextSpacingSection
           textStyles={block.props.textStyles}
@@ -1500,20 +1727,17 @@ function BlockSettingsFields({
           ]}
           onChange={(patch) => update(patch)}
         />
-        <CollapsibleSection title="顏色設定">
-          <ColorField
-            label="背景顏色"
-            value={block.props.bgColor}
-            fallbackHex={block.variant === 'featured-slider' ? palette.surface : palette.background}
-            onChange={(nextHex) => update({ bgColor: nextHex })}
-          />
-          <ColorField
-            label="強調色"
-            value={block.props.accentColor}
-            fallbackHex={palette.accent}
-            onChange={(nextHex) => update({ accentColor: nextHex })}
-          />
-        </CollapsibleSection>
+        <BackgroundSettingsSection
+          bgColor={block.props.bgColor}
+          bgFallbackHex={block.variant === 'featured-slider' ? palette.surface : palette.background}
+          bgImageUrl={block.props.bgImageUrl}
+          showOverlay={block.props.showOverlay}
+          overlayColor={block.props.overlayColor}
+          overlayOpacity={block.props.overlayOpacity}
+          accentColor={block.props.accentColor}
+          accentFallbackHex={palette.accent}
+          onChange={update}
+        />
         <AnimationSettingsSection
           enableAnimation={block.props.enableAnimation}
           animationType={block.props.animationType}
@@ -1586,20 +1810,17 @@ function BlockSettingsFields({
           ]}
           onChange={(patch) => update(patch)}
         />
-        <CollapsibleSection title="顏色設定">
-          <ColorField
-            label="背景顏色"
-            value={block.props.bgColor}
-            fallbackHex={block.variant === 'quote-cards' ? palette.surface : palette.background}
-            onChange={(nextHex) => update({ bgColor: nextHex })}
-          />
-          <ColorField
-            label="強調色"
-            value={block.props.accentColor}
-            fallbackHex={palette.accent}
-            onChange={(nextHex) => update({ accentColor: nextHex })}
-          />
-        </CollapsibleSection>
+        <BackgroundSettingsSection
+          bgColor={block.props.bgColor}
+          bgFallbackHex={block.variant === 'quote-cards' ? palette.surface : palette.background}
+          bgImageUrl={block.props.bgImageUrl}
+          showOverlay={block.props.showOverlay}
+          overlayColor={block.props.overlayColor}
+          overlayOpacity={block.props.overlayOpacity}
+          accentColor={block.props.accentColor}
+          accentFallbackHex={palette.accent}
+          onChange={update}
+        />
         {block.variant !== 'logo-marquee' ? (
           <AnimationSettingsSection
             enableAnimation={block.props.enableAnimation}
@@ -1637,6 +1858,12 @@ function BlockSettingsFields({
             showIcons
             onChange={(next) => update({ headerAlign: next })}
           />
+          {block.variant === 'two-column-split' ? (
+            <VerticalAlignField
+              value={block.props.verticalAlign}
+              onChange={(next) => update({ verticalAlign: next })}
+            />
+          ) : null}
           <RadiusSliderField
             label="問答卡片倒角程度"
             value={block.props.cardRadius}
@@ -1659,20 +1886,17 @@ function BlockSettingsFields({
           ]}
           onChange={(patch) => update(patch)}
         />
-        <CollapsibleSection title="顏色設定">
-          <ColorField
-            label="背景顏色"
-            value={block.props.bgColor}
-            fallbackHex={palette.background}
-            onChange={(nextHex) => update({ bgColor: nextHex })}
-          />
-          <ColorField
-            label="強調色"
-            value={block.props.accentColor}
-            fallbackHex={palette.accent}
-            onChange={(nextHex) => update({ accentColor: nextHex })}
-          />
-        </CollapsibleSection>
+        <BackgroundSettingsSection
+          bgColor={block.props.bgColor}
+          bgFallbackHex={palette.background}
+          bgImageUrl={block.props.bgImageUrl}
+          showOverlay={block.props.showOverlay}
+          overlayColor={block.props.overlayColor}
+          overlayOpacity={block.props.overlayOpacity}
+          accentColor={block.props.accentColor}
+          accentFallbackHex={palette.accent}
+          onChange={update}
+        />
         <AnimationSettingsSection
           enableAnimation={block.props.enableAnimation}
           animationType={block.props.animationType}
@@ -1720,13 +1944,46 @@ function BlockSettingsFields({
           onChange={(next) => update({ headerAlign: next })}
         />
         {!isCenteredCta ? (
-          <RadiusSliderField
-            label="表單卡片倒角程度"
-            value={block.props.cardRadius}
-            onChange={(next) => update({ cardRadius: next })}
-          />
+          <>
+            <VerticalAlignField
+              value={block.props.verticalAlign}
+              onChange={(next) => update({ verticalAlign: next })}
+            />
+            <RadiusSliderField
+              label="表單卡片倒角程度"
+              value={block.props.cardRadius}
+              onChange={(next) => update({ cardRadius: next })}
+            />
+          </>
         ) : null}
       </CollapsibleSection>
+      {!isCenteredCta || block.props.showCta !== false ? (
+        <CollapsibleSection title="按鈕設定">
+          <ToggleRow
+            label="顯示按鈕箭頭"
+            description="在按鈕文字右側顯示箭頭圖示"
+            checked={block.props.showCtaArrow !== false}
+            onChange={(checked) => update({ showCtaArrow: checked })}
+          />
+          <ColorField
+            label="按鈕顏色"
+            value={block.props.ctaBgColor}
+            fallbackHex={isCenteredCta ? palette.accent : palette.primary}
+            onChange={(nextHex) => update({ ctaBgColor: nextHex })}
+          />
+        </CollapsibleSection>
+      ) : null}
+      <BackgroundSettingsSection
+        bgColor={block.props.bgColor}
+        bgFallbackHex={isCenteredCta ? palette.primary : palette.surface}
+        bgImageUrl={block.props.bgImageUrl}
+        showOverlay={block.props.showOverlay}
+        overlayColor={block.props.overlayColor}
+        overlayOpacity={block.props.overlayOpacity}
+        accentColor={block.props.accentColor}
+        accentFallbackHex={palette.accent}
+        onChange={update}
+      />
       <TextSpacingSection
         textStyles={block.props.textStyles}
         roles={[
@@ -1740,26 +1997,6 @@ function BlockSettingsFields({
         ]}
         onChange={(patch) => update(patch)}
       />
-      <CollapsibleSection title="顏色設定">
-        <ColorField
-          label="按鈕顏色"
-          value={block.props.ctaBgColor}
-          fallbackHex={isCenteredCta ? palette.accent : palette.primary}
-          onChange={(nextHex) => update({ ctaBgColor: nextHex })}
-        />
-        <ColorField
-          label="背景顏色"
-          value={block.props.bgColor}
-          fallbackHex={isCenteredCta ? palette.primary : palette.surface}
-          onChange={(nextHex) => update({ bgColor: nextHex })}
-        />
-        <ColorField
-          label="強調色"
-          value={block.props.accentColor}
-          fallbackHex={palette.accent}
-          onChange={(nextHex) => update({ accentColor: nextHex })}
-        />
-      </CollapsibleSection>
       <AnimationSettingsSection
         enableAnimation={block.props.enableAnimation}
         animationType={block.props.animationType}

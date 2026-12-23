@@ -3,11 +3,17 @@
 import type { CSSProperties } from 'react';
 
 import type { AboutBlock as AboutBlockType } from '@/lib/schemas/blocks';
-import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-vars';
+import { getTextSpacingProps } from '@/lib/utils/theme-vars';
 
 import { EditableImage } from './EditableImage';
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 import { ScrollReveal } from './ScrollReveal';
+import {
+  getBackgroundOverlayState,
+  getVerticalAlignClass,
+  IMAGE_ASPECT_RATIO_CLASSES,
+  SectionBackground,
+} from './SectionBackground';
 
 const NEW_ABOUT_ITEM = {
   label: 'NEW',
@@ -25,8 +31,15 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
     showDescription,
     showItems,
     headerAlign,
+    verticalAlign,
+    imageAspectRatio,
+    imageScale,
     mobileOrder,
     bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
     accentColor,
     cardRadius,
     itemGap,
@@ -43,21 +56,31 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
   const isDescriptionVisible = showDescription !== false;
   const isItemsVisible = showItems !== false;
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
+  const bg = getBackgroundOverlayState({
+    bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
+  });
+  const sectionTextColor = bg.resolvedTextColor;
 
   const sectionVars = {
-    ...(bgColor
+    ...(bgColor ? { backgroundColor: bgColor, '--cms-bg': bgColor } : {}),
+    ...(sectionTextColor
       ? {
-          backgroundColor: bgColor,
-          color: getContrastTextColor(bgColor),
-          '--cms-bg': bgColor,
-          '--cms-text': getContrastTextColor(bgColor),
-          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+          color: sectionTextColor,
+          '--cms-text': sectionTextColor,
+          '--cms-muted': `color-mix(in srgb, ${sectionTextColor} 78%, transparent)`,
         }
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
     ...(cardRadius !== undefined ? { '--cms-radius-card': `${cardRadius}px` } : {}),
     ...textSpacing.cssVars,
   } as CSSProperties;
+  const resolvedAspectRatio = imageAspectRatio ?? '4/3';
+  const resolvedImageScale = Math.min(Math.max(imageScale ?? 100, 40), 100);
+  const verticalAlignClass = getVerticalAlignClass(verticalAlign);
 
   const resolveHeaderAlign = (fallback: 'left' | 'center' | 'right') => {
     const a = headerAlign ?? fallback;
@@ -73,10 +96,11 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+        className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
       >
-        <div className="mx-auto w-full max-w-5xl">
+        <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+        <div className="relative z-10 mx-auto w-full max-w-5xl">
           {isHeadingVisible || isDescriptionVisible ? (
             <div className={`mb-10 max-w-2xl @2xl:mb-14 ${align.boxClass} ${align.textClass}`}>
               {isHeadingVisible ? (
@@ -194,10 +218,11 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+        className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
-        <div className="mx-auto w-full max-w-6xl space-y-12 @2xl:space-y-16">
+        <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+        <div className="relative z-10 mx-auto w-full max-w-6xl space-y-12 @2xl:space-y-16">
           {isHeadingVisible || isDescriptionVisible ? (
             <div className={`max-w-2xl ${align.boxClass} ${align.textClass}`}>
               {isHeadingVisible ? (
@@ -238,6 +263,10 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                 const isTextFirstMobile = mobileOrder === 'text-first';
                 const imageOrderClass = `${isTextFirstMobile ? 'order-2' : 'order-1'} ${reversed ? '@5xl:order-2' : '@5xl:order-1'}`;
                 const textOrderClass = `${isTextFirstMobile ? 'order-1' : 'order-2'} ${reversed ? '@5xl:order-1' : '@5xl:order-2'}`;
+                const isAutoAspect = resolvedAspectRatio === 'auto' && Boolean(item.imageUrl);
+                const aspectClass = isAutoAspect
+                  ? ''
+                  : (IMAGE_ASPECT_RATIO_CLASSES[resolvedAspectRatio] ?? 'aspect-[4/3]');
                 return (
                   <ScrollReveal
                     key={`${item.title}-${idx}`}
@@ -245,7 +274,7 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                     animation={animationType}
                     delay={Math.min(idx * 100, 480)}
                     {...getDragProps(idx)}
-                    className={`group/item relative grid grid-cols-1 items-center gap-6 rounded-xl transition-all @5xl:grid-cols-2 @5xl:gap-14 ${getDragClassName(idx)}`}
+                    className={`group/item relative grid grid-cols-1 gap-6 rounded-xl transition-all @5xl:grid-cols-2 @5xl:gap-14 ${verticalAlignClass} ${getDragClassName(idx)}`}
                   >
                     <ItemRemoveButton
                       blockId={id}
@@ -255,8 +284,10 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                       className="absolute right-0 top-0 z-20 -translate-y-1/2 translate-x-1/2 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
                     />
                     <div
-                      className={`aspect-[4/3] w-full overflow-hidden border ${imageOrderClass}`}
+                      className={`mx-auto overflow-hidden border ${aspectClass} ${imageOrderClass}`}
                       style={{
+                        width: `${resolvedImageScale}%`,
+                        maxWidth: '100%',
                         backgroundColor: 'var(--cms-surface)',
                         borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
                         borderRadius: 'var(--cms-radius-card)',
@@ -267,6 +298,11 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
                         path={`props.items.${idx}.imageUrl`}
                         src={item.imageUrl}
                         alt={item.title}
+                        imgClassName={
+                          isAutoAspect
+                            ? 'block h-auto w-full'
+                            : 'h-full w-full object-cover object-center'
+                        }
                       >
                         <div
                           className="flex h-full w-full items-center justify-center p-6 text-sm"
@@ -345,12 +381,14 @@ export function AboutBlock({ id, variant, props }: AboutBlockProps) {
     <section
       id={id}
       {...textSpacing.dataAttrs}
-      className="w-full px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-32"
+      className="relative w-full overflow-hidden px-5 py-16 @2xl:px-10 @2xl:py-24 @5xl:px-16 @5xl:py-32"
       style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
     >
-      <div className={`mx-auto w-full max-w-5xl ${align.textClass}`}>
+      <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+      <div className={`relative z-10 mx-auto w-full max-w-5xl ${align.textClass}`}>
         {isHeadingVisible ? (
           <p
+            data-cms-role="heading"
             className="text-xs font-bold tracking-[0.22em] uppercase"
             style={{ color: 'var(--cms-accent)' }}
           >

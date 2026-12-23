@@ -10,6 +10,7 @@ import { getContrastTextColor, getTextSpacingProps } from '@/lib/utils/theme-var
 import { EditableIcon } from './EditableIcon';
 import { EditableText, ItemAddButton, ItemRemoveButton, useItemDrag } from './EditableText';
 import { ScrollReveal } from './ScrollReveal';
+import { getBackgroundOverlayState, SectionBackground } from './SectionBackground';
 
 const NEW_SERVICE_ITEM = {
   title: '新服務項目',
@@ -29,6 +30,10 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     headerAlign,
     columns,
     bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
     accentColor,
     cardRadius,
     itemGap,
@@ -46,6 +51,18 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
   const isSubheadingVisible = showSubheading !== false && Boolean(subheading);
   const isIconsVisible = showIcons !== false;
   const textSpacing = getTextSpacingProps(lineHeight, letterSpacing, textStyles);
+  const bg = getBackgroundOverlayState({
+    bgColor,
+    bgImageUrl,
+    showOverlay,
+    overlayColor,
+    overlayOpacity,
+  });
+  const headerTextColor = bg.hasBgImage ? bg.resolvedTextColor : undefined;
+  const headerMutedColor =
+    bg.hasBgImage && bg.resolvedTextColor
+      ? `color-mix(in srgb, ${bg.resolvedTextColor} 80%, transparent)`
+      : 'var(--cms-muted)';
 
   const sectionVars = {
     ...(bgColor
@@ -53,8 +70,12 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
           backgroundColor: bgColor,
           color: getContrastTextColor(bgColor),
           '--cms-bg': bgColor,
-          '--cms-text': getContrastTextColor(bgColor),
-          '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+          ...(!bg.hasBgImage
+            ? {
+                '--cms-text': getContrastTextColor(bgColor),
+                '--cms-muted': `color-mix(in srgb, ${getContrastTextColor(bgColor)} 72%, transparent)`,
+              }
+            : {}),
         }
       : {}),
     ...(accentColor ? { '--cms-accent': accentColor } : {}),
@@ -78,12 +99,16 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+        className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
       >
-        <div className="mx-auto w-full max-w-6xl">
+        <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+        <div className="relative z-10 mx-auto w-full max-w-6xl">
           {isHeadingVisible || isSubheadingVisible ? (
-            <div className={`mb-10 max-w-2xl @2xl:mb-12 ${headerBoxClass} ${headerTextClass}`}>
+            <div
+              className={`mb-10 max-w-2xl @2xl:mb-12 ${headerBoxClass} ${headerTextClass}`}
+              style={headerTextColor ? { color: headerTextColor } : undefined}
+            >
               {isHeadingVisible ? (
                 <h2
                   className="text-2xl leading-tight @2xl:text-4xl"
@@ -99,7 +124,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
               {isSubheadingVisible && subheading ? (
                 <p
                   className="mt-3 text-sm leading-relaxed @2xl:text-base"
-                  style={{ color: 'var(--cms-muted)' }}
+                  style={{ color: headerMutedColor }}
                 >
                   <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
                 </p>
@@ -182,12 +207,16 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
       <section
         id={id}
         {...textSpacing.dataAttrs}
-        className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+        className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
         style={{ backgroundColor: 'var(--cms-surface)', color: 'var(--cms-text)', ...sectionVars }}
       >
-        <div className="mx-auto w-full max-w-6xl">
+        <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+        <div className="relative z-10 mx-auto w-full max-w-6xl">
           {isHeadingVisible || isSubheadingVisible ? (
-            <div className={`mb-10 flex flex-col gap-3 @3xl:mb-12 ${headerTextClass}`}>
+            <div
+              className={`mb-10 flex flex-col gap-3 @3xl:mb-12 ${headerTextClass}`}
+              style={headerTextColor ? { color: headerTextColor } : undefined}
+            >
               {isHeadingVisible ? (
                 <h2
                   className="text-2xl leading-tight @2xl:text-4xl"
@@ -203,7 +232,7 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
               {isSubheadingVisible && subheading ? (
                 <p
                   className={`max-w-md text-sm leading-relaxed @2xl:text-base ${headerBoxClass}`}
-                  style={{ color: 'var(--cms-muted)' }}
+                  style={{ color: headerMutedColor }}
                 >
                   <EditableText blockId={id} path="props.subheading" value={subheading} multiline />
                 </p>
@@ -316,10 +345,21 @@ export function ServicesBlock({ id, variant, props }: ServicesBlockProps) {
     <section
       id={id}
       {...textSpacing.dataAttrs}
-      className="w-full px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
-      style={{ backgroundColor: 'var(--cms-bg)', color: 'var(--cms-text)', ...sectionVars }}
+      className="relative w-full overflow-hidden px-5 py-14 @2xl:px-10 @2xl:py-20 @5xl:px-16 @5xl:py-24"
+      style={{
+        backgroundColor: 'var(--cms-bg)',
+        color: headerTextColor ?? 'var(--cms-text)',
+        ...sectionVars,
+        ...(headerTextColor
+          ? ({
+              '--cms-text': headerTextColor,
+              '--cms-muted': headerMutedColor,
+            } as CSSProperties)
+          : {}),
+      }}
     >
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 @5xl:grid-cols-12 @5xl:gap-10">
+      <SectionBackground bgImageUrl={bgImageUrl} {...bg} />
+      <div className="relative z-10 mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 @5xl:grid-cols-12 @5xl:gap-10">
         {isHeadingVisible || isSubheadingVisible ? (
           <div className={`@5xl:col-span-5 ${headerTextClass}`}>
             {isHeadingVisible ? (

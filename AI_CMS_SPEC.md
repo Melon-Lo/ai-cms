@@ -40,7 +40,7 @@ src/
 ├── app/
 │   ├── layout.tsx
 │   ├── page.tsx                    # 首頁 / 專案列表
-│   ├── editor/[siteId]/page.tsx    # 雙欄 AI 編輯器主畫面
+│   ├── editor/[siteId]/page.tsx    # 多面板可停靠／浮動 AI 編輯器主畫面
 │   ├── sites/[slug]/page.tsx       # 公開發布的形象網站動態渲染頁 (SSR/ISR)
 │   └── api/
 │       ├── chat/route.ts           # AI 對話與 Tool Calling API
@@ -58,8 +58,10 @@ src/
 │   │   ├── FaqBlock.tsx
 │   │   └── ContactBlock.tsx
 │   └── editor/
-│       ├── ChatPanel.tsx           # 左側對話與語音輸入面板
-│       ├── PreviewCanvas.tsx       # 右側即時預覽畫布
+│       ├── BlockLibraryDrawer.tsx  # 元件庫與元件設定側欄（可停靠／浮動）
+│       ├── ChatPanel.tsx           # AI 對話與語音輸入面板（可停靠／浮動）
+│       ├── EditorWorkspace.tsx     # 多面板工作區排版（左／右停靠、堆疊、浮動、調寬）
+│       ├── PreviewCanvas.tsx       # 即時預覽畫布
 │       ├── MiniPreviewCard.tsx     # 對話框內的變體縮圖卡片（支援 Hover 預覽）
 │       ├── PreviewToolbar.tsx      # 暫存預覽時的「套用／換風格／取消」浮動列
 │       └── TopBar.tsx              # Undo/Redo、桌機/手機預覽切換、發布按鈕
@@ -266,9 +268,10 @@ export type Site = z.infer<typeof SiteSchema>;
 
 ## 5. 編輯器互動與即時預覽規格（UX）
 
-1. **雙欄佈局**：
-   - 左側（約 30–35% 寬度）：對話面板（文字輸入、語音輸入按鈕、目前選取區塊標籤、AI 回覆與 `MiniPreviewCard`）。
-   - 右側（約 65–70% 寬度）：即時渲染的形象網站預覽畫布，支援桌機／手機寬度切換。
+1. **彈性多面板工作區佈局**：
+   - 支援 **AI 對話面板（`ChatPanel`）**、**元件面板（`BlockLibraryDrawer`，含「元件庫」與「元件設定」分頁）** 與 **即時預覽畫布（`PreviewCanvas`）**。
+   - 兩個側欄面板皆支援**靠左停靠、靠右停靠、浮動視窗、同側上下堆疊**與**拖曳調整寬度／大小**，並記憶排版狀態。
+   - 預覽畫布支援桌機／手機寬度切換、拖曳新增／排序區塊，以及直接點擊編輯文字（支援 `Enter` 換行）、圖片與連結。
 2. **預覽暫存態（`previewPatch`）**：
    - `useEditorStore` 需同時保存 `site`（已確認狀態）與 `previewPatch`（待確認的區塊新增／替換／主題變更）。
    - 當 `previewPatch` 存在時，畫布即時合成並渲染預覽結果，受影響的區塊外框顯示明顯高亮虛線與浮動工具列：`套用此版本`、`換一種風格`、`取消`。
@@ -347,9 +350,9 @@ export type Site = z.infer<typeof SiteSchema>;
 - [ ] 建立 `src/lib/mock/sample-site.ts`（一份完整的咖啡廳或設計工作室形象網站假資料）。
 - [ ] 確認 RWD（桌機／手機）與主題切換渲染正常。
 
-### Phase 2：雙欄編輯器與即時預覽暫存態
+### Phase 2：多面板編輯器與即時預覽暫存態
 - [ ] 建立 `src/store/useEditorStore.ts`，包含 `site`、`previewPatch`、`selectedBlockId`、`past`、`future` 與對應 actions（`setPreviewPatch`、`commitPreviewPatch`、`cancelPreviewPatch`、`undo`、`redo`）。
-- [ ] 建立 `src/app/editor/[siteId]/page.tsx` 雙欄編輯器介面（`ChatPanel`、`PreviewCanvas`、`TopBar`）。
+- [ ] 建立 `src/app/editor/[siteId]/page.tsx` 多面板可停靠／浮動編輯器介面（`EditorWorkspace`、`ChatPanel`、`BlockLibraryDrawer`、`PreviewCanvas`、`TopBar`）。
 - [ ] 實作點擊畫布區塊鎖定 `selectedBlockId` 與高亮選取框。
 - [ ] 實作 `PreviewToolbar`（預覽態時顯示「套用／換風格／取消」）與 `MiniPreviewCard`（支援 Hover 即時切換畫布預覽）。
 - [ ] 先用模擬按鈕測試「新增候選預覽 → Hover 比對 → 套用 → Undo/Redo」全流程無誤。

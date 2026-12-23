@@ -405,7 +405,7 @@ export function EditableText({
   blockId,
   path,
   value,
-  multiline = false,
+  multiline: _multiline = false,
   placeholder = '點擊輸入文字',
   className = '',
 }: EditableTextProps) {
@@ -421,15 +421,15 @@ export function EditableText({
   }, [value]);
 
   if (!enabled) {
-    return className ? <span className={className}>{value}</span> : <>{value}</>;
+    return <span className={`whitespace-pre-line ${className}`.trim()}>{value}</span>;
   }
 
   const handleFocus = (e: FocusEvent<HTMLSpanElement>) => {
-    initialRef.current = e.currentTarget.textContent ?? value;
+    initialRef.current = (e.currentTarget.innerText ?? value).replace(/\r\n/g, '\n');
   };
 
   const handleBlur = (e: FocusEvent<HTMLSpanElement>) => {
-    const raw = (e.currentTarget.textContent ?? '').replace(/\u00a0/g, ' ');
+    const raw = (e.currentTarget.innerText ?? '').replace(/\r\n/g, '\n').replace(/\u00a0/g, ' ');
     // 若使用者刪空只留換行符，清成真正空字串以觸發 :empty placeholder
     const next = raw.trim() === '' ? '' : raw;
     if (next === '' && e.currentTarget.innerHTML !== '') {
@@ -448,9 +448,22 @@ export function EditableText({
       e.currentTarget.blur();
       return;
     }
-    if (!multiline && e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      e.currentTarget.blur();
+      // 使用 insertLineBreak 插入 <br>，避免部分瀏覽器產生多餘的 <div> 包覆或雙重換行
+      if (!document.execCommand('insertLineBreak')) {
+        const selection = window.getSelection();
+        if (selection && selection.rangeCount > 0) {
+          const range = selection.getRangeAt(0);
+          range.deleteContents();
+          const br = document.createElement('br');
+          range.insertNode(br);
+          range.setStartAfter(br);
+          range.setEndAfter(br);
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+      }
     }
   };
 
@@ -480,7 +493,7 @@ export function EditableText({
       onFocus={handleFocus}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
-      className={`cursor-text rounded-[4px] outline-1 outline-offset-2 outline-dashed outline-transparent transition-all duration-150 hover:bg-blue-500/10 hover:outline-blue-400/90 focus:bg-blue-500/10 focus:outline-2 focus:outline-solid focus:outline-blue-500 empty:inline-block empty:min-w-[5.5rem] empty:bg-blue-500/[0.06] empty:px-1.5 empty:outline-blue-400/70 empty:before:pointer-events-none empty:before:text-inherit empty:before:opacity-55 empty:before:italic empty:before:content-[attr(data-placeholder)] ${className}`}
+      className={`cursor-text whitespace-pre-line rounded-[4px] outline-1 outline-offset-2 outline-dashed outline-transparent transition-all duration-150 hover:bg-blue-500/10 hover:outline-blue-400/90 focus:bg-blue-500/10 focus:outline-2 focus:outline-solid focus:outline-blue-500 empty:inline-block empty:min-w-[5.5rem] empty:bg-blue-500/[0.06] empty:px-1.5 empty:outline-blue-400/70 empty:before:pointer-events-none empty:before:text-inherit empty:before:opacity-55 empty:before:italic empty:before:content-[attr(data-placeholder)] ${className}`}
     >
       {value}
     </span>
