@@ -248,7 +248,7 @@ export function TopBar({
             type="button"
             onClick={onToggleChat}
             aria-pressed={isChatOpen}
-            title="開啟／關閉 AI 聊天室"
+            title="開啟／關閉 AI 助理"
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition-colors ${
               isChatOpen
                 ? 'border-zinc-900 bg-zinc-900 text-white'
@@ -256,7 +256,7 @@ export function TopBar({
             }`}
           >
             <MessageSquare className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">AI 聊天室</span>
+            <span className="hidden md:inline">AI 助理</span>
           </button>
         )}
 

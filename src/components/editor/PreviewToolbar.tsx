@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, RefreshCw, Sparkles, X } from 'lucide-react';
+import { Check, RefreshCw, Sparkles } from 'lucide-react';
 
 export interface PreviewToolbarProps {
   label: string;
@@ -9,7 +9,7 @@ export interface PreviewToolbarProps {
   canCycle: boolean;
   onApply: () => void;
   onCycle: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
 }
 
 export function PreviewToolbar({
@@ -19,7 +19,6 @@ export function PreviewToolbar({
   canCycle,
   onApply,
   onCycle,
-  onCancel,
 }: PreviewToolbarProps) {
   return (
     <div
@@ -59,17 +58,6 @@ export function PreviewToolbar({
           換一種風格
         </button>
       )}
-
-      <button
-        type="button"
-        onClick={onCancel}
-        title="放棄此調整並還原"
-        aria-label="打叉放棄此調整"
-        className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-rose-500/80 px-2.5 py-1 font-semibold text-white transition-colors hover:bg-rose-500"
-      >
-        <X className="h-3.5 w-3.5" />
-        放棄
-      </button>
     </div>
   );
 }

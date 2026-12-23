@@ -3,7 +3,9 @@ import { z } from 'zod';
 
 import { type BrandImageResult, searchBrandImages } from '@/lib/images/search';
 import {
+  type Block,
   BlockSchema,
+  CustomTypographySchema,
   RadiusPresetSchema,
   SiteSchema,
   ThemePaletteSchema,
@@ -38,13 +40,81 @@ export const UpdateThemeStyleInputSchema = z.object({
   brandName: z.string().min(1).optional(),
   palette: ThemePaletteSchema.partial().optional(),
   typography: TypographyPresetSchema.optional(),
+  customTypography: CustomTypographySchema.optional(),
   radius: RadiusPresetSchema.optional(),
+  clearColorOverrides: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe(
+      '是否同時清除各區塊個別設定的局部顏色覆寫（bgColor / ctaBgColor / accentColor），讓全站換色一致生效',
+    ),
   previewOnly: z
     .boolean()
     .optional()
     .default(true)
     .describe('預設先進入預覽暫存態讓使用者確認，若為 true 則前端會以 theme previewPatch 呈現'),
 });
+
+/**
+ * 依據 BlockSchema 嚴格驗證並合併 AI 回傳的區塊局部更新，確保產物 100% 相容於編輯器。
+ */
+export function validateAndMergeBlockUpdate(
+  currentBlock: Block,
+  patch: { newVariant?: string; partialProps?: Record<string, unknown> },
+): { ok: true; block: Block; changedKeys: string[] } | { ok: false; error: string } {
+  const changedKeys: string[] = [];
+  const nextProps = { ...(currentBlock.props as Record<string, unknown>) };
+
+  if (patch.partialProps) {
+    for (const [key, value] of Object.entries(patch.partialProps)) {
+      if (value === undefined) continue;
+      nextProps[key] = value;
+      changedKeys.push(key);
+    }
+  }
+
+  const nextVariant =
+    patch.newVariant && patch.newVariant !== currentBlock.variant
+      ? patch.newVariant
+      : currentBlock.variant;
+  if (nextVariant !== currentBlock.variant) {
+    changedKeys.unshift('variant');
+  }
+
+  const candidate = {
+    ...currentBlock,
+    variant: nextVariant,
+    props: nextProps,
+  };
+
+  const parsed = BlockSchema.safeParse(candidate);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    const path = firstIssue?.path.join('.') || 'props';
+    return {
+      ok: false,
+      error: `欄位格式不符合編輯器規格（${path}: ${firstIssue?.message ?? '驗證失敗'}）`,
+    };
+  }
+
+  return {
+    ok: true,
+    block: parsed.data,
+    changedKeys,
+  };
+}
+
+/**
+ * 清除單一區塊上可能蓋過全域主題配色的局部顏色覆寫欄位。
+ */
+export function clearBlockColorOverrides(block: Block): Block {
+  const nextProps = { ...(block.props as Record<string, unknown>) };
+  delete nextProps.bgColor;
+  delete nextProps.accentColor;
+  delete nextProps.ctaBgColor;
+  return { ...block, props: nextProps } as Block;
+}
 
 export const ReorderBlocksInputSchema = z.object({
   pageSlug: z.string().default('home'),
@@ -238,6 +308,7 @@ export function createStyleOnlyTools(onAction: (action: AiToolAction) => void) {
             palette: input.palette,
             typography: input.typography,
             radius: input.radius,
+            clearColorOverrides: false,
             previewOnly: true,
           },
         });

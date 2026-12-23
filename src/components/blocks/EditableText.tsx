@@ -6,11 +6,14 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { ExternalLink, Link2, Mail, Minus, Phone, Plus, X } from 'lucide-react';
 
@@ -579,7 +582,68 @@ export function EditableLink({
   const [isEditingHref, setIsEditingHref] = useState(false);
   const [draftKind, setDraftKind] = useState<LinkKind>(() => detectHrefKind(href));
   const [draftBody, setDraftBody] = useState(() => stripKnownPrefix(href));
+  const [popoverPos, setPopoverPos] = useState<{
+    left: number;
+    top?: number;
+    bottom?: number;
+    width: number;
+  } | null>(null);
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const popoverRef = useRef<HTMLSpanElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const updatePopoverPosition = useCallback(() => {
+    const anchor = anchorRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const margin = 12;
+    const gap = 8;
+    const width = Math.min(340, window.innerWidth - margin * 2);
+    const centeredLeft = rect.left + rect.width / 2 - width / 2;
+    const left = Math.max(margin, Math.min(centeredLeft, window.innerWidth - width - margin));
+    const estimatedHeight = popoverRef.current?.offsetHeight ?? 210;
+    const fitsAbove = rect.top >= estimatedHeight + gap + margin;
+
+    if (fitsAbove) {
+      setPopoverPos({
+        left,
+        bottom: window.innerHeight - rect.top + gap,
+        width,
+      });
+    } else {
+      setPopoverPos({
+        left,
+        top: Math.min(rect.bottom + gap, window.innerHeight - margin),
+        width,
+      });
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!isEditingHref) return;
+    updatePopoverPosition();
+  }, [isEditingHref, draftKind, updatePopoverPosition]);
+
+  useEffect(() => {
+    if (!isEditingHref) return;
+    const handleViewportChange = () => updatePopoverPosition();
+    const handleMouseDown = (event: globalThis.MouseEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (popoverRef.current?.contains(target) || anchorRef.current?.contains(target)) {
+        return;
+      }
+      setIsEditingHref(false);
+    };
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('scroll', handleViewportChange, true);
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => {
+      window.removeEventListener('resize', handleViewportChange);
+      window.removeEventListener('scroll', handleViewportChange, true);
+      document.removeEventListener('mousedown', handleMouseDown);
+    };
+  }, [isEditingHref, updatePopoverPosition]);
 
   if (!enabled) {
     return (
@@ -635,7 +699,7 @@ export function EditableLink({
   };
 
   return (
-    <span className="group/link relative inline-block">
+    <span ref={anchorRef} className="group/link relative inline-block">
       <a
         href={href}
         onClick={(e) => {
@@ -649,16 +713,50 @@ export function EditableLink({
       </a>
 
       {/* Hover action badge showing link target & inline edit (with hover bridge padding) */}
-      <span
-        onClick={(e) => e.stopPropagation()}
-        className={`absolute bottom-full left-1/2 z-40 -translate-x-1/2 pb-2 transition-all duration-150 ${
-          isEditingHref
-            ? 'pointer-events-auto opacity-100'
-            : 'pointer-events-none opacity-0 group-hover/link:pointer-events-auto group-hover/link:opacity-100'
-        }`}
-      >
-        {isEditingHref && hrefPath ? (
-          <span className="flex w-[340px] flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-2.5 text-zinc-900 shadow-xl">
+      {!isEditingHref && (
+        <span
+          onClick={(e) => e.stopPropagation()}
+          className="pointer-events-none absolute bottom-full left-1/2 z-40 -translate-x-1/2 pb-2 opacity-0 transition-all duration-150 group-hover/link:pointer-events-auto group-hover/link:opacity-100"
+        >
+          <span className="flex max-w-[360px] items-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-900/95 px-2.5 py-1 text-sm font-medium text-white shadow-lg ring-1 ring-white/15 backdrop-blur-sm">
+            <Icon className="h-3 w-3 shrink-0 text-blue-300" />
+            <span className="truncate">{info.label}</span>
+            {hrefPath && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openEditor();
+                }}
+                className="ml-0.5 shrink-0 rounded-full bg-blue-500 px-2 py-0.5 text-sm font-semibold text-white transition-colors hover:bg-blue-400"
+              >
+                編輯連結
+              </button>
+            )}
+          </span>
+        </span>
+      )}
+
+      {/* Render editor popover in a portal so it is never clipped by canvas overflow-clip */}
+      {isEditingHref &&
+        hrefPath &&
+        popoverPos &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <span
+            ref={popoverRef}
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              left: `${popoverPos.left}px`,
+              top: popoverPos.top !== undefined ? `${popoverPos.top}px` : undefined,
+              bottom: popoverPos.bottom !== undefined ? `${popoverPos.bottom}px` : undefined,
+              width: `${popoverPos.width}px`,
+            }}
+            className="z-[9999] flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-2.5 text-zinc-900 shadow-xl"
+          >
             <span className="grid grid-cols-4 gap-1 rounded-lg bg-zinc-100 p-0.5">
               {LINK_KIND_META.map((item) => {
                 const active = draftKind === item.id;
@@ -742,27 +840,9 @@ export function EditableLink({
                 儲存
               </button>
             </span>
-          </span>
-        ) : (
-          <span className="flex max-w-[360px] items-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-900/95 px-2.5 py-1 text-sm font-medium text-white shadow-lg ring-1 ring-white/15 backdrop-blur-sm">
-            <Icon className="h-3 w-3 shrink-0 text-blue-300" />
-            <span className="truncate">{info.label}</span>
-            {hrefPath && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  openEditor();
-                }}
-                className="ml-0.5 shrink-0 rounded-full bg-blue-500 px-2 py-0.5 text-sm font-semibold text-white transition-colors hover:bg-blue-400"
-              >
-                編輯連結
-              </button>
-            )}
-          </span>
+          </span>,
+          document.body,
         )}
-      </span>
     </span>
   );
 }

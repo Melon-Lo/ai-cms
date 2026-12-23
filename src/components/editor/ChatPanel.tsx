@@ -10,6 +10,7 @@ import {
 
 import {
   Bot,
+  Check,
   ChevronDown,
   GripHorizontal,
   Layers,
@@ -29,11 +30,15 @@ import {
   X,
 } from 'lucide-react';
 
-import type { AiToolAction } from '@/lib/ai/tools';
+import {
+  type AiToolAction,
+  clearBlockColorOverrides,
+  validateAndMergeBlockUpdate,
+} from '@/lib/ai/tools';
 import type { AiQuotaSummary } from '@/lib/db/ai-usage';
 import { BLOCK_LABELS, getBlockTitleSummary, getVariantLabel } from '@/lib/editor/block-meta';
 import type { BrandImageResult } from '@/lib/images/search';
-import type { Block } from '@/lib/schemas';
+import type { Block, Theme } from '@/lib/schemas';
 import { useEditorStore } from '@/store/useEditorStore';
 
 import { MiniPreviewCard } from './MiniPreviewCard';
@@ -87,7 +92,33 @@ interface ChatMessage {
     insertAfterBlockId?: string;
     label: string;
     candidates: Block[];
+    candidateLabels?: string[];
+    selectedIndex?: number;
     committedIndex?: number;
+  };
+  themeProposal?: {
+    id: string;
+    originalTheme: Theme;
+    proposedTheme: Theme;
+    themePatch: Partial<Theme>;
+    clearColorOverrides?: boolean;
+    selected: 'original' | 'modified';
+    committedChoice?: 'original' | 'modified';
+  };
+  reorderProposal?: {
+    id: string;
+    pageSlug: string;
+    originalOrder: Array<{ id: string; label: string }>;
+    proposedOrder: Array<{ id: string; label: string }>;
+    selected: 'original' | 'modified';
+    committedChoice?: 'original' | 'modified';
+  };
+  deleteProposal?: {
+    id: string;
+    blockId: string;
+    blockLabel: string;
+    selected: 'original' | 'modified';
+    committedChoice?: 'original' | 'modified';
   };
   imageResults?: {
     blockId: string;
@@ -103,11 +134,59 @@ function nextMsgId(): string {
   return `msg_${msgSeq}`;
 }
 
+const TYPOGRAPHY_LABELS: Record<Theme['typography'], string> = {
+  'modern-sans': '現代無襯線',
+  'elegant-serif': '優雅襯線',
+  'bold-editorial': '編輯粗體',
+};
+
+const RADIUS_LABELS: Record<Theme['radius'], string> = {
+  none: '直角',
+  sm: '小圓角',
+  md: '中圓角',
+  full: '全圓角',
+};
+
+function cloneTheme(theme: Theme): Theme {
+  return {
+    ...theme,
+    palette: { ...theme.palette },
+    ...(theme.customTypography ? { customTypography: { ...theme.customTypography } } : {}),
+  };
+}
+
+function ThemeOptionSummary({ theme }: { theme: Theme }) {
+  const swatches = [
+    { label: '主色', color: theme.palette.primary },
+    { label: '強調色', color: theme.palette.accent },
+    { label: '背景', color: theme.palette.background },
+    { label: '表面', color: theme.palette.surface },
+    { label: '文字', color: theme.palette.text },
+  ];
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-1">
+        {swatches.map((s) => (
+          <span
+            key={s.label}
+            title={`${s.label}：${s.color}`}
+            className="h-4 w-4 rounded-full border border-black/15 shadow-xs"
+            style={{ backgroundColor: s.color }}
+          />
+        ))}
+      </div>
+      <span className="text-xs text-zinc-500">
+        {TYPOGRAPHY_LABELS[theme.typography]} · {RADIUS_LABELS[theme.radius]}
+      </span>
+    </div>
+  );
+}
+
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: 'msg_welcome',
     role: 'assistant',
-    text: '嗨！目前 AI 助理專注於協助「調整網站樣式」（全站配色、字體與圓角）。你可以直接描述想要的風格，或點上方「快捷指令」取得靈感。',
+    text: '嗨！我可以幫你調整全站樣式（配色、字體、圓角）、修改區塊文案與版型、新增／刪除／排序區塊，或搜尋圖片。所有修改都會先在聊天室提供「原本的」與「修改過後的」選項讓你預覽並打勾確認。',
   },
 ];
 
@@ -190,6 +269,8 @@ export function ChatPanel({
   const activePageSlug = useEditorStore((s) => s.activePageSlug);
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
   const previewPatch = useEditorStore((s) => s.previewPatch);
+  const lastCommittedPreview = useEditorStore((s) => s.lastCommittedPreview);
+  const handledCommitNonceRef = useRef<number>(0);
   const chatDockMode = useEditorStore((s) => s.chatDockMode);
   const chatWidth = useEditorStore((s) => s.chatWidth);
   const setChatDockMode = useEditorStore((s) => s.setChatDockMode);
@@ -198,6 +279,8 @@ export function ChatPanel({
   const commitPreviewPatch = useEditorStore((s) => s.commitPreviewPatch);
   const cancelPreviewPatch = useEditorStore((s) => s.cancelPreviewPatch);
   const applyBlockUpdate = useEditorStore((s) => s.applyBlockUpdate);
+  const reorderBlocks = useEditorStore((s) => s.reorderBlocks);
+  const deleteBlock = useEditorStore((s) => s.deleteBlock);
 
   const activePage = site.pages.find((p) => p.slug === activePageSlug) ?? site.pages[0];
   const selectedBlock = activePage?.blocks.find((b) => b.id === selectedBlockId) ?? null;
@@ -213,6 +296,56 @@ export function ChatPanel({
     if (!attachBlockRequest) return;
     textareaRef.current?.focus();
   }, [attachBlockRequest]);
+
+  // 同步畫布上方「保留」按鈕的套用結果到聊天室卡片，鎖定未選中的選項
+  useEffect(() => {
+    if (!lastCommittedPreview) return;
+    if (lastCommittedPreview.nonce <= handledCommitNonceRef.current) return;
+    handledCommitNonceRef.current = lastCommittedPreview.nonce;
+
+    setMessages((prev) => {
+      let matched = false;
+      const next = prev.map((msg) => {
+        if (lastCommittedPreview.kind === 'theme' && msg.themeProposal) {
+          const isMatch = lastCommittedPreview.proposalId
+            ? msg.themeProposal.id === lastCommittedPreview.proposalId
+            : msg.themeProposal.committedChoice === undefined;
+          if (!isMatch || msg.themeProposal.committedChoice !== undefined) return msg;
+          matched = true;
+          return {
+            ...msg,
+            themeProposal: {
+              ...msg.themeProposal,
+              selected: 'modified' as const,
+              committedChoice: 'modified' as const,
+            },
+          };
+        }
+
+        if (lastCommittedPreview.kind === 'block' && msg.proposal) {
+          const isMatch = lastCommittedPreview.proposalId
+            ? msg.proposal.id === lastCommittedPreview.proposalId
+            : msg.proposal.committedIndex === undefined &&
+              (!lastCommittedPreview.targetBlockId ||
+                msg.proposal.targetBlockId === lastCommittedPreview.targetBlockId);
+          if (!isMatch || msg.proposal.committedIndex !== undefined) return msg;
+          matched = true;
+          const chosenIndex = lastCommittedPreview.chosenIndex ?? msg.proposal.selectedIndex ?? 0;
+          return {
+            ...msg,
+            proposal: {
+              ...msg.proposal,
+              selectedIndex: chosenIndex,
+              committedIndex: chosenIndex,
+            },
+          };
+        }
+
+        return msg;
+      });
+      return matched ? next : prev;
+    });
+  }, [lastCommittedPreview]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -290,36 +423,235 @@ export function ChatPanel({
     actions: AiToolAction[],
   ): {
     proposal?: ChatMessage['proposal'];
+    themeProposal?: ChatMessage['themeProposal'];
+    reorderProposal?: ChatMessage['reorderProposal'];
+    deleteProposal?: ChatMessage['deleteProposal'];
     imageResults?: ChatMessage['imageResults'];
     notice?: string;
   } => {
-    let blockedNotice: string | undefined;
+    const notices: string[] = [];
+    let proposal: ChatMessage['proposal'];
+    let themeProposal: ChatMessage['themeProposal'];
+    let reorderProposal: ChatMessage['reorderProposal'];
+    let deleteProposal: ChatMessage['deleteProposal'];
+    let imageResults: ChatMessage['imageResults'];
+
+    const currentBlocks = activePage?.blocks ?? [];
 
     for (const action of actions) {
-      // 僅允許調整網站樣式（配色、字體、圓角），忽略所有其他變更工具
-      if (action.type !== 'update_theme_style') {
-        blockedNotice =
-          '※ 目前 AI 助理僅開放調整網站樣式（配色、字體與圓角），區塊佈局、文字內容與圖片請直接在畫布或左側區塊庫手動編輯。';
+      if (action.type === 'update_theme_style') {
+        const originalTheme = cloneTheme(site.theme);
+        const themePatch: Partial<Theme> = {
+          ...(action.payload.brandName ? { brandName: action.payload.brandName } : {}),
+          ...(action.payload.typography ? { typography: action.payload.typography } : {}),
+          ...(action.payload.customTypography
+            ? { customTypography: action.payload.customTypography }
+            : {}),
+          ...(action.payload.radius ? { radius: action.payload.radius } : {}),
+          ...(action.payload.palette
+            ? { palette: { ...site.theme.palette, ...action.payload.palette } }
+            : {}),
+        };
+        const proposedTheme: Theme = {
+          ...originalTheme,
+          ...themePatch,
+          palette: {
+            ...originalTheme.palette,
+            ...(themePatch.palette ?? {}),
+          },
+        };
+
+        themeProposal = {
+          id: nextMsgId(),
+          originalTheme,
+          proposedTheme,
+          themePatch,
+          clearColorOverrides: action.payload.clearColorOverrides,
+          selected: 'modified',
+        };
+
+        setPreviewPatch({
+          kind: 'theme',
+          proposalId: themeProposal.id,
+          label: '主題風格預覽',
+          themePatch,
+        });
         continue;
       }
 
-      const themePatch = {
-        ...(action.payload.typography ? { typography: action.payload.typography } : {}),
-        ...(action.payload.radius ? { radius: action.payload.radius } : {}),
-        ...(action.payload.palette
-          ? { palette: { ...site.theme.palette, ...action.payload.palette } }
-          : {}),
-      };
+      if (action.type === 'apply_block_update') {
+        const targetBlock = currentBlocks.find((b) => b.id === action.payload.blockId);
+        if (!targetBlock) {
+          notices.push(`※ 找不到要修改的區塊（id: ${action.payload.blockId}）。`);
+          continue;
+        }
+        const validated = validateAndMergeBlockUpdate(targetBlock, action.payload);
+        if (!validated.ok) {
+          notices.push(`※ 修改未套用：${validated.error}`);
+          continue;
+        }
+        const originalCopy = JSON.parse(JSON.stringify(targetBlock)) as Block;
+        proposal = {
+          id: nextMsgId(),
+          action: 'replace',
+          targetBlockId: targetBlock.id,
+          label: `修改${BLOCK_LABELS[targetBlock.type]}`,
+          candidates: [originalCopy, validated.block],
+          candidateLabels: ['原本的', '修改過後的'],
+          selectedIndex: 1,
+        };
+        setPreviewPatch({
+          kind: 'block',
+          proposalId: proposal.id,
+          action: 'replace',
+          label: proposal.label,
+          targetBlockId: targetBlock.id,
+          candidates: JSON.parse(JSON.stringify(proposal.candidates)) as Block[],
+          activeCandidateIndex: 1,
+        });
+        continue;
+      }
 
-      // 一律先進入主題預覽模式，由使用者打勾「保留」或打叉「放棄」
-      setPreviewPatch({
-        kind: 'theme',
-        label: '主題風格預覽',
-        themePatch,
-      });
+      if (action.type === 'propose_block_preview') {
+        const replaceTargetId =
+          action.payload.action === 'replace'
+            ? (action.payload.targetBlockId ?? attachedBlock?.id ?? selectedBlockId ?? undefined)
+            : action.payload.targetBlockId;
+
+        if (action.payload.action === 'replace' && replaceTargetId) {
+          const targetBlock = currentBlocks.find((b) => b.id === replaceTargetId);
+          if (targetBlock) {
+            const originalCopy = JSON.parse(JSON.stringify(targetBlock)) as Block;
+            const nextCandidates = action.payload.candidates.map((c) => ({
+              ...(JSON.parse(JSON.stringify(c)) as Block),
+              id: targetBlock.id,
+            }));
+            const allCandidates = [originalCopy, ...nextCandidates];
+            const candidateLabels = [
+              '原本的',
+              ...nextCandidates.map((_, idx) =>
+                nextCandidates.length === 1 ? '修改過後的' : `修改方案 ${idx + 1}`,
+              ),
+            ];
+            proposal = {
+              id: nextMsgId(),
+              action: 'replace',
+              targetBlockId: targetBlock.id,
+              label: action.payload.label,
+              candidates: allCandidates,
+              candidateLabels,
+              selectedIndex: 1,
+            };
+            setPreviewPatch({
+              kind: 'block',
+              proposalId: proposal.id,
+              action: 'replace',
+              label: action.payload.label,
+              targetBlockId: targetBlock.id,
+              candidates: JSON.parse(JSON.stringify(allCandidates)) as Block[],
+              activeCandidateIndex: 1,
+            });
+            continue;
+          }
+        }
+
+        proposal = {
+          id: nextMsgId(),
+          action: action.payload.action,
+          targetBlockId: replaceTargetId,
+          insertAfterBlockId: action.payload.insertAfterBlockId,
+          label: action.payload.label,
+          candidates: JSON.parse(JSON.stringify(action.payload.candidates)) as Block[],
+          candidateLabels: action.payload.candidates.map((_, idx) =>
+            action.payload.candidates.length === 1 ? '新增區塊' : `新增方案 ${idx + 1}`,
+          ),
+          selectedIndex: 0,
+        };
+        setPreviewPatch({
+          kind: 'block',
+          proposalId: proposal.id,
+          action: action.payload.action,
+          label: action.payload.label,
+          targetBlockId: replaceTargetId,
+          insertAfterBlockId: action.payload.insertAfterBlockId,
+          candidates: JSON.parse(JSON.stringify(action.payload.candidates)) as Block[],
+          activeCandidateIndex: 0,
+        });
+        continue;
+      }
+
+      if (action.type === 'reorder_blocks') {
+        const blockMap = new Map(currentBlocks.map((b) => [b.id, b]));
+        const originalOrder = currentBlocks.map((b) => ({
+          id: b.id,
+          label: `${BLOCK_LABELS[b.type]}（${getBlockTitleSummary(b)}）`,
+        }));
+        const proposedIds: string[] = [];
+        const seen = new Set<string>();
+        for (const id of action.payload.orderedBlockIds) {
+          if (blockMap.has(id) && !seen.has(id)) {
+            proposedIds.push(id);
+            seen.add(id);
+          }
+        }
+        for (const b of currentBlocks) {
+          if (!seen.has(b.id)) proposedIds.push(b.id);
+        }
+        const proposedOrder = proposedIds.map((id) => {
+          const b = blockMap.get(id)!;
+          return {
+            id,
+            label: `${BLOCK_LABELS[b.type]}（${getBlockTitleSummary(b)}）`,
+          };
+        });
+        reorderProposal = {
+          id: nextMsgId(),
+          pageSlug: action.payload.pageSlug || activePageSlug,
+          originalOrder,
+          proposedOrder,
+          selected: 'modified',
+        };
+        continue;
+      }
+
+      if (action.type === 'delete_block') {
+        const targetBlock = currentBlocks.find((b) => b.id === action.payload.blockId);
+        if (!targetBlock) {
+          notices.push(`※ 找不到要刪除的區塊（id: ${action.payload.blockId}）。`);
+          continue;
+        }
+        deleteProposal = {
+          id: nextMsgId(),
+          blockId: targetBlock.id,
+          blockLabel: `${BLOCK_LABELS[targetBlock.type]}（${getBlockTitleSummary(targetBlock)}）`,
+          selected: 'modified',
+        };
+        continue;
+      }
+
+      if (action.type === 'fetch_brand_images') {
+        imageResults = {
+          blockId: action.payload.blockId,
+          source: action.payload.source,
+          keywords: action.payload.searchKeywords,
+          images: action.payload.images,
+        };
+        continue;
+      }
+
+      if (action.type === 'generate_site_blueprint') {
+        notices.push('※ 為避免直接覆蓋整站內容，整站骨架生成請先確認或改以單一區塊方式逐步調整。');
+      }
     }
 
-    return { notice: blockedNotice };
+    return {
+      proposal,
+      themeProposal,
+      reorderProposal,
+      deleteProposal,
+      imageResults,
+      notice: notices.length > 0 ? notices.join('\n') : undefined,
+    };
   };
 
   const sendMessage = async (text: string) => {
@@ -395,7 +727,8 @@ export function ChatPanel({
         return;
       }
 
-      const { proposal, imageResults, notice } = dispatchToolActions(data.toolActions ?? []);
+      const { proposal, themeProposal, reorderProposal, deleteProposal, imageResults, notice } =
+        dispatchToolActions(data.toolActions ?? []);
 
       const baseText = data.text ?? '已完成操作。';
       const displayText = notice ? `${baseText}\n\n${notice}` : baseText;
@@ -409,6 +742,9 @@ export function ChatPanel({
           mode: data.mode,
           provider: data.provider,
           proposal,
+          themeProposal,
+          reorderProposal,
+          deleteProposal,
           imageResults,
         },
       ]);
@@ -426,34 +762,174 @@ export function ChatPanel({
     }
   };
 
+  const handlePreviewThemeOption = (
+    messageId: string,
+    themeProposal: NonNullable<ChatMessage['themeProposal']>,
+    choice: 'original' | 'modified',
+  ) => {
+    if (choice === 'original') {
+      cancelPreviewPatch();
+    } else {
+      setPreviewPatch({
+        kind: 'theme',
+        proposalId: themeProposal.id,
+        label: '主題風格預覽',
+        themePatch: themeProposal.themePatch,
+      });
+    }
+
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId && msg.themeProposal
+          ? { ...msg, themeProposal: { ...msg.themeProposal, selected: choice } }
+          : msg,
+      ),
+    );
+  };
+
+  const handleConfirmThemeOption = (
+    messageId: string,
+    themeProposal: NonNullable<ChatMessage['themeProposal']>,
+    choice: 'original' | 'modified',
+  ) => {
+    if (choice === 'original') {
+      cancelPreviewPatch();
+    } else {
+      setPreviewPatch({
+        kind: 'theme',
+        proposalId: themeProposal.id,
+        label: '主題風格預覽',
+        themePatch: themeProposal.themePatch,
+      });
+      commitPreviewPatch();
+      if (themeProposal.clearColorOverrides) {
+        const blocks = activePage?.blocks ?? [];
+        for (const b of blocks) {
+          applyBlockUpdate(b.id, (current) => clearBlockColorOverrides(current));
+        }
+      }
+    }
+
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId && msg.themeProposal
+          ? {
+              ...msg,
+              themeProposal: {
+                ...msg.themeProposal,
+                selected: choice,
+                committedChoice: choice,
+              },
+            }
+          : msg,
+      ),
+    );
+  };
+
+  const handlePreviewCandidateFromCard = (
+    messageId: string,
+    proposal: NonNullable<ChatMessage['proposal']>,
+    candidateIndex: number,
+  ) => {
+    setPreviewPatch({
+      kind: 'block',
+      proposalId: proposal.id,
+      action: proposal.action,
+      label: proposal.label,
+      targetBlockId: proposal.targetBlockId,
+      insertAfterBlockId: proposal.insertAfterBlockId,
+      candidates: JSON.parse(JSON.stringify(proposal.candidates)) as Block[],
+      activeCandidateIndex: candidateIndex,
+    });
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId && msg.proposal
+          ? { ...msg, proposal: { ...msg.proposal, selectedIndex: candidateIndex } }
+          : msg,
+      ),
+    );
+  };
+
+  const handleConfirmReorderOption = (
+    messageId: string,
+    reorderProposal: NonNullable<ChatMessage['reorderProposal']>,
+    choice: 'original' | 'modified',
+  ) => {
+    if (choice === 'modified') {
+      reorderBlocks(
+        reorderProposal.pageSlug,
+        reorderProposal.proposedOrder.map((item) => item.id),
+      );
+    }
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId && msg.reorderProposal
+          ? {
+              ...msg,
+              reorderProposal: {
+                ...msg.reorderProposal,
+                selected: choice,
+                committedChoice: choice,
+              },
+            }
+          : msg,
+      ),
+    );
+  };
+
+  const handleConfirmDeleteOption = (
+    messageId: string,
+    deleteProposal: NonNullable<ChatMessage['deleteProposal']>,
+    choice: 'original' | 'modified',
+  ) => {
+    if (choice === 'modified') {
+      deleteBlock(deleteProposal.blockId);
+    }
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId && msg.deleteProposal
+          ? {
+              ...msg,
+              deleteProposal: {
+                ...msg.deleteProposal,
+                selected: choice,
+                committedChoice: choice,
+              },
+            }
+          : msg,
+      ),
+    );
+  };
+
   const handleApplyCandidateFromCard = (
     messageId: string,
     proposal: NonNullable<ChatMessage['proposal']>,
     candidateIndex: number,
   ) => {
-    const isSamePatchActive =
-      previewPatch?.kind === 'block' &&
-      previewPatch.candidates.length === proposal.candidates.length &&
-      previewPatch.candidates[0]?.id === proposal.candidates[0]?.id;
-
-    if (!isSamePatchActive) {
-      setPreviewPatch({
-        kind: 'block',
-        action: proposal.action,
-        label: proposal.label,
-        targetBlockId: proposal.targetBlockId,
-        insertAfterBlockId: proposal.insertAfterBlockId,
-        candidates: proposal.candidates,
-        activeCandidateIndex: candidateIndex,
-      });
-    }
+    setPreviewPatch({
+      kind: 'block',
+      proposalId: proposal.id,
+      action: proposal.action,
+      label: proposal.label,
+      targetBlockId: proposal.targetBlockId,
+      insertAfterBlockId: proposal.insertAfterBlockId,
+      candidates: JSON.parse(JSON.stringify(proposal.candidates)) as Block[],
+      activeCandidateIndex: candidateIndex,
+    });
 
     commitPreviewPatch(candidateIndex);
 
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === messageId && msg.proposal
-          ? { ...msg, proposal: { ...msg.proposal, committedIndex: candidateIndex } }
+          ? {
+              ...msg,
+              proposal: {
+                ...msg.proposal,
+                selectedIndex: candidateIndex,
+                committedIndex: candidateIndex,
+              },
+            }
           : msg,
       ),
     );
@@ -611,7 +1087,7 @@ export function ChatPanel({
           ) : (
             <Bot className="h-3.5 w-3.5 text-indigo-500" />
           )}
-          <span>AI 聊天室</span>
+          <span>AI 助理</span>
           {isFloating && (
             <span className="hidden text-sm font-normal text-zinc-400 sm:inline">可拖曳</span>
           )}
@@ -685,8 +1161,8 @@ export function ChatPanel({
             <button
               type="button"
               onClick={onClose}
-              title="關閉 AI 聊天室"
-              aria-label="關閉 AI 聊天室"
+              title="關閉 AI 助理"
+              aria-label="關閉 AI 助理"
               className="rounded p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
             >
               <X className="h-3.5 w-3.5" />
@@ -831,8 +1307,10 @@ export function ChatPanel({
               const isProposalActive =
                 msg.proposal &&
                 previewPatch?.kind === 'block' &&
-                previewPatch.candidates.length === msg.proposal.candidates.length &&
-                previewPatch.candidates[0]?.id === msg.proposal.candidates[0]?.id;
+                (previewPatch.proposalId
+                  ? previewPatch.proposalId === msg.proposal.id
+                  : previewPatch.candidates.length === msg.proposal.candidates.length &&
+                    previewPatch.candidates[0]?.id === msg.proposal.candidates[0]?.id);
 
               return (
                 <div
@@ -869,26 +1347,334 @@ export function ChatPanel({
                     </div>
                   </div>
 
-                  {/* Embedded MiniPreviewCard Candidates */}
-                  {msg.proposal && (
+                  {/* Embedded Theme Comparison Options (Original vs Modified) */}
+                  {msg.themeProposal && (
                     <div className="w-full space-y-2 pl-8">
-                      {msg.proposal.candidates.map((candidate, idx) => {
-                        const isCardActive = Boolean(
-                          isProposalActive &&
-                          previewPatch?.kind === 'block' &&
-                          previewPatch.activeCandidateIndex === idx,
-                        );
+                      {(
+                        [
+                          {
+                            key: 'original' as const,
+                            title: '原本的',
+                            theme: msg.themeProposal.originalTheme,
+                          },
+                          {
+                            key: 'modified' as const,
+                            title: '修改過後的',
+                            theme: msg.themeProposal.proposedTheme,
+                          },
+                        ] as const
+                      ).map((opt) => {
+                        const tp = msg.themeProposal!;
+                        const isCommitted = tp.committedChoice !== undefined;
+                        const isChosen = tp.committedChoice === opt.key;
+                        const isSelected = !isCommitted && tp.selected === opt.key;
 
                         return (
-                          <MiniPreviewCard
-                            key={`${msg.proposal!.id}_${candidate.variant}_${idx}`}
-                            block={candidate}
-                            theme={site.theme}
-                            index={idx}
-                            isActive={isCardActive}
-                            isCommitted={msg.proposal!.committedIndex === idx}
-                            onApply={() => handleApplyCandidateFromCard(msg.id, msg.proposal!, idx)}
-                          />
+                          <div
+                            key={`${tp.id}_${opt.key}`}
+                            role="button"
+                            tabIndex={isCommitted ? -1 : 0}
+                            onClick={() => {
+                              if (!isCommitted) handlePreviewThemeOption(msg.id, tp, opt.key);
+                            }}
+                            onKeyDown={(e) => {
+                              if (!isCommitted && (e.key === 'Enter' || e.key === ' ')) {
+                                e.preventDefault();
+                                handlePreviewThemeOption(msg.id, tp, opt.key);
+                              }
+                            }}
+                            className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 transition-all ${
+                              isCommitted
+                                ? isChosen
+                                  ? 'border-emerald-300 bg-emerald-50/70'
+                                  : 'border-zinc-200/70 bg-zinc-50/50 opacity-60'
+                                : isSelected
+                                  ? 'cursor-pointer border-indigo-500 bg-indigo-50/60 ring-1 ring-indigo-500/30'
+                                  : 'cursor-pointer border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-sm font-semibold text-zinc-900">
+                                  {opt.title}
+                                </span>
+                                {isSelected && (
+                                  <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-xs font-medium text-indigo-700">
+                                    預覽中
+                                  </span>
+                                )}
+                                {isChosen && (
+                                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
+                                    已套用
+                                  </span>
+                                )}
+                              </div>
+                              <ThemeOptionSummary theme={opt.theme} />
+                            </div>
+
+                            {!isCommitted && (
+                              <button
+                                type="button"
+                                aria-label={`確認選擇${opt.title}`}
+                                title={`確認採用「${opt.title}」`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleConfirmThemeOption(msg.id, tp, opt.key);
+                                }}
+                                className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+                                  isSelected
+                                    ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700'
+                                    : 'border border-zinc-200 bg-white text-zinc-500 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700'
+                                }`}
+                              >
+                                <Check className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Embedded Block Comparison Options (Original vs Modified) / MiniPreviewCard */}
+                  {msg.proposal && (
+                    <div className="w-full space-y-2 pl-8">
+                      {msg.proposal.candidateLabels && msg.proposal.action === 'replace'
+                        ? msg.proposal.candidates.map((candidate, idx) => {
+                            const p = msg.proposal!;
+                            const isCommitted = p.committedIndex !== undefined;
+                            const isChosen = p.committedIndex === idx;
+                            const isSelected =
+                              !isCommitted &&
+                              ((isProposalActive &&
+                                previewPatch?.kind === 'block' &&
+                                previewPatch.activeCandidateIndex === idx) ||
+                                (!isProposalActive && p.selectedIndex === idx));
+                            const title = p.candidateLabels?.[idx] ?? `方案 ${idx + 1}`;
+                            const summary = getBlockTitleSummary(candidate);
+
+                            return (
+                              <div
+                                key={`${p.id}_${candidate.variant}_${idx}`}
+                                role="button"
+                                tabIndex={isCommitted ? -1 : 0}
+                                onClick={() => {
+                                  if (!isCommitted) {
+                                    handlePreviewCandidateFromCard(msg.id, p, idx);
+                                  }
+                                }}
+                                onKeyDown={(e) => {
+                                  if (!isCommitted && (e.key === 'Enter' || e.key === ' ')) {
+                                    e.preventDefault();
+                                    handlePreviewCandidateFromCard(msg.id, p, idx);
+                                  }
+                                }}
+                                className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 transition-all ${
+                                  isCommitted
+                                    ? isChosen
+                                      ? 'border-emerald-300 bg-emerald-50/70'
+                                      : 'border-zinc-200/70 bg-zinc-50/50 opacity-60'
+                                    : isSelected
+                                      ? 'cursor-pointer border-indigo-500 bg-indigo-50/60 ring-1 ring-indigo-500/30'
+                                      : 'cursor-pointer border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50'
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-sm font-semibold text-zinc-900">
+                                      {title}
+                                    </span>
+                                    {isSelected && (
+                                      <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-xs font-medium text-indigo-700">
+                                        預覽中
+                                      </span>
+                                    )}
+                                    {isChosen && (
+                                      <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
+                                        已套用
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="mt-1 truncate text-xs text-zinc-500">
+                                    {BLOCK_LABELS[candidate.type]} ·{' '}
+                                    {getVariantLabel(candidate.variant)}
+                                    {summary ? ` · ${summary}` : ''}
+                                  </p>
+                                </div>
+
+                                {!isCommitted && (
+                                  <button
+                                    type="button"
+                                    aria-label={`確認選擇${title}`}
+                                    title={`確認採用「${title}」`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleApplyCandidateFromCard(msg.id, p, idx);
+                                    }}
+                                    className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+                                      isSelected
+                                        ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700'
+                                        : 'border border-zinc-200 bg-white text-zinc-500 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700'
+                                    }`}
+                                  >
+                                    <Check className="h-4 w-4" />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })
+                        : msg.proposal.candidates.map((candidate, idx) => {
+                            const isCardActive = Boolean(
+                              isProposalActive &&
+                              previewPatch?.kind === 'block' &&
+                              previewPatch.activeCandidateIndex === idx,
+                            );
+
+                            return (
+                              <MiniPreviewCard
+                                key={`${msg.proposal!.id}_${candidate.variant}_${idx}`}
+                                block={candidate}
+                                theme={site.theme}
+                                index={idx}
+                                isActive={isCardActive}
+                                isCommitted={msg.proposal!.committedIndex === idx}
+                                onApply={() =>
+                                  handleApplyCandidateFromCard(msg.id, msg.proposal!, idx)
+                                }
+                              />
+                            );
+                          })}
+                    </div>
+                  )}
+
+                  {/* Embedded Reorder Comparison Options */}
+                  {msg.reorderProposal && (
+                    <div className="w-full space-y-2 pl-8">
+                      {(
+                        [
+                          {
+                            key: 'original' as const,
+                            title: '原本的順序',
+                            items: msg.reorderProposal.originalOrder,
+                          },
+                          {
+                            key: 'modified' as const,
+                            title: '修改過後的順序',
+                            items: msg.reorderProposal.proposedOrder,
+                          },
+                        ] as const
+                      ).map((opt) => {
+                        const rp = msg.reorderProposal!;
+                        const isCommitted = rp.committedChoice !== undefined;
+                        const isChosen = rp.committedChoice === opt.key;
+                        return (
+                          <div
+                            key={`${rp.id}_${opt.key}`}
+                            className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 transition-all ${
+                              isCommitted
+                                ? isChosen
+                                  ? 'border-emerald-300 bg-emerald-50/70'
+                                  : 'border-zinc-200/70 bg-zinc-50/50 opacity-60'
+                                : opt.key === 'modified'
+                                  ? 'border-indigo-500 bg-indigo-50/60 ring-1 ring-indigo-500/30'
+                                  : 'border-zinc-200 bg-white'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-sm font-semibold text-zinc-900">
+                                  {opt.title}
+                                </span>
+                                {isChosen && (
+                                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
+                                    已套用
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-1 truncate text-xs text-zinc-500">
+                                {opt.items.map((item) => item.label).join(' → ')}
+                              </p>
+                            </div>
+                            {!isCommitted && (
+                              <button
+                                type="button"
+                                aria-label={`確認選擇${opt.title}`}
+                                title={`確認採用「${opt.title}」`}
+                                onClick={() => handleConfirmReorderOption(msg.id, rp, opt.key)}
+                                className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+                                  opt.key === 'modified'
+                                    ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700'
+                                    : 'border border-zinc-200 bg-white text-zinc-500 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700'
+                                }`}
+                              >
+                                <Check className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Embedded Delete Confirmation Options */}
+                  {msg.deleteProposal && (
+                    <div className="w-full space-y-2 pl-8">
+                      {(
+                        [
+                          {
+                            key: 'original' as const,
+                            title: '原本的（保留區塊）',
+                          },
+                          {
+                            key: 'modified' as const,
+                            title: `修改過後的（刪除：${msg.deleteProposal.blockLabel}）`,
+                          },
+                        ] as const
+                      ).map((opt) => {
+                        const dp = msg.deleteProposal!;
+                        const isCommitted = dp.committedChoice !== undefined;
+                        const isChosen = dp.committedChoice === opt.key;
+                        return (
+                          <div
+                            key={`${dp.id}_${opt.key}`}
+                            className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 transition-all ${
+                              isCommitted
+                                ? isChosen
+                                  ? 'border-emerald-300 bg-emerald-50/70'
+                                  : 'border-zinc-200/70 bg-zinc-50/50 opacity-60'
+                                : opt.key === 'modified'
+                                  ? 'border-rose-400 bg-rose-50/60'
+                                  : 'border-zinc-200 bg-white'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate text-sm font-semibold text-zinc-900">
+                                  {opt.title}
+                                </span>
+                                {isChosen && (
+                                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
+                                    已套用
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            {!isCommitted && (
+                              <button
+                                type="button"
+                                aria-label={`確認選擇${opt.title}`}
+                                title={`確認採用「${opt.title}」`}
+                                onClick={() => handleConfirmDeleteOption(msg.id, dp, opt.key)}
+                                className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+                                  opt.key === 'modified'
+                                    ? 'bg-rose-600 text-white shadow-xs hover:bg-rose-700'
+                                    : 'border border-zinc-200 bg-white text-zinc-500 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700'
+                                }`}
+                              >
+                                <Check className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
@@ -1019,27 +1805,21 @@ export function ChatPanel({
 
                     return (
                       <div
-                        className="flex min-w-0 flex-col gap-0.5 text-sm leading-tight"
+                        className="flex min-w-0 flex-col gap-1 leading-tight"
                         title={`今日已用 ${quota.tokensUsed.toLocaleString()} / ${quota.tokensLimit.toLocaleString()} tokens（輸入 ${quota.inputTokens.toLocaleString()}、輸出 ${quota.outputTokens.toLocaleString()}）`}
                       >
-                        <div className="flex items-center gap-1.5">
-                          <div className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-zinc-200">
-                            <div
-                              className={`h-full rounded-full transition-all ${barColor}`}
-                              style={{
-                                width: `${Math.min(100, Math.max(0, Math.round(tokRatio * 100)))}%`,
-                              }}
-                            />
-                          </div>
-                          <span className={`truncate font-semibold ${textColor}`}>
-                            {isExhausted
-                              ? 'Token 已用完'
-                              : `剩餘 ${quota.tokensRemaining.toLocaleString()} tokens`}
-                          </span>
+                        <div className="h-1.5 w-24 max-w-full overflow-hidden rounded-full bg-zinc-200">
+                          <div
+                            className={`h-full rounded-full transition-all ${barColor}`}
+                            style={{
+                              width: `${Math.min(100, Math.max(0, Math.round(tokRatio * 100)))}%`,
+                            }}
+                          />
                         </div>
-                        <span className="truncate text-zinc-400">
-                          {quota.tokensUsed.toLocaleString()} / {quota.tokensLimit.toLocaleString()}{' '}
-                          tokens
+                        <span className={`text-xs font-medium whitespace-nowrap ${textColor}`}>
+                          {isExhausted
+                            ? 'Token 已用完'
+                            : `剩餘 ${quota.tokensRemaining.toLocaleString()} tokens`}
                         </span>
                       </div>
                     );

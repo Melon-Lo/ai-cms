@@ -650,7 +650,18 @@ export function PreviewCanvas({
                         <BlockSettingsPopover
                           block={block}
                           palette={resolved.theme.palette}
-                          onUpdate={(updater) => applyBlockUpdate(block.id, updater)}
+                          existingBlockIds={resolved.blocks.map((b) => b.id)}
+                          onUpdate={(updater) => {
+                            let nextId = block.id;
+                            applyBlockUpdate(block.id, (current) => {
+                              const updated = updater(current);
+                              nextId = updated.id;
+                              return updated;
+                            });
+                            if (nextId !== block.id) {
+                              setSettingsBlockId(nextId);
+                            }
+                          }}
                           onClose={() => setSettingsBlockId(null)}
                         />
                       )}

@@ -64,6 +64,7 @@ export type ChatDockMode = PanelDockMode;
 
 export interface BlockPreviewPatch {
   kind: 'block';
+  proposalId?: string;
   action: 'add' | 'replace';
   label: string;
   targetBlockId?: string;
@@ -74,9 +75,18 @@ export interface BlockPreviewPatch {
 
 export interface ThemePreviewPatch {
   kind: 'theme';
+  proposalId?: string;
   label: string;
   themePatch: Partial<Theme>;
   themeLabel?: string;
+}
+
+export interface LastCommittedPreview {
+  nonce: number;
+  kind: 'theme' | 'block';
+  proposalId?: string;
+  targetBlockId?: string;
+  chosenIndex?: number;
 }
 
 export type PreviewPatch = BlockPreviewPatch | ThemePreviewPatch;
@@ -205,6 +215,7 @@ interface EditorState {
   site: Site;
   activePageSlug: string;
   previewPatch: PreviewPatch | null;
+  lastCommittedPreview: LastCommittedPreview | null;
   hoveredCandidateIndex: number | null;
   selectedBlockId: string | null;
   viewport: ViewportMode;
@@ -266,6 +277,7 @@ export const useEditorStore = create<EditorState>()(
     site: cloneSite(SAMPLE_SITE),
     activePageSlug: SAMPLE_SITE.pages[0]?.slug ?? 'home',
     previewPatch: null,
+    lastCommittedPreview: null,
     hoveredCandidateIndex: null,
     selectedBlockId: null,
     viewport: 'full',
@@ -402,6 +414,7 @@ export const useEditorStore = create<EditorState>()(
         const patch = state.previewPatch;
         if (!patch) return;
 
+        const nextNonce = (state.lastCommittedPreview?.nonce ?? 0) + 1;
         pushHistory(state);
 
         if (patch.kind === 'theme') {
@@ -412,6 +425,11 @@ export const useEditorStore = create<EditorState>()(
               ...state.site.theme.palette,
               ...(patch.themePatch.palette ?? {}),
             },
+          };
+          state.lastCommittedPreview = {
+            nonce: nextNonce,
+            kind: 'theme',
+            proposalId: patch.proposalId,
           };
           state.previewPatch = null;
           state.hoveredCandidateIndex = null;
@@ -458,6 +476,13 @@ export const useEditorStore = create<EditorState>()(
           }
         }
 
+        state.lastCommittedPreview = {
+          nonce: nextNonce,
+          kind: 'block',
+          proposalId: patch.proposalId,
+          targetBlockId: patch.targetBlockId,
+          chosenIndex: targetIndex,
+        };
         state.selectedBlockId = chosen.id;
         state.previewPatch = null;
         state.hoveredCandidateIndex = null;
@@ -477,8 +502,19 @@ export const useEditorStore = create<EditorState>()(
         const idx = page.blocks.findIndex((b) => b.id === blockId);
         if (idx < 0) return;
 
+        const nextBlock = updater(page.blocks[idx]);
+        if (
+          nextBlock.id !== blockId &&
+          page.blocks.some((b, i) => i !== idx && b.id === nextBlock.id)
+        ) {
+          return;
+        }
+
         pushHistory(state);
-        page.blocks[idx] = updater(page.blocks[idx]);
+        page.blocks[idx] = nextBlock;
+        if (state.selectedBlockId === blockId && nextBlock.id !== blockId) {
+          state.selectedBlockId = nextBlock.id;
+        }
       }),
 
     updateTheme: (themePatch) =>

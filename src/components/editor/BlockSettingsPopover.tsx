@@ -19,6 +19,7 @@ import type { Block, HeroBlock, ThemePalette } from '@/lib/schemas';
 export interface BlockSettingsPopoverProps {
   block: Block;
   palette: ThemePalette;
+  existingBlockIds?: string[];
   onUpdate: (updater: (current: Block) => Block) => void;
   onReset?: () => void;
   canReset?: boolean;
@@ -208,7 +209,7 @@ function RadiusSliderField({
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-sm">
         <span className="font-medium text-zinc-600">{label}</span>
-        {effectiveValue !== 20 ? (
+        {value !== undefined ? (
           <button
             type="button"
             onClick={() => onChange(undefined)}
@@ -228,7 +229,7 @@ function RadiusSliderField({
             <button
               key={opt.value}
               type="button"
-              onClick={() => onChange(opt.value === 20 ? undefined : opt.value)}
+              onClick={() => onChange(opt.value)}
               className={`cursor-pointer rounded-md py-1.5 text-sm font-medium transition-all ${
                 active ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500 hover:text-zinc-800'
               }`}
@@ -640,22 +641,142 @@ function HeroSettings({
   );
 }
 
+const BLOCK_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+function validateBlockId(
+  candidate: string,
+  currentId: string,
+  existingIds: string[],
+): string | null {
+  const trimmed = candidate.trim();
+  if (!trimmed) {
+    return 'ID 不可為空';
+  }
+  if (!BLOCK_ID_PATTERN.test(trimmed)) {
+    return '不能輸入中文或特殊符號，僅允許英文字母、數字、- 與 _';
+  }
+  if (trimmed !== currentId && existingIds.includes(trimmed)) {
+    return '此 ID 已被其他區塊使用，不得重複';
+  }
+  return null;
+}
+
+function BlockIdField({
+  blockId,
+  existingBlockIds,
+  onCommit,
+}: {
+  blockId: string;
+  existingBlockIds: string[];
+  onCommit: (nextId: string) => void;
+}) {
+  const [draftId, setDraftId] = useState(blockId);
+
+  const trimmed = draftId.trim();
+  const isDirty = trimmed !== blockId;
+  const error = validateBlockId(draftId, blockId, existingBlockIds);
+
+  const handleCommit = () => {
+    if (error || !isDirty) return;
+    onCommit(trimmed);
+  };
+
+  return (
+    <div className="mb-3 space-y-1.5 border-b border-zinc-100 pb-3">
+      <label
+        htmlFor={`block-id-input-${blockId}`}
+        className="block text-sm font-medium text-zinc-700"
+      >
+        區塊 ID
+      </label>
+      <div className="flex items-center gap-1.5">
+        <div
+          className={`flex min-w-0 flex-1 items-stretch overflow-hidden rounded-lg border transition-colors ${
+            error
+              ? 'border-red-400 focus-within:border-red-500'
+              : 'border-zinc-200 focus-within:border-blue-500'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className="flex shrink-0 select-none items-center border-r border-zinc-200 bg-zinc-100 px-2 font-mono text-sm text-zinc-500"
+          >
+            #
+          </span>
+          <input
+            id={`block-id-input-${blockId}`}
+            type="text"
+            value={draftId}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="例如：about-us"
+            onChange={(e) => setDraftId(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleCommit();
+              } else if (e.key === 'Escape') {
+                e.stopPropagation();
+                setDraftId(blockId);
+              }
+            }}
+            className="min-w-0 flex-1 bg-white px-2 py-1.5 font-mono text-sm text-zinc-900 outline-none"
+          />
+        </div>
+        {isDirty ? (
+          <button
+            type="button"
+            disabled={Boolean(error)}
+            onClick={handleCommit}
+            className="shrink-0 cursor-pointer rounded-lg bg-blue-600 px-2.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            套用
+          </button>
+        ) : null}
+      </div>
+      {error ? (
+        <p className="text-xs text-red-600">{error}</p>
+      ) : (
+        <p className="text-xs text-zinc-400">不可重複，僅限英文、數字、連字號 (-) 與底線 (_)</p>
+      )}
+    </div>
+  );
+}
+
 export function BlockSettingsBody({
   block,
   palette,
+  existingBlockIds = [],
+  showBlockId = true,
   unconstrained = false,
   onUpdate,
 }: {
   block: Block;
   palette: ThemePalette;
+  existingBlockIds?: string[];
+  showBlockId?: boolean;
   unconstrained?: boolean;
   onUpdate: (updater: (current: Block) => Block) => void;
 }) {
+  const idField = showBlockId ? (
+    <BlockIdField
+      key={block.id}
+      blockId={block.id}
+      existingBlockIds={existingBlockIds}
+      onCommit={(nextId) => onUpdate((current) => ({ ...current, id: nextId }))}
+    />
+  ) : null;
   const content = <BlockSettingsFields block={block} palette={palette} onUpdate={onUpdate} />;
   return unconstrained ? (
-    <div className="[&>div]:max-h-none [&>div]:overflow-visible [&>div]:pr-0">{content}</div>
+    <div>
+      {idField}
+      <div className="[&>div]:max-h-none [&>div]:overflow-visible [&>div]:pr-0">{content}</div>
+    </div>
   ) : (
-    content
+    <>
+      {idField}
+      {content}
+    </>
   );
 }
 
@@ -1145,6 +1266,7 @@ function BlockSettingsFields({
 export function BlockSettingsPopover({
   block,
   palette,
+  existingBlockIds = [],
   onUpdate,
   onReset,
   canReset = true,
@@ -1198,7 +1320,12 @@ export function BlockSettingsPopover({
         </button>
       </div>
 
-      <BlockSettingsBody block={block} palette={palette} onUpdate={onUpdate} />
+      <BlockSettingsBody
+        block={block}
+        palette={palette}
+        existingBlockIds={existingBlockIds}
+        onUpdate={onUpdate}
+      />
 
       {onReset ? (
         <div className="mt-3 flex items-center justify-end border-t border-zinc-100 pt-2.5">

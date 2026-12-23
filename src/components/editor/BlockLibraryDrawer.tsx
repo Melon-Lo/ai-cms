@@ -808,6 +808,7 @@ export function BlockLibraryDrawer({
                   <BlockSettingsBody
                     block={selectedBlock}
                     palette={palette}
+                    existingBlockIds={activePage?.blocks.map((b) => b.id) ?? []}
                     unconstrained
                     onUpdate={(updater) => applyBlockUpdate(selectedBlock.id, updater)}
                   />
@@ -968,6 +969,7 @@ export function BlockLibraryDrawer({
             <BlockSettingsBody
               block={activeSettingsBlock}
               palette={palette}
+              showBlockId={false}
               onUpdate={(updater) => handleUpdateTemplatePreset(activeSettingsItem, updater)}
             />
 

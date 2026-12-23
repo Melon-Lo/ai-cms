@@ -6,7 +6,7 @@ import { generateText, type LanguageModel, stepCountIs } from 'ai';
 import { z } from 'zod';
 
 import { buildSystemPrompt, type SiteContext, SiteContextSchema } from '@/lib/ai/system-prompt';
-import { type AiToolAction, createStyleOnlyTools } from '@/lib/ai/tools';
+import { type AiToolAction, createCmsTools } from '@/lib/ai/tools';
 import { getCurrentUser } from '@/lib/auth/session';
 import { type AiQuotaSummary, getUserDailyQuota, recordUserAiUsage } from '@/lib/db/ai-usage';
 import { createNextThemePreset } from '@/lib/mock/preview-candidates';
@@ -89,6 +89,7 @@ async function buildDemoFallbackResponse(
             palette: next.theme.palette,
             typography: next.theme.typography,
             radius: next.theme.radius,
+            clearColorOverrides: false,
             previewOnly: true,
           },
         },
@@ -97,7 +98,7 @@ async function buildDemoFallbackResponse(
   }
 
   return {
-    text: `目前 AI 助理僅開放「調整網站樣式」（配色、字體與圓角），區塊佈局、文字內容與圖片請直接在畫布或左側區塊庫手動編輯。你可以試著輸入「換成溫暖咖啡館風格」或「預覽主題換色」。${notice}`,
+    text: `你可以直接請我調整全站配色／字體／圓角、修改任一區塊文案或版型、新增／刪除／排序區塊，或搜尋圖片。所有變更都會先在聊天室提供「原本的」與「修改過後的」選項讓你預覽並打勾確認。${notice}`,
     toolActions: [],
   };
 }
@@ -165,7 +166,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const toolActions: AiToolAction[] = [];
-    const tools = createStyleOnlyTools((action) => {
+    const tools = createCmsTools((action) => {
       toolActions.push(action);
     });
 
