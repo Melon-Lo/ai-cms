@@ -2,9 +2,9 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { BlockRenderer, SiteNavbar } from '@/components/blocks';
+import { BlockRenderer, SiteFooter, SiteNavbar } from '@/components/blocks';
 import { type Site, SiteSchema } from '@/lib/schemas';
-import { resolveNavbar } from '@/lib/schemas/site';
+import { resolveFooter, resolveNavbar } from '@/lib/schemas/site';
 import { themeToCssVars } from '@/lib/utils/theme-vars';
 
 export function getPreviewStorageKey(siteId: string): string {
@@ -48,6 +48,7 @@ export function PreviewPageClient({ siteId, initialSite }: PreviewPageClientProp
 
   const page = site.pages[0];
   const navbar = resolveNavbar(site);
+  const footer = resolveFooter(site);
 
   return (
     <div
@@ -70,16 +71,7 @@ export function PreviewPageClient({ siteId, initialSite }: PreviewPageClientProp
         ))}
       </main>
 
-      <footer
-        className="border-t px-5 py-6 text-center text-xs @2xl:px-10 @2xl:py-8"
-        style={{
-          backgroundColor: 'var(--cms-bg)',
-          borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
-          color: 'var(--cms-muted)',
-        }}
-      >
-        {site.footerText?.trim() || `© 2026 ${site.theme.brandName}`}
-      </footer>
+      <SiteFooter {...footer} />
     </div>
   );
 }

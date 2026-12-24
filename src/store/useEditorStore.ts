@@ -2,7 +2,14 @@ import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 
 import { SAMPLE_SITE } from '@/lib/mock/sample-site';
-import { type Block, MAX_BLOCKS_PER_PAGE, type Navbar, type Site, type Theme } from '@/lib/schemas';
+import {
+  type Block,
+  type Footer,
+  MAX_BLOCKS_PER_PAGE,
+  type Navbar,
+  type Site,
+  type Theme,
+} from '@/lib/schemas';
 
 export type ViewportMode =
   | 'full'
@@ -255,6 +262,7 @@ interface EditorState {
   applyBlockUpdate: (blockId: string, updater: (block: Block) => Block) => void;
   updateTheme: (themePatch: Partial<Theme>) => void;
   updateNavbar: (navbar: Navbar) => void;
+  updateFooter: (footer: Footer) => void;
   updateFooterText: (footerText: string) => void;
   insertBlockAt: (block: Block, index?: number) => void;
   reorderBlocks: (pageSlug: string, orderedBlockIds: string[]) => void;
@@ -534,6 +542,15 @@ export const useEditorStore = create<EditorState>()(
       set((state) => {
         pushHistory(state);
         state.site.navbar = cloneJson(navbar);
+      }),
+
+    updateFooter: (footer) =>
+      set((state) => {
+        pushHistory(state);
+        state.site.footer = cloneJson(footer);
+        if (footer.copyrightText !== undefined) {
+          state.site.footerText = footer.copyrightText;
+        }
       }),
 
     updateFooterText: (footerText) =>

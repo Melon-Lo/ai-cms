@@ -34,7 +34,7 @@ export function SiteNavbar({
 
   return (
     <header
-      className={`${sticky && !isEditing ? 'sticky top-0 z-30' : 'relative'} border-b backdrop-blur-md`}
+      className={`${sticky ? 'sticky top-0 z-30' : 'relative'} border-b backdrop-blur-md`}
       style={{
         backgroundColor: 'color-mix(in srgb, var(--cms-bg) 92%, transparent)',
         borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',

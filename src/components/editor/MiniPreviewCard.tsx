@@ -66,6 +66,7 @@ export function MiniPreviewCard({
       >
         <div
           aria-hidden="true"
+          data-cms-canvas-frame="true"
           className="pointer-events-none origin-top-left select-none"
           style={{
             ...themeToCssVars(theme),

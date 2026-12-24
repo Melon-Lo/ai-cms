@@ -1,6 +1,11 @@
 'use client';
 
-import { type PointerEvent as ReactPointerEvent, useEffect, useState } from 'react';
+import {
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import type { AuthUser } from '@/lib/auth/session';
 import { SAMPLE_SITE } from '@/lib/mock/sample-site';
@@ -13,7 +18,31 @@ import { PreviewCanvas } from './PreviewCanvas';
 import { TopBar } from './TopBar';
 
 const WORKSPACE_PREFS_KEY = 'ai_cms_workspace_layout_prefs_v2';
+const EDITOR_THEME_KEY = 'ai_cms_editor_theme_v1';
 const DOCK_EDGE_THRESHOLD = 96;
+
+export type EditorTheme = 'light' | 'dark';
+
+function subscribeEditorTheme(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener('ai-cms-editor-theme-change', callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener('ai-cms-editor-theme-change', callback);
+  };
+}
+
+function getEditorThemeSnapshot(): EditorTheme {
+  try {
+    return window.localStorage.getItem(EDITOR_THEME_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function getEditorThemeServerSnapshot(): EditorTheme {
+  return 'light';
+}
 
 type ResizablePanel = 'chat' | 'library';
 
@@ -58,6 +87,11 @@ export function EditorWorkspace({
   const setColumnSplitRatio = useEditorStore((s) => s.setColumnSplitRatio);
 
   const [resizeAxis, setResizeAxis] = useState<'col' | 'row' | null>(null);
+  const editorTheme = useSyncExternalStore(
+    subscribeEditorTheme,
+    getEditorThemeSnapshot,
+    getEditorThemeServerSnapshot,
+  );
   const [isLibraryOpen, setIsLibraryOpen] = useState(true);
   const [libraryTab, setLibraryTab] = useState<LibraryPanelTab>('library');
   const [isChatOpen, setIsChatOpen] = useState(true);
@@ -74,6 +108,16 @@ export function EditorWorkspace({
   useEffect(() => {
     initSite(siteId, initialSite ?? SAMPLE_SITE);
   }, [siteId, initialSite, initSite]);
+
+  const handleToggleEditorTheme = () => {
+    const next: EditorTheme = editorTheme === 'dark' ? 'light' : 'dark';
+    try {
+      window.localStorage.setItem(EDITOR_THEME_KEY, next);
+    } catch {
+      // 忽略本機儲存寫入失敗
+    }
+    window.dispatchEvent(new Event('ai-cms-editor-theme-change'));
+  };
 
   useEffect(() => {
     try {
@@ -422,6 +466,7 @@ export function EditorWorkspace({
 
   return (
     <div
+      data-editor-theme={editorTheme}
       className={`flex h-screen flex-col overflow-hidden bg-zinc-100 ${
         resizeAxis === 'col'
           ? 'cursor-col-resize select-none'
@@ -438,6 +483,8 @@ export function EditorWorkspace({
         onToggleLibrary={() => setIsLibraryOpen((prev) => !prev)}
         isChatOpen={isChatOpen}
         onToggleChat={() => setIsChatOpen((prev) => !prev)}
+        editorTheme={editorTheme}
+        onToggleEditorTheme={handleToggleEditorTheme}
       />
 
       <main className="relative flex min-h-0 flex-1 flex-col lg:flex-row">

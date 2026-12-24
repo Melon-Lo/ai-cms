@@ -2,9 +2,9 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { BlockRenderer, SiteNavbar } from '@/components/blocks';
+import { BlockRenderer, SiteFooter, SiteNavbar } from '@/components/blocks';
 import { getPublishedSiteBySlug } from '@/lib/db/sites';
-import { resolveNavbar } from '@/lib/schemas/site';
+import { resolveFooter, resolveNavbar } from '@/lib/schemas/site';
 import { themeToCssVars } from '@/lib/utils/theme-vars';
 
 interface PublicSitePageProps {
@@ -27,6 +27,7 @@ async function PublishedSiteContent({ params }: PublicSitePageProps) {
   const site = record.published;
   const page = site.pages[0];
   const navbar = resolveNavbar(site);
+  const footer = resolveFooter(site);
 
   return (
     <div
@@ -49,16 +50,7 @@ async function PublishedSiteContent({ params }: PublicSitePageProps) {
         ))}
       </main>
 
-      <footer
-        className="border-t px-5 py-6 text-center text-xs @2xl:px-10 @2xl:py-8"
-        style={{
-          backgroundColor: 'var(--cms-bg)',
-          borderColor: 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
-          color: 'var(--cms-muted)',
-        }}
-      >
-        {site.footerText?.trim() || `© 2026 ${site.theme.brandName}`}
-      </footer>
+      <SiteFooter {...footer} />
     </div>
   );
 }

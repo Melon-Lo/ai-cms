@@ -1,8 +1,8 @@
-import { type Block, BlockSchema, type BlockType, type Navbar } from '@/lib/schemas';
+import { type Block, BlockSchema, type BlockType, type Footer, type Navbar } from '@/lib/schemas';
 
 export const DND_TEMPLATE_MIME = 'application/x-ai-cms-template';
 
-export type TemplateCategory = 'all' | 'navbar' | BlockType;
+export type TemplateCategory = 'header' | 'content' | 'footer';
 
 export interface BlockTemplateItem {
   kind: 'block';
@@ -25,19 +25,21 @@ export interface NavbarTemplateItem {
   preset: Navbar;
 }
 
-export type LibraryTemplateItem = BlockTemplateItem | NavbarTemplateItem;
+export interface FooterTemplateItem {
+  kind: 'footer';
+  id: string;
+  category: 'footer';
+  title: string;
+  description: string;
+  preset: Footer;
+}
+
+export type LibraryTemplateItem = BlockTemplateItem | NavbarTemplateItem | FooterTemplateItem;
 
 export const TEMPLATE_CATEGORIES: Array<{ id: TemplateCategory; label: string }> = [
-  { id: 'all', label: '全部' },
-  { id: 'navbar', label: '導覽列' },
-  { id: 'hero', label: '主視覺' },
-  { id: 'about', label: '品牌故事' },
-  { id: 'services', label: '服務排列' },
-  { id: 'stats', label: '數據實績' },
-  { id: 'portfolio', label: '精選作品' },
-  { id: 'testimonials', label: '客戶見證' },
-  { id: 'faq', label: '常見問題' },
-  { id: 'contact', label: '聯絡我們' },
+  { id: 'header', label: '頁首' },
+  { id: 'content', label: '內容元件' },
+  { id: 'footer', label: '頁尾' },
 ];
 
 export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
@@ -72,6 +74,46 @@ export const BLOCK_TEMPLATES: readonly LibraryTemplateItem[] = [
       ctaHref: '#contact',
       showCta: true,
       sticky: true,
+    },
+  },
+
+  // Footer
+  {
+    kind: 'footer',
+    id: 'footer-minimal',
+    category: 'footer',
+    title: '極簡置中頁尾',
+    description: '置中顯示品牌名稱、連結列與版權宣告',
+    preset: {
+      variant: 'minimal-centered',
+      links: [
+        { label: '品牌故事', href: '#about' },
+        { label: '服務項目', href: '#services' },
+        { label: '聯絡我們', href: '#contact' },
+      ],
+      showBrand: true,
+      showLinks: true,
+      align: 'center',
+    },
+  },
+  {
+    kind: 'footer',
+    id: 'footer-split',
+    category: 'footer',
+    title: '左右分欄頁尾',
+    description: '左側品牌與簡介，右側橫向連結與底部版權列',
+    preset: {
+      variant: 'split-links',
+      tagline: '打造專屬於您的現代化形象網站體驗。',
+      links: [
+        { label: '品牌故事', href: '#about' },
+        { label: '服務項目', href: '#services' },
+        { label: '精選作品', href: '#portfolio' },
+        { label: '聯絡我們', href: '#contact' },
+      ],
+      showBrand: true,
+      showLinks: true,
+      align: 'left',
     },
   },
 

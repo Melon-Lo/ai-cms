@@ -62,49 +62,6 @@ function saveTemplatePresets(presets: Record<string, Record<string, unknown>>) {
   }
 }
 
-const CATEGORY_TAB_STYLES: Record<TemplateCategory, { active: string; inactive: string }> = {
-  all: {
-    active: 'bg-zinc-900 text-white',
-    inactive: 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80',
-  },
-  navbar: {
-    active: 'bg-sky-600 text-white',
-    inactive: 'bg-sky-50 text-sky-700 hover:bg-sky-100',
-  },
-  hero: {
-    active: 'bg-indigo-600 text-white',
-    inactive: 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100',
-  },
-  about: {
-    active: 'bg-amber-500 text-white',
-    inactive: 'bg-amber-50 text-amber-700 hover:bg-amber-100',
-  },
-  services: {
-    active: 'bg-emerald-600 text-white',
-    inactive: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
-  },
-  stats: {
-    active: 'bg-cyan-600 text-white',
-    inactive: 'bg-cyan-50 text-cyan-700 hover:bg-cyan-100',
-  },
-  portfolio: {
-    active: 'bg-rose-500 text-white',
-    inactive: 'bg-rose-50 text-rose-700 hover:bg-rose-100',
-  },
-  testimonials: {
-    active: 'bg-purple-600 text-white',
-    inactive: 'bg-purple-50 text-purple-700 hover:bg-purple-100',
-  },
-  faq: {
-    active: 'bg-blue-600 text-white',
-    inactive: 'bg-blue-50 text-blue-700 hover:bg-blue-100',
-  },
-  contact: {
-    active: 'bg-teal-600 text-white',
-    inactive: 'bg-teal-50 text-teal-700 hover:bg-teal-100',
-  },
-};
-
 export type LibraryPanelTab = 'library' | 'settings';
 
 export interface BlockLibraryDrawerProps {
@@ -119,18 +76,50 @@ export interface BlockLibraryDrawerProps {
 }
 
 function TemplateWireframe({ item }: { item: LibraryTemplateItem }) {
+  if (item.kind === 'footer') {
+    if (item.preset.variant === 'split-links') {
+      return (
+        <div className="flex h-12 w-full flex-col justify-between rounded-md border border-indigo-200 bg-indigo-50/70 px-2.5 py-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="space-y-1">
+              <div className="h-2 w-10 rounded-full bg-indigo-700/80" />
+              <div className="h-1 w-14 rounded-full bg-indigo-300" />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="h-1.5 w-4 rounded-full bg-indigo-400" />
+              <div className="h-1.5 w-4 rounded-full bg-indigo-400" />
+              <div className="h-1.5 w-4 rounded-full bg-indigo-400" />
+            </div>
+          </div>
+          <div className="h-px w-full bg-indigo-200" />
+        </div>
+      );
+    }
+    return (
+      <div className="flex h-12 w-full flex-col items-center justify-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/70 px-2.5">
+        <div className="h-2 w-12 rounded-full bg-indigo-700/80" />
+        <div className="flex items-center gap-1.5">
+          <div className="h-1.5 w-4 rounded-full bg-indigo-400" />
+          <div className="h-1.5 w-4 rounded-full bg-indigo-400" />
+          <div className="h-1.5 w-4 rounded-full bg-indigo-400" />
+        </div>
+        <div className="h-1 w-16 rounded-full bg-indigo-300" />
+      </div>
+    );
+  }
+
   if (item.kind === 'navbar') {
     return (
-      <div className="flex h-12 w-full items-center justify-between rounded-md border border-sky-200 bg-sky-50/70 px-2.5">
+      <div className="flex h-12 w-full items-center justify-between rounded-md border border-indigo-200 bg-indigo-50/70 px-2.5">
         <div className="flex items-center gap-1">
-          <div className="h-2.5 w-2.5 rounded-full bg-sky-500" />
-          <div className="h-2 w-10 rounded-full bg-sky-700/80" />
+          <div className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
+          <div className="h-2 w-10 rounded-full bg-indigo-700/80" />
         </div>
         <div className="flex items-center gap-1.5">
           {item.id === 'nav-standard' && (
             <>
-              <div className="h-1.5 w-4 rounded-full bg-sky-300" />
-              <div className="h-1.5 w-4 rounded-full bg-sky-300" />
+              <div className="h-1.5 w-4 rounded-full bg-indigo-300" />
+              <div className="h-1.5 w-4 rounded-full bg-indigo-300" />
             </>
           )}
           <div className="h-4 w-8 rounded bg-indigo-600" />
@@ -142,10 +131,10 @@ function TemplateWireframe({ item }: { item: LibraryTemplateItem }) {
   switch (item.variant) {
     case 'full-bg':
       return (
-        <div className="flex h-14 w-full flex-col justify-center gap-1.5 rounded-md bg-gradient-to-br from-indigo-900 via-indigo-800 to-violet-800 px-3">
+        <div className="flex h-14 w-full flex-col justify-center gap-1.5 rounded-md bg-gradient-to-br from-indigo-900 via-indigo-800 to-indigo-700 px-3">
           <div className="h-2 w-16 rounded-full bg-white/90" />
           <div className="h-1.5 w-24 rounded-full bg-indigo-200/75" />
-          <div className="mt-0.5 h-3 w-10 rounded bg-amber-400" />
+          <div className="mt-0.5 h-3 w-10 rounded bg-indigo-400" />
         </div>
       );
     case 'split-right':
@@ -154,223 +143,223 @@ function TemplateWireframe({ item }: { item: LibraryTemplateItem }) {
           <div className="flex flex-col justify-center gap-1">
             <div className="h-2 w-12 rounded-full bg-indigo-700" />
             <div className="h-1.5 w-full rounded-full bg-indigo-300" />
-            <div className="h-2.5 w-8 rounded bg-amber-500" />
+            <div className="h-2.5 w-8 rounded bg-indigo-500" />
           </div>
-          <div className="rounded bg-gradient-to-br from-indigo-300 to-violet-300" />
+          <div className="rounded bg-gradient-to-br from-indigo-300 to-indigo-200" />
         </div>
       );
     case 'centered-minimal':
       return (
-        <div className="flex h-14 w-full flex-col items-center justify-center gap-1.5 rounded-md border border-violet-200 bg-violet-50/60 px-3">
-          <div className="h-2 w-20 rounded-full bg-violet-700" />
-          <div className="h-1.5 w-24 rounded-full bg-violet-300" />
-          <div className="h-3 w-10 rounded bg-violet-600" />
+        <div className="flex h-14 w-full flex-col items-center justify-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/60 px-3">
+          <div className="h-2 w-20 rounded-full bg-indigo-700" />
+          <div className="h-1.5 w-24 rounded-full bg-indigo-300" />
+          <div className="h-3 w-10 rounded bg-indigo-600" />
         </div>
       );
     case 'centered-cta':
       return (
-        <div className="flex h-14 w-full flex-col items-center justify-center gap-1.5 rounded-md bg-gradient-to-r from-teal-700 to-emerald-700 px-3">
+        <div className="flex h-14 w-full flex-col items-center justify-center gap-1.5 rounded-md bg-gradient-to-r from-indigo-800 to-indigo-700 px-3">
           <div className="h-2 w-20 rounded-full bg-white/90" />
-          <div className="h-1.5 w-24 rounded-full bg-teal-200/80" />
-          <div className="h-3 w-10 rounded bg-amber-400" />
+          <div className="h-1.5 w-24 rounded-full bg-indigo-200/80" />
+          <div className="h-3 w-10 rounded bg-indigo-400" />
         </div>
       );
     case 'card-grid-3':
       return (
-        <div className="grid h-14 w-full grid-cols-3 gap-1.5 rounded-md border border-emerald-200 bg-emerald-50/60 p-2">
-          <div className="flex flex-col gap-1 rounded border border-emerald-200 bg-white p-1">
-            <div className="h-2 w-2 rounded-full bg-emerald-500" />
-            <div className="h-1 w-full rounded-full bg-emerald-200" />
+        <div className="grid h-14 w-full grid-cols-3 gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
+          <div className="flex flex-col gap-1 rounded border border-indigo-200 bg-white p-1">
+            <div className="h-2 w-2 rounded-full bg-indigo-500" />
+            <div className="h-1 w-full rounded-full bg-indigo-200" />
           </div>
-          <div className="flex flex-col gap-1 rounded border border-emerald-200 bg-white p-1">
-            <div className="h-2 w-2 rounded-full bg-teal-500" />
-            <div className="h-1 w-full rounded-full bg-teal-200" />
+          <div className="flex flex-col gap-1 rounded border border-indigo-200 bg-white p-1">
+            <div className="h-2 w-2 rounded-full bg-indigo-400" />
+            <div className="h-1 w-full rounded-full bg-indigo-200" />
           </div>
-          <div className="flex flex-col gap-1 rounded border border-emerald-200 bg-white p-1">
-            <div className="h-2 w-2 rounded-full bg-cyan-500" />
-            <div className="h-1 w-full rounded-full bg-cyan-200" />
+          <div className="flex flex-col gap-1 rounded border border-indigo-200 bg-white p-1">
+            <div className="h-2 w-2 rounded-full bg-indigo-300" />
+            <div className="h-1 w-full rounded-full bg-indigo-200" />
           </div>
         </div>
       );
     case 'quote-cards':
       return (
-        <div className="grid h-14 w-full grid-cols-3 gap-1.5 rounded-md border border-purple-200 bg-purple-50/60 p-2">
-          <div className="flex flex-col justify-between rounded border border-purple-200 bg-white p-1">
-            <div className="h-1.5 w-3 rounded bg-purple-400" />
-            <div className="h-1 w-full rounded-full bg-purple-200" />
+        <div className="grid h-14 w-full grid-cols-3 gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
+          <div className="flex flex-col justify-between rounded border border-indigo-200 bg-white p-1">
+            <div className="h-1.5 w-3 rounded bg-indigo-500" />
+            <div className="h-1 w-full rounded-full bg-indigo-200" />
           </div>
-          <div className="flex flex-col justify-between rounded border border-purple-200 bg-white p-1">
-            <div className="h-1.5 w-3 rounded bg-fuchsia-400" />
-            <div className="h-1 w-full rounded-full bg-fuchsia-200" />
+          <div className="flex flex-col justify-between rounded border border-indigo-200 bg-white p-1">
+            <div className="h-1.5 w-3 rounded bg-indigo-400" />
+            <div className="h-1 w-full rounded-full bg-indigo-200" />
           </div>
-          <div className="flex flex-col justify-between rounded border border-purple-200 bg-white p-1">
-            <div className="h-1.5 w-3 rounded bg-violet-400" />
-            <div className="h-1 w-full rounded-full bg-violet-200" />
+          <div className="flex flex-col justify-between rounded border border-indigo-200 bg-white p-1">
+            <div className="h-1.5 w-3 rounded bg-indigo-300" />
+            <div className="h-1 w-full rounded-full bg-indigo-200" />
           </div>
         </div>
       );
     case 'logo-marquee':
       return (
-        <div className="flex h-14 w-full items-center justify-center gap-1.5 overflow-hidden rounded-md border border-purple-200 bg-purple-50/60 px-2">
-          <div className="flex h-6 w-12 shrink-0 items-center gap-1 rounded border border-purple-200 bg-white px-1">
-            <div className="h-2.5 w-2.5 rounded-full bg-purple-500" />
-            <div className="h-1.5 flex-1 rounded-full bg-purple-200" />
-          </div>
-          <div className="flex h-6 w-12 shrink-0 items-center gap-1 rounded border border-purple-200 bg-white px-1">
-            <div className="h-2.5 w-2.5 rounded-full bg-fuchsia-500" />
-            <div className="h-1.5 flex-1 rounded-full bg-fuchsia-200" />
-          </div>
-          <div className="flex h-6 w-12 shrink-0 items-center gap-1 rounded border border-purple-200 bg-white px-1">
+        <div className="flex h-14 w-full items-center justify-center gap-1.5 overflow-hidden rounded-md border border-indigo-200 bg-indigo-50/60 px-2">
+          <div className="flex h-6 w-12 shrink-0 items-center gap-1 rounded border border-indigo-200 bg-white px-1">
             <div className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
+            <div className="h-1.5 flex-1 rounded-full bg-indigo-200" />
+          </div>
+          <div className="flex h-6 w-12 shrink-0 items-center gap-1 rounded border border-indigo-200 bg-white px-1">
+            <div className="h-2.5 w-2.5 rounded-full bg-indigo-400" />
+            <div className="h-1.5 flex-1 rounded-full bg-indigo-200" />
+          </div>
+          <div className="flex h-6 w-12 shrink-0 items-center gap-1 rounded border border-indigo-200 bg-white px-1">
+            <div className="h-2.5 w-2.5 rounded-full bg-indigo-300" />
             <div className="h-1.5 flex-1 rounded-full bg-indigo-200" />
           </div>
         </div>
       );
     case 'bento-grid':
       return (
-        <div className="grid h-14 w-full grid-cols-6 gap-1.5 rounded-md border border-emerald-200 bg-emerald-50/60 p-2">
-          <div className="col-span-4 rounded bg-gradient-to-br from-emerald-700 to-teal-700" />
-          <div className="col-span-2 rounded bg-teal-300" />
+        <div className="grid h-14 w-full grid-cols-6 gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
+          <div className="col-span-4 rounded bg-gradient-to-br from-indigo-800 to-indigo-600" />
+          <div className="col-span-2 rounded bg-indigo-300" />
         </div>
       );
     case 'masonry-gallery':
       return (
-        <div className="grid h-14 w-full grid-cols-3 gap-1.5 rounded-md border border-rose-200 bg-rose-50/60 p-2">
-          <div className="rounded bg-gradient-to-b from-rose-300 to-pink-300" />
+        <div className="grid h-14 w-full grid-cols-3 gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
+          <div className="rounded bg-gradient-to-b from-indigo-400 to-indigo-300" />
           <div className="flex flex-col gap-1">
-            <div className="h-5 rounded bg-amber-300" />
-            <div className="flex-1 rounded bg-sky-300" />
+            <div className="h-5 rounded bg-indigo-300" />
+            <div className="flex-1 rounded bg-indigo-200" />
           </div>
-          <div className="rounded bg-gradient-to-b from-violet-300 to-indigo-300" />
+          <div className="rounded bg-gradient-to-b from-indigo-300 to-indigo-200" />
         </div>
       );
     case 'featured-slider':
       return (
-        <div className="grid h-14 w-full grid-cols-12 gap-1.5 overflow-hidden rounded-md border border-rose-200 bg-rose-50/60 p-2">
-          <div className="col-span-7 rounded bg-gradient-to-br from-rose-300 via-pink-300 to-orange-200" />
-          <div className="col-span-5 flex flex-col justify-between rounded border border-rose-200 bg-white p-1.5">
-            <div className="h-1.5 w-4/5 rounded-full bg-rose-500" />
-            <div className="h-1 w-full rounded-full bg-rose-200" />
+        <div className="grid h-14 w-full grid-cols-12 gap-1.5 overflow-hidden rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
+          <div className="col-span-7 rounded bg-gradient-to-br from-indigo-400 to-indigo-200" />
+          <div className="col-span-5 flex flex-col justify-between rounded border border-indigo-200 bg-white p-1.5">
+            <div className="h-1.5 w-4/5 rounded-full bg-indigo-500" />
+            <div className="h-1 w-full rounded-full bg-indigo-200" />
             <div className="flex gap-1">
-              <div className="h-1.5 w-3 rounded-full bg-rose-500" />
-              <div className="h-1.5 w-1.5 rounded-full bg-rose-200" />
+              <div className="h-1.5 w-3 rounded-full bg-indigo-500" />
+              <div className="h-1.5 w-1.5 rounded-full bg-indigo-200" />
             </div>
           </div>
         </div>
       );
     case 'horizontal-bar':
       return (
-        <div className="grid h-14 w-full grid-cols-4 items-center gap-1.5 rounded-md bg-gradient-to-r from-slate-800 via-cyan-900 to-slate-800 px-2.5">
-          <div className="h-3 rounded bg-cyan-300" />
-          <div className="h-3 rounded bg-amber-300" />
-          <div className="h-3 rounded bg-emerald-300" />
-          <div className="h-3 rounded bg-sky-300" />
+        <div className="grid h-14 w-full grid-cols-4 items-center gap-1.5 rounded-md bg-gradient-to-r from-indigo-900 via-indigo-800 to-indigo-900 px-2.5">
+          <div className="h-3 rounded bg-indigo-300" />
+          <div className="h-3 rounded bg-indigo-300/80" />
+          <div className="h-3 rounded bg-indigo-300/90" />
+          <div className="h-3 rounded bg-indigo-300/75" />
         </div>
       );
     case 'with-description':
       return (
-        <div className="grid h-14 w-full grid-cols-4 gap-1 rounded-md border border-cyan-200 bg-cyan-50/60 p-2">
-          <div className="flex flex-col justify-center gap-1 rounded border border-cyan-200 bg-white p-1">
-            <div className="h-2 w-full rounded bg-cyan-500" />
-            <div className="h-1 w-3/4 rounded-full bg-cyan-200" />
-          </div>
-          <div className="flex flex-col justify-center gap-1 rounded border border-cyan-200 bg-white p-1">
-            <div className="h-2 w-full rounded bg-sky-500" />
-            <div className="h-1 w-3/4 rounded-full bg-sky-200" />
-          </div>
-          <div className="flex flex-col justify-center gap-1 rounded border border-cyan-200 bg-white p-1">
+        <div className="grid h-14 w-full grid-cols-4 gap-1 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
+          <div className="flex flex-col justify-center gap-1 rounded border border-indigo-200 bg-white p-1">
             <div className="h-2 w-full rounded bg-indigo-500" />
             <div className="h-1 w-3/4 rounded-full bg-indigo-200" />
           </div>
-          <div className="flex flex-col justify-center gap-1 rounded border border-cyan-200 bg-white p-1">
-            <div className="h-2 w-full rounded bg-teal-500" />
-            <div className="h-1 w-3/4 rounded-full bg-teal-200" />
+          <div className="flex flex-col justify-center gap-1 rounded border border-indigo-200 bg-white p-1">
+            <div className="h-2 w-full rounded bg-indigo-400" />
+            <div className="h-1 w-3/4 rounded-full bg-indigo-200" />
+          </div>
+          <div className="flex flex-col justify-center gap-1 rounded border border-indigo-200 bg-white p-1">
+            <div className="h-2 w-full rounded bg-indigo-500/80" />
+            <div className="h-1 w-3/4 rounded-full bg-indigo-200" />
+          </div>
+          <div className="flex flex-col justify-center gap-1 rounded border border-indigo-200 bg-white p-1">
+            <div className="h-2 w-full rounded bg-indigo-300" />
+            <div className="h-1 w-3/4 rounded-full bg-indigo-200" />
           </div>
         </div>
       );
     case 'story-timeline':
       return (
-        <div className="flex h-14 w-full items-center gap-2 rounded-md border border-amber-200 bg-amber-50/60 px-3">
+        <div className="flex h-14 w-full items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50/60 px-3">
           <div className="flex flex-col items-center gap-1.5">
-            <div className="h-2 w-2 rounded-full bg-amber-500" />
-            <div className="h-2 w-2 rounded-full bg-orange-500" />
-            <div className="h-2 w-2 rounded-full bg-rose-400" />
+            <div className="h-2 w-2 rounded-full bg-indigo-600" />
+            <div className="h-2 w-2 rounded-full bg-indigo-500" />
+            <div className="h-2 w-2 rounded-full bg-indigo-300" />
           </div>
           <div className="flex flex-1 flex-col gap-2">
-            <div className="h-1.5 w-3/4 rounded-full bg-amber-400" />
-            <div className="h-1.5 w-2/3 rounded-full bg-orange-300" />
-            <div className="h-1.5 w-4/5 rounded-full bg-amber-300" />
+            <div className="h-1.5 w-3/4 rounded-full bg-indigo-400" />
+            <div className="h-1.5 w-2/3 rounded-full bg-indigo-300" />
+            <div className="h-1.5 w-4/5 rounded-full bg-indigo-200" />
           </div>
         </div>
       );
     case 'statement-large':
       return (
-        <div className="flex h-14 w-full flex-col justify-center gap-1.5 rounded-md border border-amber-200 bg-amber-50/60 px-3">
-          <div className="h-1.5 w-10 rounded-full bg-amber-500" />
-          <div className="h-2.5 w-4/5 rounded-full bg-amber-800/80" />
-          <div className="h-2 w-3/5 rounded-full bg-amber-700/50" />
+        <div className="flex h-14 w-full flex-col justify-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/60 px-3">
+          <div className="h-1.5 w-10 rounded-full bg-indigo-500" />
+          <div className="h-2.5 w-4/5 rounded-full bg-indigo-700/80" />
+          <div className="h-2 w-3/5 rounded-full bg-indigo-400/70" />
         </div>
       );
     case 'image-text-alternating':
       return (
-        <div className="grid h-14 w-full grid-cols-12 gap-2 rounded-md border border-amber-200 bg-amber-50/60 p-2">
-          <div className="col-span-5 rounded bg-gradient-to-br from-amber-300 to-orange-300" />
+        <div className="grid h-14 w-full grid-cols-12 gap-2 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
+          <div className="col-span-5 rounded bg-gradient-to-br from-indigo-300 to-indigo-200" />
           <div className="col-span-7 flex flex-col justify-center gap-1.5">
-            <div className="h-2 w-3/4 rounded-full bg-amber-700" />
-            <div className="h-1.5 w-full rounded-full bg-amber-300" />
-            <div className="h-1.5 w-4/5 rounded-full bg-amber-200" />
+            <div className="h-2 w-3/4 rounded-full bg-indigo-700" />
+            <div className="h-1.5 w-full rounded-full bg-indigo-300" />
+            <div className="h-1.5 w-4/5 rounded-full bg-indigo-200" />
           </div>
         </div>
       );
     case 'accordion-list':
       return (
-        <div className="grid h-14 w-full grid-cols-12 gap-2 rounded-md border border-emerald-200 bg-emerald-50/60 p-2">
+        <div className="grid h-14 w-full grid-cols-12 gap-2 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
           <div className="col-span-5 flex flex-col justify-center gap-1">
-            <div className="h-2 w-full rounded-full bg-emerald-700" />
-            <div className="h-1.5 w-3/4 rounded-full bg-emerald-300" />
+            <div className="h-2 w-full rounded-full bg-indigo-700" />
+            <div className="h-1.5 w-3/4 rounded-full bg-indigo-300" />
           </div>
           <div className="col-span-7 flex flex-col justify-center gap-1">
-            <div className="h-2.5 rounded border border-emerald-200 bg-white" />
-            <div className="h-2.5 rounded border border-emerald-200 bg-white" />
-            <div className="h-2.5 rounded border border-emerald-200 bg-white" />
+            <div className="h-2.5 rounded border border-indigo-200 bg-white" />
+            <div className="h-2.5 rounded border border-indigo-200 bg-white" />
+            <div className="h-2.5 rounded border border-indigo-200 bg-white" />
           </div>
         </div>
       );
     case 'two-column-split':
       return (
-        <div className="grid h-14 w-full grid-cols-12 gap-2 rounded-md border border-blue-200 bg-blue-50/60 p-2">
+        <div className="grid h-14 w-full grid-cols-12 gap-2 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
           <div className="col-span-4 flex flex-col justify-center gap-1">
-            <div className="h-2 w-full rounded-full bg-blue-700" />
-            <div className="h-1.5 w-3/4 rounded-full bg-blue-300" />
+            <div className="h-2 w-full rounded-full bg-indigo-700" />
+            <div className="h-1.5 w-3/4 rounded-full bg-indigo-300" />
           </div>
           <div className="col-span-8 flex flex-col justify-center gap-1">
-            <div className="h-2.5 rounded border border-blue-200 bg-white" />
-            <div className="h-2.5 rounded border border-blue-200 bg-white" />
-            <div className="h-2.5 rounded border border-blue-200 bg-white" />
+            <div className="h-2.5 rounded border border-indigo-200 bg-white" />
+            <div className="h-2.5 rounded border border-indigo-200 bg-white" />
+            <div className="h-2.5 rounded border border-indigo-200 bg-white" />
           </div>
         </div>
       );
     case 'single-column':
       return (
-        <div className="flex h-14 w-full flex-col items-center justify-center gap-1 rounded-md border border-blue-200 bg-blue-50/60 p-2">
-          <div className="h-1.5 w-14 rounded-full bg-blue-700" />
-          <div className="h-2 w-4/5 rounded border border-blue-200 bg-white" />
-          <div className="h-2 w-4/5 rounded border border-blue-200 bg-white" />
-          <div className="h-2 w-4/5 rounded border border-blue-200 bg-white" />
+        <div className="flex h-14 w-full flex-col items-center justify-center gap-1 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
+          <div className="h-1.5 w-14 rounded-full bg-indigo-700" />
+          <div className="h-2 w-4/5 rounded border border-indigo-200 bg-white" />
+          <div className="h-2 w-4/5 rounded border border-indigo-200 bg-white" />
+          <div className="h-2 w-4/5 rounded border border-indigo-200 bg-white" />
         </div>
       );
     case 'form-with-info':
       return (
-        <div className="grid h-14 w-full grid-cols-12 gap-2 rounded-md border border-teal-200 bg-teal-50/60 p-2">
+        <div className="grid h-14 w-full grid-cols-12 gap-2 rounded-md border border-indigo-200 bg-indigo-50/60 p-2">
           <div className="col-span-5 flex flex-col justify-center gap-1">
-            <div className="h-2 w-full rounded-full bg-teal-700" />
-            <div className="h-1.5 w-3/4 rounded-full bg-teal-300" />
-            <div className="h-1.5 w-2/3 rounded-full bg-teal-300" />
+            <div className="h-2 w-full rounded-full bg-indigo-700" />
+            <div className="h-1.5 w-3/4 rounded-full bg-indigo-300" />
+            <div className="h-1.5 w-2/3 rounded-full bg-indigo-300" />
           </div>
-          <div className="col-span-7 flex flex-col justify-center gap-1 rounded border border-teal-200 bg-white p-1">
-            <div className="h-1.5 w-full rounded bg-teal-100" />
-            <div className="h-1.5 w-full rounded bg-teal-100" />
-            <div className="h-2 w-8 rounded bg-teal-600" />
+          <div className="col-span-7 flex flex-col justify-center gap-1 rounded border border-indigo-200 bg-white p-1">
+            <div className="h-1.5 w-full rounded bg-indigo-100" />
+            <div className="h-1.5 w-full rounded bg-indigo-100" />
+            <div className="h-2 w-8 rounded bg-indigo-600" />
           </div>
         </div>
       );
@@ -401,7 +390,7 @@ export function BlockLibraryDrawer({
     setInternalTab(next);
     onTabChange?.(next);
   };
-  const [category, setCategory] = useState<TemplateCategory>('all');
+  const [category, setCategory] = useState<TemplateCategory>('content');
   const [query, setQuery] = useState('');
   const [isMinimized, setIsMinimized] = useState(false);
   const [isDraggingFloat, setIsDraggingFloat] = useState(false);
@@ -413,6 +402,7 @@ export function BlockLibraryDrawer({
 
   const insertBlockAt = useEditorStore((s) => s.insertBlockAt);
   const updateNavbar = useEditorStore((s) => s.updateNavbar);
+  const updateFooter = useEditorStore((s) => s.updateFooter);
   const site = useEditorStore((s) => s.site);
   const activePageSlug = useEditorStore((s) => s.activePageSlug);
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
@@ -454,7 +444,9 @@ export function BlockLibraryDrawer({
   const filteredTemplates = useMemo(() => {
     const q = query.trim().toLowerCase();
     return BLOCK_TEMPLATES.filter((item) => {
-      if (category !== 'all' && item.category !== category) return false;
+      if (category === 'header' && item.kind !== 'navbar') return false;
+      if (category === 'content' && item.kind !== 'block') return false;
+      if (category === 'footer' && item.kind !== 'footer') return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -579,6 +571,11 @@ export function BlockLibraryDrawer({
   const handleQuickInsert = (item: LibraryTemplateItem) => {
     if (item.kind === 'navbar') {
       updateNavbar(item.preset);
+      onInserted?.(`已套用「${item.title}」`);
+      return;
+    }
+    if (item.kind === 'footer') {
+      updateFooter(item.preset);
       onInserted?.(`已套用「${item.title}」`);
       return;
     }
@@ -831,30 +828,37 @@ export function BlockLibraryDrawer({
                 </div>
               </div>
 
-              {/* Category Filter Pills */}
-              <div className="flex gap-1.5 overflow-x-auto border-b border-zinc-100 px-3 py-2">
-                {TEMPLATE_CATEGORIES.map((cat) => {
-                  const active = category === cat.id;
-                  const style = CATEGORY_TAB_STYLES[cat.id];
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setCategory(cat.id)}
-                      className={`shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-sm font-medium transition-colors ${
-                        active ? style.active : style.inactive
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  );
-                })}
+              {/* Category Filter Tabs */}
+              <div className="border-b border-zinc-100 px-3 py-2">
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-zinc-100 p-1">
+                  {TEMPLATE_CATEGORIES.map((cat) => {
+                    const active = category === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setCategory(cat.id)}
+                        className={`cursor-pointer rounded-lg px-2 py-1.5 text-sm font-medium transition-all ${
+                          active
+                            ? 'bg-white text-zinc-900 shadow-xs'
+                            : 'text-zinc-600 hover:text-zinc-900'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Template Cards */}
               <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
                 {filteredTemplates.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-zinc-400">找不到符合的區塊樣式</p>
+                  <p className="py-10 text-center text-sm text-zinc-400">
+                    {category === 'footer'
+                      ? '目前尚無頁尾元件，點擊畫布最下方即可直接編輯頁尾文字'
+                      : '找不到符合的區塊樣式'}
+                  </p>
                 ) : (
                   filteredTemplates.map((item) => (
                     <div
@@ -905,14 +909,24 @@ export function BlockLibraryDrawer({
                         <button
                           type="button"
                           onClick={() => handleQuickInsert(item)}
-                          title={item.kind === 'navbar' ? '套用此導覽列' : '加到頁面底部'}
+                          title={
+                            item.kind === 'navbar'
+                              ? '套用此導覽列'
+                              : item.kind === 'footer'
+                                ? '套用此頁尾'
+                                : '加到頁面底部'
+                          }
                           aria-label={
-                            item.kind === 'navbar' ? `套用 ${item.title}` : `加入 ${item.title}`
+                            item.kind === 'navbar' || item.kind === 'footer'
+                              ? `套用 ${item.title}`
+                              : `加入 ${item.title}`
                           }
                           className="inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-900 hover:bg-zinc-900 hover:text-white"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          <span>{item.kind === 'navbar' ? '套用' : '加入'}</span>
+                          <span>
+                            {item.kind === 'navbar' || item.kind === 'footer' ? '套用' : '加入'}
+                          </span>
                         </button>
                       </div>
                     </div>

@@ -12,9 +12,11 @@ import {
   Loader2,
   LogOut,
   MessageSquare,
+  Moon,
   Redo2,
   Rocket,
   Save,
+  Sun,
   Undo2,
 } from 'lucide-react';
 
@@ -31,6 +33,8 @@ export interface TopBarProps {
   onToggleLibrary?: () => void;
   isChatOpen?: boolean;
   onToggleChat?: () => void;
+  editorTheme?: 'light' | 'dark';
+  onToggleEditorTheme?: () => void;
 }
 
 export function TopBar({
@@ -40,6 +44,8 @@ export function TopBar({
   onToggleLibrary,
   isChatOpen = true,
   onToggleChat,
+  editorTheme = 'light',
+  onToggleEditorTheme,
 }: TopBarProps) {
   const router = useRouter();
   const siteId = useEditorStore((s) => s.siteId);
@@ -324,6 +330,22 @@ export function TopBar({
           )}
           <span>{isPublishing ? '發布中' : '發布'}</span>
         </button>
+
+        {onToggleEditorTheme && (
+          <button
+            type="button"
+            onClick={onToggleEditorTheme}
+            title={editorTheme === 'dark' ? '切換為淺色模式' : '切換為深色模式'}
+            aria-label={editorTheme === 'dark' ? '切換為淺色模式' : '切換為深色模式'}
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
+          >
+            {editorTheme === 'dark' ? (
+              <Sun className="h-4 w-4 text-amber-400" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+        )}
 
         {user && (
           <div ref={userMenuRef} className="relative ml-1 hidden sm:block">

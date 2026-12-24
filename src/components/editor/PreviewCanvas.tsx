@@ -14,27 +14,27 @@ import {
 
 const DND_REORDER_MIME = 'application/x-ai-cms-reorder-block';
 
-import { BlockRenderer, SiteNavbar } from '@/components/blocks';
+import { BlockRenderer, SiteFooter, SiteNavbar } from '@/components/blocks';
 import {
   appendItemByPath,
-  EditableText,
   InlineEditProvider,
   removeItemByPath,
   reorderItemByPath,
   setValueByPath,
 } from '@/components/blocks/EditableText';
-import { BLOCK_LABELS, getVariantLabel } from '@/lib/editor/block-meta';
+import { getVariantLabel } from '@/lib/editor/block-meta';
 import {
   createBlockFromTemplate,
   DND_TEMPLATE_MIME,
   type LibraryTemplateItem,
 } from '@/lib/editor/block-templates';
-import { resolveNavbar } from '@/lib/schemas/site';
+import { resolveFooter, resolveNavbar } from '@/lib/schemas/site';
 import { themeToCssVars } from '@/lib/utils/theme-vars';
 import { resolvePreviewState, useEditorStore, VIEWPORT_PRESETS } from '@/store/useEditorStore';
 
 import { BlockSettingsPopover } from './BlockSettingsPopover';
 import { CanvasViewToolbar } from './CanvasViewToolbar';
+import { FooterEditorPopover } from './FooterEditorPopover';
 import { NavbarEditorPopover } from './NavbarEditorPopover';
 import { PreviewToolbar } from './PreviewToolbar';
 
@@ -63,10 +63,11 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
   const reorderBlocks = useEditorStore((s) => s.reorderBlocks);
   const deleteBlock = useEditorStore((s) => s.deleteBlock);
   const updateNavbar = useEditorStore((s) => s.updateNavbar);
-  const updateFooterText = useEditorStore((s) => s.updateFooterText);
+  const updateFooter = useEditorStore((s) => s.updateFooter);
   const applyBlockUpdate = useEditorStore((s) => s.applyBlockUpdate);
 
   const [isEditingNavbar, setIsEditingNavbar] = useState(false);
+  const [isEditingFooter, setIsEditingFooter] = useState(false);
   const [settingsBlockId, setSettingsBlockId] = useState<string | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
   const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
@@ -86,6 +87,14 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
   const resolvedNavbar = useMemo(
     () =>
       resolveNavbar({
+        ...site,
+        theme: resolved.theme,
+      }),
+    [site, resolved.theme],
+  );
+  const resolvedFooter = useMemo(
+    () =>
+      resolveFooter({
         ...site,
         theme: resolved.theme,
       }),
@@ -245,6 +254,10 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
       updateNavbar(item.preset);
       return;
     }
+    if (item.kind === 'footer') {
+      updateFooter(item.preset);
+      return;
+    }
     const newBlock = createBlockFromTemplate(item.blockType, item.variant, item.presetProps);
     insertBlockAt(newBlock, index);
   };
@@ -258,6 +271,7 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
           setSelectedBlockId(null);
           setSettingsBlockId(null);
           setIsEditingNavbar(false);
+          setIsEditingFooter(false);
         }}
         onDragOver={(e) => {
           if (!isTemplateDrag(e) && !isReorderDrag(e)) return;
@@ -326,6 +340,7 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
           >
             <div
               ref={canvasFrameRef}
+              data-cms-canvas-frame="true"
               onClick={(e) => e.stopPropagation()}
               style={{
                 ...themeToCssVars(resolved.theme),
@@ -358,6 +373,7 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
                   e.stopPropagation();
                   setSelectedBlockId(null);
                   setSettingsBlockId(null);
+                  setIsEditingFooter(false);
                   setIsEditingNavbar((prev) => !prev);
                 }}
                 onDragOver={(e) => {
@@ -368,7 +384,9 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
                 }}
                 onDragLeave={() => setIsDraggingOverNav(false)}
                 onDrop={(e) => handleTemplateDropAt(e, 0)}
-                className={`group/nav relative cursor-pointer transition-shadow ${
+                className={`group/nav ${
+                  resolvedNavbar.sticky ? 'sticky top-0 z-30' : 'relative'
+                } cursor-pointer transition-shadow ${
                   isDraggingOverNav
                     ? 'z-30 outline-[3px] -outline-offset-[3px] outline-dashed outline-indigo-500'
                     : isEditingNavbar
@@ -560,8 +578,7 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
                           }`}
                         >
                           <GripVertical className="h-3 w-3 opacity-85" />
-                          <span>{BLOCK_LABELS[block.type]}</span>
-                          <span className="opacity-75">· {getVariantLabel(block.variant)}</span>
+                          <span>{getVariantLabel(block.variant)}</span>
                         </div>
                       )}
 
@@ -676,7 +693,14 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
               )}
 
               {/* Editable Site Footer */}
-              <footer
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedBlockId(null);
+                  setSettingsBlockId(null);
+                  setIsEditingNavbar(false);
+                  setIsEditingFooter((prev) => !prev);
+                }}
                 onDragOver={(e) => {
                   if (!isTemplateDrag(e) && !isReorderDrag(e)) return;
                   e.preventDefault();
@@ -692,31 +716,45 @@ export function PreviewCanvas({ onAddBlockToChat, onOpenBlockSettings }: Preview
                     handleTemplateDropAt(e, resolved.blocks.length);
                   }
                 }}
-                className={`border-t px-5 py-6 text-center text-sm transition-colors @2xl:px-10 @2xl:py-8 ${
+                className={`group/footer relative cursor-pointer transition-shadow ${
                   dropTargetIndex === resolved.blocks.length && resolved.blocks.length > 0
                     ? 'border-t-4 border-t-blue-500'
                     : ''
+                } ${
+                  isEditingFooter
+                    ? 'z-30 outline-2 -outline-offset-2 outline-blue-500'
+                    : 'hover:outline hover:-outline-offset-1 hover:outline-blue-400/70'
                 }`}
-                style={{
-                  backgroundColor: 'var(--cms-bg)',
-                  borderColor:
-                    dropTargetIndex === resolved.blocks.length && resolved.blocks.length > 0
-                      ? '#3b82f6'
-                      : 'color-mix(in srgb, var(--cms-text) 10%, transparent)',
-                  color: 'var(--cms-muted)',
-                }}
               >
-                <InlineEditProvider
-                  enabled={!previewPatch}
-                  onTextCommit={(_id, _path, nextValue) => updateFooterText(nextValue)}
+                <div
+                  style={
+                    effectiveScale !== 1
+                      ? {
+                          transform: `translateX(-50%) scale(${1 / effectiveScale})`,
+                          transformOrigin: 'bottom center',
+                        }
+                      : undefined
+                  }
+                  className={`pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 inline-flex -translate-x-1/2 items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium shadow-sm transition-opacity ${
+                    isEditingFooter
+                      ? 'bg-blue-600 text-white opacity-100'
+                      : 'bg-zinc-900/80 text-white opacity-0 group-hover/footer:opacity-100'
+                  }`}
                 >
-                  <EditableText
-                    blockId="site-footer"
-                    path="footerText"
-                    value={site.footerText?.trim() || `© 2026 ${resolved.theme.brandName}`}
+                  <Pencil className="h-2.5 w-2.5" />
+                  <span>頁尾 · 點擊編輯</span>
+                </div>
+
+                <SiteFooter {...resolvedFooter} isEditing />
+
+                {isEditingFooter && (
+                  <FooterEditorPopover
+                    initialValue={resolvedFooter}
+                    onSave={(nextFooter) => updateFooter(nextFooter)}
+                    onClose={() => setIsEditingFooter(false)}
                   />
-                </InlineEditProvider>
-              </footer>
+                )}
+              </div>
             </div>
           </div>
         </div>
