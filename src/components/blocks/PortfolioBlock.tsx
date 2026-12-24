@@ -49,6 +49,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
     overlayOpacity,
     accentColor,
     cardRadius,
+    buttonRadius,
     itemGap,
     lineHeight,
     letterSpacing,
@@ -62,6 +63,8 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
   const { enabled: isEditing } = useInlineEdit();
   const { getDragProps, getDragClassName } = useItemDrag(id, 'props.items');
 
+  const resolvedButtonRadius =
+    buttonRadius !== undefined ? `${buttonRadius}px` : 'var(--cms-radius-btn)';
   const isHeadingVisible = showHeading !== false;
   const isSubheadingVisible = showSubheading !== false;
   const isCategoryVisible = showCategory !== false;
@@ -333,7 +336,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                   className="flex h-10 w-10 items-center justify-center border transition-opacity hover:opacity-75"
                   style={{
                     borderColor: 'color-mix(in srgb, var(--cms-text) 18%, transparent)',
-                    borderRadius: 'var(--cms-radius-btn)',
+                    borderRadius: resolvedButtonRadius,
                   }}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -345,7 +348,7 @@ export function PortfolioBlock({ id, variant, props }: PortfolioBlockProps) {
                   className="flex h-10 w-10 items-center justify-center border transition-opacity hover:opacity-75"
                   style={{
                     borderColor: 'color-mix(in srgb, var(--cms-text) 18%, transparent)',
-                    borderRadius: 'var(--cms-radius-btn)',
+                    borderRadius: resolvedButtonRadius,
                   }}
                 >
                   <ChevronRight className="h-4 w-4" />

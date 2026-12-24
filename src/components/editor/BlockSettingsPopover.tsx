@@ -205,16 +205,26 @@ const RADIUS_PRESETS: Array<{ value: number; label: string }> = [
   { value: 20, label: '圓角' },
 ];
 
+const BUTTON_RADIUS_PRESETS: Array<{ value: number; label: string }> = [
+  ...RADIUS_PRESETS,
+  { value: 9999, label: '膠囊' },
+];
+
 function RadiusSliderField({
   label = '倒角程度',
   value,
+  allowPill = false,
+  defaultValue,
   onChange,
 }: {
   label?: string;
   value?: number;
+  allowPill?: boolean;
+  defaultValue?: number;
   onChange: (next: number | undefined) => void;
 }) {
-  const effectiveValue = value ?? 20;
+  const presets = allowPill ? BUTTON_RADIUS_PRESETS : RADIUS_PRESETS;
+  const effectiveValue = value ?? defaultValue ?? (allowPill ? 8 : 20);
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-sm">
@@ -232,8 +242,12 @@ function RadiusSliderField({
           <span className="text-sm text-zinc-400">預設</span>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 p-0.5">
-        {RADIUS_PRESETS.map((opt) => {
+      <div
+        className={`grid gap-1 rounded-lg bg-zinc-100 p-0.5 ${
+          allowPill ? 'grid-cols-4' : 'grid-cols-3'
+        }`}
+      >
+        {presets.map((opt) => {
           const active = effectiveValue === opt.value;
           return (
             <button
@@ -982,6 +996,8 @@ function HeroSettings({
     verticalAlign,
     mobileOrder,
     ctaBgColor,
+    buttonRadius,
+    badgeRadius,
     bgColor,
     bgImageUrl,
     cardRadius,
@@ -1147,6 +1163,24 @@ function HeroSettings({
             value={ctaBgColor}
             fallbackHex={isFullBg ? palette.accent : palette.primary}
             onChange={(nextHex) => update({ ctaBgColor: nextHex })}
+          />
+          <RadiusSliderField
+            label="按鈕倒角程度"
+            value={buttonRadius}
+            allowPill
+            onChange={(next) => update({ buttonRadius: next })}
+          />
+        </CollapsibleSection>
+      ) : null}
+
+      {isBadgeVisible ? (
+        <CollapsibleSection title="徽章設定">
+          <RadiusSliderField
+            label="徽章倒角程度"
+            value={badgeRadius}
+            allowPill
+            defaultValue={9999}
+            onChange={(next) => update({ badgeRadius: next })}
           />
         </CollapsibleSection>
       ) : null}
@@ -1363,16 +1397,47 @@ export function BlockSettingsBody({
       onCommit={(nextId) => onUpdate((current) => ({ ...current, id: nextId }))}
     />
   ) : null;
+  const isLogoMarquee = block.type === 'testimonials' && block.variant === 'logo-marquee';
+  const paddingSection = (
+    <CollapsibleSection title="邊緣間距">
+      {!isLogoMarquee ? (
+        <RangeSliderField
+          label="水平邊緣間距"
+          value={block.props.paddingX}
+          fallbackValue={64}
+          min={0}
+          max={200}
+          step={4}
+          formatValue={(v) => `${v}px`}
+          onChange={(next) => patchProps(block, { paddingX: next }, onUpdate)}
+        />
+      ) : null}
+      <RangeSliderField
+        label="垂直邊緣間距"
+        value={block.props.paddingY}
+        fallbackValue={80}
+        min={0}
+        max={200}
+        step={4}
+        formatValue={(v) => `${v}px`}
+        onChange={(next) => patchProps(block, { paddingY: next }, onUpdate)}
+      />
+    </CollapsibleSection>
+  );
   const content = <BlockSettingsFields block={block} palette={palette} onUpdate={onUpdate} />;
   return unconstrained ? (
     <div>
       {idField}
-      <div className="[&>div]:max-h-none [&>div]:overflow-visible [&>div]:pr-0">{content}</div>
+      <div className="[&>div]:max-h-none [&>div]:overflow-visible [&>div]:pr-0">
+        {content}
+        <div className="mt-3">{paddingSection}</div>
+      </div>
     </div>
   ) : (
     <>
       {idField}
       {content}
+      <div className="mt-3">{paddingSection}</div>
     </>
   );
 }
@@ -1854,6 +1919,16 @@ function BlockSettingsFields({
             onChange={(next) => update({ cardRadius: next })}
           />
         </CollapsibleSection>
+        {block.variant === 'featured-slider' ? (
+          <CollapsibleSection title="按鈕設定">
+            <RadiusSliderField
+              label="切換按鈕倒角程度"
+              value={block.props.buttonRadius}
+              allowPill
+              onChange={(next) => update({ buttonRadius: next })}
+            />
+          </CollapsibleSection>
+        ) : null}
         <TextSpacingSection
           textStyles={block.props.textStyles}
           roles={[
@@ -2119,6 +2194,12 @@ function BlockSettingsFields({
             value={block.props.ctaBgColor}
             fallbackHex={isCenteredCta ? palette.accent : palette.primary}
             onChange={(nextHex) => update({ ctaBgColor: nextHex })}
+          />
+          <RadiusSliderField
+            label="按鈕倒角程度"
+            value={block.props.buttonRadius}
+            allowPill
+            onChange={(next) => update({ buttonRadius: next })}
           />
         </CollapsibleSection>
       ) : null}

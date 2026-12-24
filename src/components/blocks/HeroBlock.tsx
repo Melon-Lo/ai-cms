@@ -28,6 +28,8 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     verticalAlign,
     mobileOrder,
     ctaBgColor,
+    buttonRadius,
+    badgeRadius,
     bgColor,
     bgImageUrl,
     cardRadius,
@@ -44,6 +46,10 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
     imageUrl,
   } = props;
   const safeHref = getSafeHref(ctaHref);
+  const resolvedCtaRadius =
+    buttonRadius !== undefined ? `${buttonRadius}px` : 'var(--cms-radius-btn)';
+  const resolvedBadgeRadius =
+    badgeRadius !== undefined ? `${badgeRadius}px` : 'var(--cms-radius-badge)';
   const isBadgeVisible = showBadge !== false && Boolean(badge && badge.trim());
   const isTitleVisible = showTitle !== false;
   const isSubtitleVisible = showSubtitle !== false;
@@ -119,7 +125,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                 className={`inline-flex items-center border px-4 py-1.5 text-xs font-medium tracking-widest uppercase backdrop-blur-sm ${
                   isLightSolidBg ? 'border-black/15 bg-black/5' : 'border-white/30 bg-white/15'
                 }`}
-                style={{ borderRadius: 'var(--cms-radius-badge)' }}
+                style={{ borderRadius: resolvedBadgeRadius }}
               >
                 <EditableText blockId={id} path="props.badge" value={badge} />
               </span>
@@ -155,7 +161,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                   style={{
                     backgroundColor: resolvedCtaBg,
                     color: resolvedCtaColor,
-                    borderRadius: 'var(--cms-radius-btn)',
+                    borderRadius: resolvedCtaRadius,
                   }}
                 >
                   <span data-cms-role="cta">
@@ -284,7 +290,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                       : 'color-mix(in srgb, var(--cms-accent) 16%, transparent)',
                   color:
                     bgImageUrl && resolvedTextColor === '#FFFFFF' ? '#FFFFFF' : 'var(--cms-accent)',
-                  borderRadius: 'var(--cms-radius-badge)',
+                  borderRadius: resolvedBadgeRadius,
                 }}
               >
                 <EditableText blockId={id} path="props.badge" value={badge} />
@@ -324,7 +330,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
                   style={{
                     backgroundColor: resolvedCtaBg,
                     color: resolvedCtaColor,
-                    borderRadius: 'var(--cms-radius-btn)',
+                    borderRadius: resolvedCtaRadius,
                   }}
                 >
                   <span data-cms-role="cta">
@@ -417,7 +423,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               borderColor: 'color-mix(in srgb, currentColor 22%, transparent)',
               color: bgColor ? 'inherit' : 'var(--cms-muted)',
               opacity: bgColor ? 0.8 : 1,
-              borderRadius: 'var(--cms-radius-badge)',
+              borderRadius: resolvedBadgeRadius,
             }}
           >
             <EditableText blockId={id} path="props.badge" value={badge} />
@@ -454,7 +460,7 @@ export function HeroBlock({ id, variant, props }: HeroBlockProps) {
               style={{
                 backgroundColor: resolvedCtaBg,
                 color: resolvedCtaColor,
-                borderRadius: 'var(--cms-radius-btn)',
+                borderRadius: resolvedCtaRadius,
               }}
             >
               <span data-cms-role="cta">

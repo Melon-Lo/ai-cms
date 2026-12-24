@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import type { Block } from '@/lib/schemas/blocks';
 
 import { AboutBlock } from './AboutBlock';
@@ -13,11 +15,7 @@ export interface BlockRendererProps {
   block: Block;
 }
 
-/**
- * 純 UI 區塊渲染器：依據 block.type 與 variant 映射至對應的純展示元件。
- * 不耦合任何編輯器狀態（useEditorStore），讓預覽畫布與公開頁面 /sites/[slug] 可直接共用。
- */
-export function BlockRenderer({ block }: BlockRendererProps) {
+function renderBlock(block: Block) {
   switch (block.type) {
     case 'hero':
       return <HeroBlock id={block.id} variant={block.variant} props={block.props} />;
@@ -40,4 +38,28 @@ export function BlockRenderer({ block }: BlockRendererProps) {
       return _exhaustive;
     }
   }
+}
+
+/**
+ * 純 UI 區塊渲染器：依據 block.type 與 variant 映射至對應的純展示元件。
+ * 不耦合任何編輯器狀態（useEditorStore），讓預覽畫布與公開頁面 /sites/[slug] 可直接共用。
+ */
+export function BlockRenderer({ block }: BlockRendererProps) {
+  const { paddingX, paddingY } = block.props;
+  if (paddingX === undefined && paddingY === undefined) {
+    return renderBlock(block);
+  }
+  const padStyle = {
+    ...(paddingX !== undefined ? { '--cms-pad-x': `${paddingX}px` } : {}),
+    ...(paddingY !== undefined ? { '--cms-pad-y': `${paddingY}px` } : {}),
+  } as CSSProperties;
+  return (
+    <div
+      data-cms-pad-x={paddingX !== undefined ? 'custom' : undefined}
+      data-cms-pad-y={paddingY !== undefined ? 'custom' : undefined}
+      style={padStyle}
+    >
+      {renderBlock(block)}
+    </div>
+  );
 }

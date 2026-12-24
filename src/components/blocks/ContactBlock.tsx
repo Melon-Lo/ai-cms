@@ -30,6 +30,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
     headerAlign,
     verticalAlign,
     ctaBgColor,
+    buttonRadius,
     bgColor,
     bgImageUrl,
     showOverlay,
@@ -56,6 +57,8 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
   const [submitted, setSubmitted] = useState(false);
   const { enabled: isEditing } = useInlineEdit();
 
+  const resolvedButtonRadius =
+    buttonRadius !== undefined ? `${buttonRadius}px` : 'var(--cms-radius-btn)';
   const isHeadingVisible = showHeading !== false;
   const isDescriptionVisible = showDescription !== false;
   const isContactInfoVisible = showContactInfo !== false;
@@ -160,7 +163,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                 style={{
                   backgroundColor: resolvedCtaBg,
                   color: resolvedCtaColor,
-                  borderRadius: 'var(--cms-radius-btn)',
+                  borderRadius: resolvedButtonRadius,
                 }}
               >
                 <span data-cms-role="cta">
@@ -407,7 +410,7 @@ export function ContactBlock({ id, variant, props }: ContactBlockProps) {
                 style={{
                   backgroundColor: resolvedSubmitBg,
                   color: resolvedSubmitColor,
-                  borderRadius: 'var(--cms-radius-btn)',
+                  borderRadius: resolvedButtonRadius,
                 }}
               >
                 <EditableText blockId={id} path="props.ctaText" value={ctaText} />

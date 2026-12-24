@@ -279,3 +279,18 @@ body {
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* Block-level custom outer padding overrides */
+[data-cms-pad-x='custom'] > section {
+  padding-left: var(--cms-pad-x) !important;
+  padding-right: var(--cms-pad-x) !important;
+}
+
+[data-cms-pad-x='custom'] > section > .relative.z-10 {
+  max-width: none !important;
+}
+
+[data-cms-pad-y='custom'] > section {
+  padding-top: var(--cms-pad-y) !important;
+  padding-bottom: var(--cms-pad-y) !important;
+}

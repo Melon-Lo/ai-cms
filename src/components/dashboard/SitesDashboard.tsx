@@ -27,13 +27,17 @@ export interface SitesDashboardProps {
 function formatUpdatedAt(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat('zh-TW', {
+  const parts = new Intl.DateTimeFormat('zh-TW', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(date);
+    timeZone: 'Asia/Taipei',
+  }).formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return `${pick('year')}/${pick('month')}/${pick('day')} ${pick('dayPeriod')}${pick('hour')}:${pick('minute')}`;
 }
 
 export function SitesDashboard({ user, initialSites }: SitesDashboardProps) {
@@ -217,7 +221,7 @@ export function SitesDashboard({ user, initialSites }: SitesDashboardProps) {
                   <p className="mt-1 truncate font-mono text-xs text-zinc-400">
                     /sites/{site.slug}
                   </p>
-                  <p className="mt-3 text-xs text-zinc-500">
+                  <p className="mt-3 text-xs text-zinc-500" suppressHydrationWarning>
                     更新於 {formatUpdatedAt(site.updatedAt)}
                   </p>
                 </div>

@@ -50,8 +50,10 @@ export type JustifyContentValue = z.infer<typeof JustifyContentSchema>;
 const ColumnsSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]);
 const MobileColumnsSchema = z.union([z.literal(1), z.literal(2)]);
 const CardRadiusSchema = z.number().min(0).max(48);
+const ButtonRadiusSchema = z.number().min(0).max(9999);
 const ItemGapSchema = z.number().min(0).max(128);
 const LineHeightSchema = z.number().min(1).max(2.4);
+const PaddingSchema = z.number().min(0).max(200);
 const LetterSpacingSchema = z.number().min(-0.05).max(0.3);
 const MobileOrderSchema = z.enum(['text-first', 'media-first']);
 const ImageAspectRatioSchema = z.enum(['16/9', '4/3', '3/2', '1/1', '9/16', '3/4', '2/3', 'auto']);
@@ -106,6 +108,8 @@ export const HeroBlockSchema = z.object({
     verticalAlign: VerticalAlignSchema.optional(),
     mobileOrder: MobileOrderSchema.optional(),
     ctaBgColor: SafeHexColorSchema.optional(),
+    buttonRadius: ButtonRadiusSchema.optional(),
+    badgeRadius: ButtonRadiusSchema.optional(),
     bgColor: SafeHexColorSchema.optional(),
     bgImageUrl: SafeImageUrlSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
@@ -114,6 +118,8 @@ export const HeroBlockSchema = z.object({
     showOverlay: z.boolean().optional(),
     overlayColor: SafeHexColorSchema.optional(),
     overlayOpacity: z.number().min(0).max(100).optional(),
+    paddingX: PaddingSchema.optional(),
+    paddingY: PaddingSchema.optional(),
     lineHeight: LineHeightSchema.optional(),
     letterSpacing: LetterSpacingSchema.optional(),
     textStyles: BlockTextStylesSchema.optional(),
@@ -147,6 +153,8 @@ export const AboutBlockSchema = z.object({
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
     itemGap: ItemGapSchema.optional(),
+    paddingX: PaddingSchema.optional(),
+    paddingY: PaddingSchema.optional(),
     lineHeight: LineHeightSchema.optional(),
     letterSpacing: LetterSpacingSchema.optional(),
     textStyles: BlockTextStylesSchema.optional(),
@@ -188,6 +196,8 @@ export const ServicesBlockSchema = z.object({
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
     itemGap: ItemGapSchema.optional(),
+    paddingX: PaddingSchema.optional(),
+    paddingY: PaddingSchema.optional(),
     lineHeight: LineHeightSchema.optional(),
     letterSpacing: LetterSpacingSchema.optional(),
     textStyles: BlockTextStylesSchema.optional(),
@@ -226,6 +236,8 @@ export const StatsBlockSchema = z.object({
     itemGap: ItemGapSchema.optional(),
     itemGapX: ItemGapSchema.optional(),
     itemGapY: ItemGapSchema.optional(),
+    paddingX: PaddingSchema.optional(),
+    paddingY: PaddingSchema.optional(),
     lineHeight: LineHeightSchema.optional(),
     letterSpacing: LetterSpacingSchema.optional(),
     textStyles: BlockTextStylesSchema.optional(),
@@ -263,7 +275,10 @@ export const PortfolioBlockSchema = z.object({
     overlayOpacity: z.number().min(0).max(100).optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    buttonRadius: ButtonRadiusSchema.optional(),
     itemGap: ItemGapSchema.optional(),
+    paddingX: PaddingSchema.optional(),
+    paddingY: PaddingSchema.optional(),
     lineHeight: LineHeightSchema.optional(),
     letterSpacing: LetterSpacingSchema.optional(),
     textStyles: BlockTextStylesSchema.optional(),
@@ -301,6 +316,8 @@ export const TestimonialsBlockSchema = z.object({
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
     itemGap: ItemGapSchema.optional(),
+    paddingX: PaddingSchema.optional(),
+    paddingY: PaddingSchema.optional(),
     lineHeight: LineHeightSchema.optional(),
     letterSpacing: LetterSpacingSchema.optional(),
     textStyles: BlockTextStylesSchema.optional(),
@@ -337,6 +354,8 @@ export const FaqBlockSchema = z.object({
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
     itemGap: ItemGapSchema.optional(),
+    paddingX: PaddingSchema.optional(),
+    paddingY: PaddingSchema.optional(),
     lineHeight: LineHeightSchema.optional(),
     letterSpacing: LetterSpacingSchema.optional(),
     textStyles: BlockTextStylesSchema.optional(),
@@ -366,6 +385,7 @@ export const ContactBlockSchema = z.object({
     headerAlign: AlignSchema.optional(),
     verticalAlign: VerticalAlignSchema.optional(),
     ctaBgColor: SafeHexColorSchema.optional(),
+    buttonRadius: ButtonRadiusSchema.optional(),
     bgColor: SafeHexColorSchema.optional(),
     bgImageUrl: SafeImageUrlSchema.optional(),
     showOverlay: z.boolean().optional(),
@@ -373,6 +393,8 @@ export const ContactBlockSchema = z.object({
     overlayOpacity: z.number().min(0).max(100).optional(),
     accentColor: SafeHexColorSchema.optional(),
     cardRadius: CardRadiusSchema.optional(),
+    paddingX: PaddingSchema.optional(),
+    paddingY: PaddingSchema.optional(),
     lineHeight: LineHeightSchema.optional(),
     letterSpacing: LetterSpacingSchema.optional(),
     textStyles: BlockTextStylesSchema.optional(),
